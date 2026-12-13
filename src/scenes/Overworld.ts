@@ -391,7 +391,7 @@ export class Overworld extends Scene {
 
     private backToTitle(): void {
         this.leave();
-        this.scene.start('Title', { showMenu: true });
+        this.scene.start('Title');
     }
 
     private leave(): void {

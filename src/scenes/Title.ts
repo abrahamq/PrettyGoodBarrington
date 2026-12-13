@@ -1,19 +1,14 @@
 // Title screen, matching docs/mocks/Main.dc.html: the sunset backdrop, the logo, and the main menu
-// (New Game, Continue, Leaderboard, Options). It first shows a blinking PRESS START; the first key or tap opens the menu.
+// (New Game, Continue, Leaderboard, Options).
 // New Game opens Character Select; the old save stays until the player picks a boy there.
 import { Scene } from 'phaser';
 import { TEXTURES } from '../art/textures.ts';
-import { CENTER_X, GAME_HEIGHT } from '../layout.ts';
+import { CENTER_X } from '../layout.ts';
 import { colorNumber } from '../palette.ts';
 import { hasSave, loadSave } from '../state/save.ts';
 import { startGame } from '../state/session.ts';
-import { onFirstInput } from '../ui/input.ts';
 import { Menu } from '../ui/Menu.ts';
 import { addPixelText, addShadowedText, centeredX, pixelTextWidth } from '../ui/text.ts';
-
-interface TitleData {
-    showMenu?: boolean;
-}
 
 const PLACE = 'GREAT BARRINGTON, MA';
 const TAGLINE = 'A downtown adventure in the Berkshires';
@@ -24,7 +19,6 @@ const LOGO_SIZE = 24;
 const TAGLINE_Y = 94;
 const MENU_TOP = 122;
 const CONFIRM_TOP = 140;
-const PROMPT_Y = GAME_HEIGHT - 11;
 
 export class Title extends Scene {
     private menu?: Menu;
@@ -33,33 +27,11 @@ export class Title extends Scene {
         super('Title');
     }
 
-    create(data: TitleData): void {
+    create(): void {
         this.menu = undefined;
         this.add.image(0, 0, TEXTURES.titleBackground).setOrigin(0);
         addHeading(this);
-
-        if (data.showMenu) {
-            this.openMenu();
-        } else {
-            this.waitForStart();
-        }
-    }
-
-    // This first tap or key press also unlocks audio: Phaser listens for it on the page (mobile browsers
-    // block sound until the player touches the page).
-    private waitForStart(): void {
-        const prompt = addPixelText(this, centeredX('PRESS START', CENTER_X), PROMPT_Y, 'PRESS START', 'cream');
-        const blink = this.time.addEvent({
-            delay: 500,
-            loop: true,
-            callback: () => prompt.setVisible(!prompt.visible)
-        });
-
-        onFirstInput(this, () => {
-            blink.remove();
-            prompt.destroy();
-            this.openMenu();
-        });
+        this.openMenu();
     }
 
     private openMenu(): void {
