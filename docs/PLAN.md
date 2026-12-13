@@ -2,7 +2,7 @@
 
 A retro top-down game set in downtown Great Barrington, MA. The player walks Main Street and Railroad Street, talks to shopkeepers, and works short minigame shifts at local businesses to earn money. Like Stardew Valley, each day has a clock and a weekday: you work until closing time, go home, and pay rent. As the game goes on you choose between paying more rent and moving farther away, which leaves less time each day to earn. The look is early Pokémon / Stardew Valley: chunky pixel art, wood-framed dialogue boxes, and a small fixed resolution scaled up.
 
-(Until 2026-12-13 the goal was to collect stamps in a "Main Street Passport." The daily loop in Phases 11–14 replaces it. Earlier phases still speak of stamps and the passport where they describe what was built at the time. The long-term code structure for the daily loop is in `docs/ARCHITECTURE.md`.)
+(Until 2026-12-13 the goal was to collect stamps in a "Main Street Passport." The daily loop in Phases 11–14 replaces it. Earlier phases still speak of stamps and the passport where they describe what was built at the time. The long-term code structure for the daily loop is in `docs/ARCHITECTURE.md`. Player accounts, Phase 10A, come first: build them before Phase 11.)
 
 This plan is written for Claude Code. Work through it one phase at a time. At the end of each phase, stop, summarize what changed, and tell me how to try it before starting the next one.
 
@@ -11,7 +11,7 @@ This plan is written for Claude Code. Work through it one phase at a time. At th
 - **Mobile-first, no app stores.** The game runs in a phone browser and installs as a PWA ("Add to Home Screen"). It must also work on desktop with a keyboard.
 - **Engine:** Phaser 4, TypeScript, bundled with Vite. Scaffold with `npm create @phaserjs/game@latest` and pick Web Bundler → Vite → TypeScript. (Changed from JavaScript on 2026-09-27; see `DECISIONS.md`.)
 - **Allowed dependencies:** `phaser`, `vite`, `vitest`, `vite-plugin-pwa`, and `typescript`. Ask before adding anything else.
-- **No server needed.** All game state lives in the browser (`localStorage`). The optional leaderboard (added 2026-09-30) is a small Cloudflare Worker in `worker/` (it replaced the first server, a Rails API, on 2026-12-13); the game works fully without it. See `DECISIONS.md`.
+- **A small server for accounts.** The Cloudflare Worker in `worker/` (added for the leaderboard on 2026-09-30; it replaced a Rails API on 2026-12-13) also holds player accounts and their saves from Phase 10A. The game must still start and play as a guest with no network, with all state in `localStorage`; a guest has no leaderboard row and no save on the server. See `DECISIONS.md`.
 - **I'm newer to JavaScript** (my background is Ruby). Keep code plain and readable, and prefer small, well-named functions over clever abstractions. Add a short comment at the top of each file explaining what it does.
 
 ## Visual spec
@@ -496,6 +496,34 @@ Candies are 12×12 sprites. Sunrise gummies are sugared orange-slice gummies. Th
 
 **Done when:** it's playable on a phone with every jar an easy tap target (at least 24 game pixels), the level carries over between days, and `npm test` and `npm run build` pass.
 
+### Phase 10A — Player accounts
+
+Build this before Phase 11. A player makes an account with a username and a password, so their progress and their leaderboard row belong to them on any device. It has its own number so that Phases 11–14 keep theirs.
+
+**Worker (`worker/`):**
+- **Tables.** A new D1 migration adds `password_salt`, `password_digest`, `save_json`, and `save_updated_at` to `players`, and makes a `sessions` table (`player_id`, `token_digest`, `created_at`, `expires_at`).
+- **Sign up.** `POST /accounts` with `{ username, password }` makes the account and answers with a session token. Username rules are the leaderboard name rules (3–10 letters, digits, and single spaces; unique; the rude-word list). Password: 8–72 characters, no other rules.
+- **Log in.** `POST /sessions` with `{ username, password }` answers with a new session token. A wrong username and a wrong password give the same error, so the answer doesn't show which names exist.
+- **Log out.** `DELETE /sessions/me` deletes that session.
+- **The save.** `GET /saves/me` and `PUT /saves/me` read and write the account's save. The server checks only that it is a JSON object with a `version` number and is under 16 KB. It doesn't read the fields, so save version 2 (Phase 11) and later versions need no Worker change.
+- **Password storage.** Never store or log the password. Hash it with PBKDF2-SHA256 through the Workers Web Crypto API, with a random 16-byte salt for each account. Use the highest iteration count the Workers runtime allows; check the current Cloudflare docs for that number before building. Compare digests in constant time. No new packages.
+- **Sessions.** A random 32-byte token; the database keeps only its SHA-256 digest, as it does for the leaderboard token now. A session ends after 30 days.
+- **Rate limit.** Sign-up and log-in share the existing write limit. Log-in also has a limit for each username: 5 wrong tries, then a 15-minute wait.
+- **No email, so no password reset.** The sign-up screen says so plainly, and tells the player not to use a password from another site. To remove an account, I delete its row by hand; put the command in `worker/README.md`.
+- **Existing leaderboard players.** A device that holds a leaderboard token can claim its name: `POST /accounts` with the old Bearer token sets a password on the same row. Rows that nobody claims stay on the board.
+
+**Game:**
+- **Account scene.** Opened from the Title menu, with Sign Up, Log In, and Log Out. It replaces the Name Entry scene; reuse its on-screen keyboard for the username. The password shows as dots and has a show/hide button.
+- **Code.** `src/state/account.ts` keeps the username and session token in `localStorage`. The requests go in `src/net/`. Only those two places know about accounts.
+- **At log-in,** load the save from the server. If the device also has a guest save, ask which one to keep.
+- **While logged in,** send the save to the server each time the game saves locally. If the network is down, keep playing and try again at the next save. The game never waits on the server.
+- **Guest play stays.** New Game works with no account and no network. The Title screen shows who is logged in.
+- **Leaderboard.** It needs an account from now on. Remove the token-only `POST /players` path once the claim path works.
+
+**Tests:** Worker specs for sign-up, log-in, a wrong password, a taken name, an expired session, the rate limit, a save round trip, a save that is too big, and claiming an old row (use Faker for names and passwords). Game specs for the account state and for the choice between a guest save and a server save.
+
+**Done when:** I can sign up on my laptop, log in on my phone with the same username and password, and continue the same game there; a wrong password is refused; and a guest can still play offline.
+
 ### Phase 11 — The day: clock, weekdays, and going home
 
 The first step of the daily loop. See `docs/ARCHITECTURE.md` for how the code is laid out.
@@ -507,7 +535,7 @@ The first step of the daily loop. See `docs/ARCHITECTURE.md` for how the code is
 - **Going home.** At closing time the HUD tells the player to go home. They walk to their home's door, or to the bus stop or parking spot at the edge of the map if they live out of town (Phase 12). Arriving ends the day.
 - **Curfew.** If the player isn't home by curfew (start with 11:00 PM), they pass out: they lose a share of the day's money (start with 25%) and wake up 2 hours late.
 - **Day end.** A **DayEnd** scene lists each shift (business, pay), the day's total, and the money now held. Then the next day starts at home.
-- **Save version 2.** Add `money` (cents), `day`, and `minuteOfDay`. Upgrade version 1 saves: `tips` becomes `money`, the character and best scores stay, the day starts at 1. Write the upgrade as its own tested function (`v1ToV2`) so later versions can chain onto it. The game saves at the start of each day and after each shift.
+- **Save version 2.** Add `money` (cents), `day`, and `minuteOfDay`. Upgrade version 1 saves: `tips` becomes `money`, the character and best scores stay, the day starts at 1. Write the upgrade as its own tested function (`v1ToV2`) so later versions can chain onto it. The game saves at the start of each day and after each shift; for a logged-in player each save also goes to the server (Phase 10A).
 
 **Logic tests:** weekday for a day number, the "too late for a shift" rule, closing and curfew, the pass-out penalty, and the version 1 to version 2 save upgrade.
 
