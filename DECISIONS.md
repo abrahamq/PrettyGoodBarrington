@@ -174,4 +174,8 @@ Choices that `docs/PLAN.md` does not cover. Each entry says what we chose and wh
 8. **A taken name is checked two times.** One query gives `name_taken` before `bad_score`, as the Rails server did. The unique index catches two players who ask for the same free name at the same moment.
 9. **Dev origins are off unless asked for.** `DEV_ORIGINS` is `"false"` in `wrangler.jsonc`, and `npm run dev` passes `true`. A hosted Worker allows only the origins in `ALLOWED_ORIGINS`.
 10. **`worker-configuration.d.ts` is not in git.** `npm run typecheck` makes it from `wrangler.jsonc`.
-
+11. **Hosted on 2026-12-13.** The Worker is at https://main-street-quest-leaderboard.main-street-quest-leaderboard.workers.dev. Wrangler picked the account's `workers.dev` subdomain (the second part of the address) by itself, from the Worker's name, because the deploy ran with no prompt. You can change it in the Cloudflare dashboard; the address then changes, and the `LEADERBOARD_URL` repo variable must change with it.
+12. **The database is in eastern North America (`enam`).** That is the region closest to Great Barrington. Its id is in `wrangler.jsonc`; the id is not a secret.
+13. **Only the hosted game can call the hosted Worker.** `ALLOWED_ORIGINS` is `https://abrahamq.github.io`. A local game cannot use the hosted board; it uses the local Worker on port 3030.
+14. **Deploys are by hand.** `npm run deploy` in `worker/`. A deploy from GitHub Actions needs a Cloudflare API token as a repo secret, and is not set up.
+15. **The game gets the address from a repo variable.** `deploy.yml` passes `vars.LEADERBOARD_URL` to the build as `VITE_LEADERBOARD_URL`. With no variable, the build looks for port 3030 on the page's host, as before.

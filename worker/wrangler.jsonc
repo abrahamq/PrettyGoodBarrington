@@ -7,9 +7,7 @@
         {
             "binding": "DB",
             "database_name": "main-street-quest",
-            // Local runs and tests ignore this id. Before the first deploy, replace it with the id that
-            // `npx wrangler d1 create main-street-quest` prints.
-            "database_id": "00000000-0000-0000-0000-000000000000",
+            "database_id": "4554951e-ecb8-476c-9af3-ab32c08d5584",
             "migrations_dir": "migrations"
         }
     ],
@@ -21,7 +19,7 @@
         }
     ],
     "vars": {
-        "ALLOWED_ORIGINS": "",
+        "ALLOWED_ORIGINS": "https://abrahamq.github.io",
         "DEV_ORIGINS": "false"
     }
 }
