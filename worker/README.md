@@ -65,14 +65,22 @@ Use `--local` in place of `--remote` for the local database.
 
 ## Host it
 
-You need a free Cloudflare account. Do steps 1 to 4 one time only.
+The Worker is live at https://main-street-quest-leaderboard.main-street-quest-leaderboard.workers.dev, on a free Cloudflare account. Its D1 database is `main-street-quest`, in eastern North America. The hosted game at https://abrahamq.github.io is the only origin that can call it.
 
-1. `npx wrangler login`
-2. `npx wrangler d1 create main-street-quest`. It prints a `database_id`.
-3. In `wrangler.jsonc`, replace the `database_id` zeros with that id.
-4. In `wrangler.jsonc`, set `ALLOWED_ORIGINS` to the game's origin (comma-separated for more than one), for example `https://example.github.io`. Keep `DEV_ORIGINS` as `"false"`; `npm run dev` turns it on for local runs only.
-5. `npm run migrate`
-6. `npm run deploy`. It prints the Worker's URL.
-7. Build the game with `VITE_LEADERBOARD_URL` set to that URL.
+To publish a change:
+
+1. `npx wrangler login` (one time only on each computer)
+2. `npm run migrate` (only when `migrations/` has a new file)
+3. `npm run deploy`
+
+The game's GitHub Pages build reads the Worker's URL from the repo variable `LEADERBOARD_URL` (Settings > Secrets and variables > Actions > Variables) and passes it to Vite as `VITE_LEADERBOARD_URL`. If the URL changes, change that variable, then run the deploy workflow again.
+
+Settings in `wrangler.jsonc`:
+
+- `database_id` is the hosted database. Local runs and tests ignore it.
+- `ALLOWED_ORIGINS` is the game's origin (comma-separated for more than one).
+- `DEV_ORIGINS` stays `"false"`. `npm run dev` turns it on for local runs only.
+
+To host a second copy from zero, run `npx wrangler d1 create <name>`, put the id that it prints in `wrangler.jsonc`, then do the three steps above.
 
 The Workers Free plan allows 100,000 requests per day. D1 on that plan allows 5 million rows read and 100,000 rows written per day, and 5 GB. Over a limit, requests fail until 00:00 UTC, and the game says CAN'T REACH THE BOARD. No bill arrives.
