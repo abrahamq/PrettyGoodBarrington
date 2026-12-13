@@ -6,6 +6,8 @@ import { CHARACTER_HEIGHT, CHARACTER_WIDTH, JACK, NPC_KEYS, playerTextureKey, sp
 import { createWalkAnimations, generatePlaceholderTextures } from '../art/textures.ts';
 import { CHARACTER_IDS } from '../data/characters.ts';
 import { MAP_KEY, MAP_URL } from '../map/files.ts';
+import { loadSave, newSave } from '../state/save.ts';
+import { startSession } from '../state/session.ts';
 import { loadSettings } from '../state/settings.ts';
 import { FONTS } from '../ui/text.ts';
 
@@ -33,6 +35,22 @@ export class Boot extends Scene {
         generatePlaceholderTextures(this);
         createWalkAnimations(this);
         this.sound.mute = !loadSettings().sound;
-        this.scene.start('Title');
+        const shortcut = devShortcut();
+
+        if (shortcut) {
+            startSession(this, loadSave() ?? newSave());
+            this.scene.start(shortcut.scene, shortcut.data);
+        } else {
+            this.scene.start('Title');
+        }
     }
+}
+
+// Dev builds only: http://localhost:8080/?scene=ScoopStack&data={"stopId":"soco"} opens that scene first, with the
+// stored save (or a new one) in play, to check one screen quickly.
+function devShortcut(): { scene: string; data: object } | null {
+    const query = new URLSearchParams(window.location.search);
+    const scene = import.meta.env.DEV ? query.get('scene') : null;
+
+    return scene ? { scene, data: JSON.parse(query.get('data') ?? '{}') } : null;
 }
