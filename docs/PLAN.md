@@ -14,7 +14,7 @@ This plan is written for Claude Code. Work through it one phase at a time. At th
 
 ## Visual spec
 
-Mockups are in `docs/mocks/` as `.dc.html` files. They won't render on their own, but their inline SVGs are drawn on the game's real 240×160 pixel grid, so the `path` coordinates can be ported directly into sprites and tiles.
+Mockups are in `docs/mocks/` as `.dc.html` files. They won't render on their own, but their inline SVGs are drawn on the game's real 480×270 pixel grid (shown at 2×), so the `path` coordinates can be ported directly into sprites and tiles. (The first set, used for Phases 1–5, was drawn on a 240×160 grid. The 480×270 set replaced it on 2026-12-13; see Phase 9.)
 
 | Mockup file | Screen |
 |---|---|
@@ -23,11 +23,12 @@ Mockups are in `docs/mocks/` as `.dc.html` files. They won't render on their own
 | `Passport.dc.html` | Passport menu |
 | `SoCo.dc.html` | Scoop Stack minigame |
 | `Mahaiwe.dc.html` | Curtain Call minigame |
-| `GBEats.dc.html` | Order Up! minigame |
+| `GBEats.dc.html` | Breakfast Rush minigame |
+| `GBEatsStages.dc.html` | Breakfast Rush cook stages: every food sprite state and its timing |
 
-**Resolution:** internal size 240×160 (landscape, 3:2), with `pixelArt: true`, `Scale.FIT`, and `CENTER_BOTH`. Never render at fractional positions: round sprr enable `roundPixels`.
+**Resolution:** internal size 480×270 (landscape, 16:9, which fits modern phones held sideways), with `pixelArt: true`, `Scale.FIT`, and `CENTER_BOTH`. Never render at fractional positions: round sprite x/y, or enable `roundPixels`. (Changed from 240×160, 3:2, on 2026-12-13; see Phase 9.)
 
-**Tiles:** 16×16. Character sprites are 12×16.
+**Tiles:** 16×16. Character sprites are 16×24. UI text in Press Start 2P is 8px (16px on screen at 2×).
 
 **Palette.** Put these in `src/palette.ts` and use them everywhere instead of hard-coding hex values:
 
@@ -69,7 +70,7 @@ src/
     save.ts            load/save/reset to localStorage, versioned
   logic/               pure game logic, no Phaser imports (unit-tested)
     scoopStack.ts
-    orderUp.ts
+    breakfast.ts
     curtainCall.ts
   scenes/
     Boot.ts            load assets, fonts, generate placeholder textures
@@ -77,7 +78,7 @@ src/
     Overworld.ts
     UI.ts              HUD + dialogue, runs on top of Overworld
     Passport.ts
-    minigames/ScoopStack.ts, OrderUp.ts, CurtainCall.ts
+    minigames/ScoopStack.ts, BreakfastRush.ts, CurtainCall.ts
   ui/                  Panel, Button, DialogueBox, ProgressBar, TouchControls
 public/
   assets/              tilesets, spritesheets, audio, fonts
@@ -116,7 +117,7 @@ Start with generated placeholder art so everything is playable immediately. Real
 | id | Business | Minigame | Built in phase |
 |---|---|---|---|
 | soco | SoCo Creamery | Scoop Stack | 3 |
-| gbeats | GB Eats | Order Up! | 4 |
+| gbeats | GB Eats | Breakfast Rush | 4, reworked in 9 |
 | mahaiwe | Mahaiwe Performing Arts Center | Curtain Call | 5 |
 | baba | Baba Louie's | Dough Toss | 8 (stub until then) |
 | triplex | Triplex Cinema | Popcorn Panic | 8 (stub) |
@@ -188,23 +189,41 @@ Match `SoCo.dc.html`.
 
 **Done when:** it's playable start to finish on a phone, winning stamps the passport, and quitting returns to the street with no stamp.
 
-### Phase 4 — Order Up! (GB Eats)
+### Phase 4 — Breakfast Rush (GB Eats)
 
-Match `GBEats.dc.html`.
+(First built on 2026-09-28 as Order Up!, a burger grill. Breakfast Rush replaces it; Phase 9 does the switch.)
 
-**Mechanic:**
-- Up to 3 order tickets hang on a rail. Each asks for a doneness (rare, medium, or well) plus extras, and has a patience timer.
-- The grill has 4 slots. Tap an empty slot to add a patty.
-- Patties cook through raw → rare → medium → well → burnt. Each side cooks on a timer, and the color changes by stage.
-- Tap a patty once to flip it. You only get one flip.
-- Tap it again (or drag it to the plate) to serve it to the oldest ticket.
-- Payment: a correct doneness earns a tip scaled by the time left on the ticket. A wrong one earns $0. Burnt patties must be tossed.
+Match `GBEats.dc.html` for the layout and `GBEatsStages.dc.html` for every sprite state and timing zone. The player runs a short-order breakfast line: bacon and eggs on a griddle, bread in a two-slot toaster, and one plate at a time to assemble and serve.
 
-**Round:** 90 seconds. Win with at least $10 in tips. Saved tips accumulate across plays and show on the passport.
+**Ingredients and stations (all tap-driven):**
+- **Bacon.** Tap the bacon pack to lay a strip in an open griddle row (3 rows). Tap a strip to pull it onto the plate.
+- **Eggs.** Tap the egg carton to crack one into an open griddle spot (6 spots). Tap an egg to plate it.
+- **Toast.** Tap the bread loaf to load an empty toaster slot (2 slots). Tap the slot's lever to pop it, then tap the toast to plate it.
+- **Bin.** Drag (or tap, then tap the bin) to throw out anything burnt or unwanted.
 
-**Logic tests:** cooking stage by time, flip rules, matching a patty to a ticket, tip calculation.
+**Doneness.** Each item cooks on its own clock and changes sprite at each stage. A small meter beside or under each item shows the zones in the same colors as the stage sheet, with a marker for the current time.
 
-**Done when:** it's playable on a phone and all tap targets are at least 12 game-pixels tall (48 screen pixels at 4×).
+| Item | Stages (seconds since it started cooking) | Good to serve |
+|---|---|---|
+| Bacon | raw 0–7 → crispy 7–12 → burnt 12+ | crispy |
+| Eggs | raw 0–5 → sunny side up 5–9 → burnt 9+ | sunny side up |
+| Toast | bread 0–3 → light 3–6 → golden 6–9 → dark 9–12 → burnt 12+ | whichever level the ticket asks for |
+
+Put every number in this table in one config object (`src/data/breakfast.ts`) so they're easy to tune. Pulling an item freezes its stage. Burnt items smoke and can only go in the bin.
+
+**Orders:**
+- Up to 3 tickets hang on the rail. Each has a ticket number, a table label, 1–3 lines (for example "2× eggs sunny", "bacon crispy", "toast golden"), and a patience bar.
+- The oldest ticket is "on the plate." Items you plate are checked against it. Plating something the ticket doesn't want, or at the wrong stage, gives a short "that's not right" bounce and the item goes back where it was.
+- When the plate matches the ticket, SERVE (the bell, or the A key) sends it out. The tip is a base amount for the ticket plus a bonus scaled by remaining patience. If a ticket's patience runs out, it leaves with no tip.
+- Tickets ramp up: early ones ask for one or two items, later ones mix all three with different toast levels.
+
+**Round:** 2 minutes. Win by serving 5 plates. Tips accumulate across plays and show on the passport.
+
+**HUD:** title panel with time bar, tips, and plates served; ticket rail; a tip line that tells the player what the current plate still needs; [A] SERVE and [B] QUIT.
+
+**Logic tests (`src/logic/breakfast.ts`):** stage for each item at a given time, pulling freezes the stage, plate-vs-ticket matching (including toast levels and quantities), patience timeout, tip math, round win and lose.
+
+**Done when:** it's playable on a phone, items are big enough to tap without misses (every tap target at least 24 game pixels, which is 48 screen pixels at 2×), and winning stamps the passport.
 
 ### Phase 5 — Curtain Call (Mahaiwe)
 
@@ -261,6 +280,19 @@ Replace the stubs one at a time, each as its own scene with logic in `src/logic/
 - **Popcorn Panic** (Triplex Cinema): catch falling popcorn in a bucket and avoid unpopped kernels.
 
 Propose mechanics for the Co-op, Town Hall, and River Walk and check them with me before building.
+
+### Phase 9 — Higher resolution and Breakfast Rush
+
+Phases 0–5 were built at 240×160. This phase moves the game to 480×270 and replaces Order Up! with Breakfast Rush. The new mockups in `docs/mocks/` show every screen at the new size.
+
+- **Resolution.** Change the game config to 480×270. Each screen now shows twice as many game pixels in each direction, at 2× instead of 4×, so the art can carry more detail.
+- **Art.** Redraw the placeholder art from the new mockups: title, overworld, passport, Scoop Stack, and Curtain Call. Characters move from 12×16 to 16×24. Keep the existing texture keys so scenes and sprite PNGs stay in step, and update the frame sizes in `public/assets/README.md`.
+- **Layout.** Re-lay out every UI panel, dialogue box, and HUD for 16:9. Touch targets stay at least 48 screen pixels, which is now 24 game pixels instead of 12.
+- **Map.** Tiles stay 16×16, so the camera now shows more of downtown at once. Check that the map is still bigger than the view in both directions, and widen it if it isn't.
+- **Breakfast Rush.** Build it as Phase 4 describes, with its timings in `src/data/breakfast.ts`, logic in `src/logic/breakfast.ts`, and its scene in `src/scenes/minigames/BreakfastRush.ts`. Remove Order Up! (`orderUp.ts`, its scene, and its tests) once Breakfast Rush passes its own. Keep the stop id `gbeats`, so existing saves keep their GB Eats stamp and tips.
+- **Character Select, leaderboard, joystick, and Trim the GB** must keep working; resize their screens the same way.
+
+**Done when:** every screen matches its new mockup on a phone, Breakfast Rush is playable start to finish, an old save loads without losing stamps, and `npm test` and `npm run build` pass.
 
 ---
 
