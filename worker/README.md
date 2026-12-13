@@ -73,7 +73,14 @@ One Worker serves the whole site at https://prettygoodbarrington.app, on a free 
 
 The game and the API share one origin, so the hosted game needs no CORS and no address setting. The D1 database is `main-street-quest`, in eastern North America.
 
-To publish a change to the game or to the API:
+A push to `main` publishes the game and the API: `.github/workflows/deploy-cloudflare.yml` runs the tests, then `npm run migrate`, then `npm run deploy`.
+
+The workflow needs two repo secrets (GitHub: Settings > Secrets and variables > Actions):
+
+- `CLOUDFLARE_ACCOUNT_ID`: the account's id. It is the long code in the Cloudflare dashboard's address.
+- `CLOUDFLARE_API_TOKEN`: a token from the Cloudflare dashboard (Manage Account > Account API Tokens > Create Token). Start from the **Edit Cloudflare Workers** template, add **Account > D1 > Edit** for the migrations, and limit it to this account and the `prettygoodbarrington.app` zone. Without this secret, the workflow runs the tests and skips the publish steps.
+
+To publish by hand:
 
 1. `npx wrangler login` (one time only on each computer)
 2. `npm run migrate` (only when `migrations/` has a new file)

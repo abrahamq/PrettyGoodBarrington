@@ -197,6 +197,17 @@ Choices that `docs/PLAN.md` does not cover. Each entry says what we chose and wh
 3. **Same origin, no setting.** A hosted build calls `/api` on its own origin. The dev server calls port 3030 on its own host, as before, now with `/api`. `VITE_LEADERBOARD_URL` still overrides both. Vite's `import.meta.env.DEV` tells the two cases apart (`leaderboardBaseUrl` in `src/net/leaderboardClient.ts`).
 4. **Cloudflare made the DNS records and the certificate.** The `routes` entry with `custom_domain: true` does this on deploy. `www.prettygoodbarrington.app` is not set up.
 5. **No `workers.dev` address.** `workers_dev` is `false`. Items 11 and 13 of the section above no longer apply: the old address answers 404.
-6. **One deploy command, by hand.** `npm run deploy` in `worker/` builds the game, then uploads both. A push to `main` does not publish to the domain. A deploy from GitHub Actions needs a Cloudflare API token as a repo secret, and is not set up.
+6. **One deploy command.** `npm run deploy` in `worker/` builds the game, then uploads both. Since the section below, a push to `main` runs it.
 7. **The GitHub Pages copy stays for now.** It still builds on each push to `main`. Its `LEADERBOARD_URL` variable is `https://prettygoodbarrington.app/api`, and `ALLOWED_ORIGINS` still lists `https://abrahamq.github.io`, so its leaderboard works.
 8. **`npm run dev` makes an empty `dist/` when there is none.** Wrangler refuses to start when the assets folder does not exist. The specs do not need the folder.
+
+## Favicon and deploy on push (2026-12-13)
+
+1. **The page icon is a 16x16 sunset over Main Street.** It uses the title screen's colors. `scripts/build-favicon.ts` draws it with the same layer tools as the game's art and writes three files to `public/`: `favicon.svg`, `favicon-32.png` for browsers that do not take SVG, and `apple-touch-icon.png` (192x192, square corners) for phone home screens. The files are in git, like the sprites. Run `npm run build:favicon` after a change to the art.
+2. **A push to `main` publishes to prettygoodbarrington.app.** `.github/workflows/deploy-cloudflare.yml` runs both test suites and the Worker's type check, applies new D1 migrations, then runs `npm run deploy`. A failed test stops the publish.
+3. **npm scripts, not the Wrangler action.** The workflow calls `npm run migrate` and `npm run deploy`, so CI uses the Wrangler version in `worker/package-lock.json` and the same commands as a deploy by hand.
+4. **One Node version in that workflow: 24.24.0.** It comes from `worker/.nvmrc`. The game's tests and build also pass on it. The Pages workflow still uses the game's 22.12.0.
+5. **The secrets go only to the two publish steps.** The install and test steps do not get them. With no `CLOUDFLARE_API_TOKEN` secret, the workflow passes with a warning and publishes nothing.
+6. **You make the API token and both secrets.** The token is a credential for your Cloudflare account, so it goes from the Cloudflare dashboard to GitHub by your hand only.
+7. **The GitHub Pages workflow stays.** It still publishes the second copy on each push.
+
