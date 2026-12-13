@@ -17,18 +17,19 @@ import { PANEL_BORDER, Panel } from '../ui/Panel.ts';
 import { StatusLine } from '../ui/StatusLine.ts';
 import { addPixelText, addShadowedText, centeredX } from '../ui/text.ts';
 
-const NAME_PANEL_Y = 24;
-const NAME_PANEL_WIDTH = NAME_MAX_LENGTH * 16 + 12;
-const NAME_PANEL_HEIGHT = 24;
-const CELL_WIDTH = 20;
-const CELL_HEIGHT = 15;
-const GRID_PADDING = 2;
+const HEADING_Y = 10;
+const NAME_PANEL_Y = 36;
+const NAME_PANEL_WIDTH = NAME_MAX_LENGTH * 16 + 20;
+const NAME_PANEL_HEIGHT = 28;
+const CELL_WIDTH = 28;
+const CELL_HEIGHT = 24;
+const GRID_PADDING = 4;
 const GRID_INSET = PANEL_BORDER + GRID_PADDING;
 const GRID_PANEL_WIDTH = GRID_COLUMNS * CELL_WIDTH + GRID_INSET * 2;
 const GRID_PANEL_HEIGHT = GRID_ROWS * CELL_HEIGHT + GRID_INSET * 2;
 const GRID_PANEL_X = Math.round(CENTER_X - GRID_PANEL_WIDTH / 2);
-const GRID_PANEL_Y = 52;
-const MESSAGE_Y = 144;
+const GRID_PANEL_Y = NAME_PANEL_Y + NAME_PANEL_HEIGHT + 10;
+const MESSAGE_Y = GRID_PANEL_Y + GRID_PANEL_HEIGHT + 14;
 const OK_CURSOR: GridCursor = { row: 4, col: 7 };
 
 interface CellView {
@@ -59,13 +60,13 @@ export class NameEntry extends Scene {
         this.sending = false;
 
         this.add.image(0, 0, TEXTURES.titleBackground).setOrigin(0);
-        addShadowedText(this, centeredX('PICK A NAME', CENTER_X, 16), 3, 'PICK A NAME', 'cream', [
+        addShadowedText(this, centeredX('PICK A NAME', CENTER_X, 16), HEADING_Y, 'PICK A NAME', 'cream', [
             { color: 'brick', offset: 2 },
             { color: 'ink', offset: 3 }
         ], 16);
 
         new Panel(this, Math.round(CENTER_X - NAME_PANEL_WIDTH / 2), NAME_PANEL_Y, NAME_PANEL_WIDTH, NAME_PANEL_HEIGHT, { shadow: true });
-        this.nameText = addPixelText(this, centeredX('', CENTER_X, 16), NAME_PANEL_Y + 5, '', 'ink', 16);
+        this.nameText = addPixelText(this, centeredX('', CENTER_X, 16), NAME_PANEL_Y + (NAME_PANEL_HEIGHT - 16) / 2, '', 'ink', 16);
 
         new Panel(this, GRID_PANEL_X, GRID_PANEL_Y, GRID_PANEL_WIDTH, GRID_PANEL_HEIGHT, { shadow: true });
         NAME_GRID.forEach((cell) => this.addCell(cell));
@@ -90,7 +91,7 @@ export class NameEntry extends Scene {
         }
 
         const highlight = this.add.rectangle(x, y, width, CELL_HEIGHT, colorNumber('ink')).setOrigin(0);
-        const label = addPixelText(this, centeredX(cell.label, x + width / 2), y + 4, cell.label, 'ink');
+        const label = addPixelText(this, centeredX(cell.label, x + width / 2), y + (CELL_HEIGHT - 8) / 2, cell.label, 'ink');
         const zone = this.add.zone(x, y, width, CELL_HEIGHT).setOrigin(0).setInteractive({ useHandCursor: true });
 
         zone.on('pointerdown', (_pointer: unknown, _x: number, _y: number, event: Types.Input.EventData) => {

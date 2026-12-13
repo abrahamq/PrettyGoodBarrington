@@ -1,7 +1,7 @@
 // Turns a thumb's offset from the joystick's center into one of the four grid directions, and places the knob.
 import type { Direction } from './grid.ts';
 
-export const STICK = { deadZone: 4, switchRatio: 1.25 };
+export const STICK = { deadZone: 8, switchRatio: 1.25 };
 
 export function stickDirection(dx: number, dy: number, current: Direction | null): Direction | null {
     const across = Math.abs(dx);

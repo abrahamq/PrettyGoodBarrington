@@ -1,10 +1,12 @@
-// Checks the three player boys: every frame fits the 12x16 character frame with feet on the bottom row,
-// and their heights and widths match the design (youngest shortest, 11-year-old widest).
+// Checks the character art: every frame fits the 16x24 character frame with feet on the bottom row, the boys'
+// heights and widths match the design (youngest shortest, 11-year-old widest), and the sprite PNGs have that size.
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
-    CHARACTER_HEIGHT, CHARACTER_WIDTH, PLAYER_FRAMES_PER_ROW, PLAYER_ROWS, PLAYER_SHEET_HEIGHT, PLAYER_SHEET_WIDTH,
-    drawPlayerSheet, playerFrame
+    CHARACTER_HEIGHT, CHARACTER_WIDTH, NPC_ART, NPC_KEYS, PLAYER_FRAMES_PER_ROW, PLAYER_ROWS, PLAYER_SHEET_HEIGHT,
+    PLAYER_SHEET_WIDTH, drawPlayerSheet, playerFrame, playerTextureKey, spriteUrl
 } from '../src/art/people.ts';
+import { decodePng, encodePng } from '../scripts/png.ts';
 import { createPixelBuffer, pixelAt, pixelBufferTarget } from '../src/art/pixelBuffer.ts';
 import { pathToSpans } from '../src/art/svgPath.ts';
 import { CHARACTER_IDS, type CharacterId } from '../src/data/characters.ts';
@@ -33,8 +35,15 @@ function standing(character: CharacterId): Bounds {
     return bounds(playerFrame(character, 'down', 0).layers);
 }
 
+describe('character frame', () => {
+    it('is 16x24, and a player sheet is 3 frames wide and 4 rows tall', () => {
+        expect([CHARACTER_WIDTH, CHARACTER_HEIGHT]).toEqual([16, 24]);
+        expect([PLAYER_SHEET_WIDTH, PLAYER_SHEET_HEIGHT]).toEqual([48, 96]);
+    });
+});
+
 describe('playerFrame', () => {
-    it.each(CHARACTER_IDS)('keeps every frame of %s inside 12x16 with feet on the bottom row', (character) => {
+    it.each(CHARACTER_IDS)('keeps every frame of %s inside 16x24 with feet on the bottom row', (character) => {
         for (const row of PLAYER_ROWS) {
             for (let step = 0; step < PLAYER_FRAMES_PER_ROW; step++) {
                 const box = bounds(playerFrame(character, row, step).layers);
@@ -47,16 +56,16 @@ describe('playerFrame', () => {
         }
     });
 
-    it('makes the 5-year-old 11 pixels tall, the 11-year-old 14, and the 15-year-old 16', () => {
+    it('makes the 5-year-old 16 pixels tall, the 11-year-old 20, and the 15-year-old 24, as tall as the frame', () => {
         const heights = CHARACTER_IDS.map((character) => CHARACTER_HEIGHT - standing(character).top);
 
-        expect(heights).toEqual([11, 14, 16]);
+        expect(heights).toEqual([16, 20, 24]);
     });
 
-    it('makes the 5-year-old 6 pixels wide, the 11-year-old 8, and the 15-year-old 6', () => {
+    it('makes the 5-year-old 10 pixels wide, the 11-year-old 14, and the 15-year-old 12', () => {
         const widths = CHARACTER_IDS.map((character) => standing(character).right - standing(character).left);
 
-        expect(widths).toEqual([6, 8, 6]);
+        expect(widths).toEqual([10, 14, 12]);
     });
 
     it('mirrors the left-facing art for the right-facing row', () => {
@@ -88,5 +97,41 @@ describe('drawPlayerSheet', () => {
         }
 
         expect(painted).toBeGreaterThan(0);
+    });
+});
+
+describe('NPC_ART', () => {
+    it.each(NPC_KEYS)('keeps %s inside 16x24 with feet on the bottom row', (key) => {
+        const box = bounds(NPC_ART[key]);
+
+        expect(box.left).toBeGreaterThanOrEqual(0);
+        expect(box.right).toBeLessThanOrEqual(CHARACTER_WIDTH);
+        expect(box.top).toBeGreaterThanOrEqual(0);
+        expect(box.bottom).toBe(CHARACTER_HEIGHT);
+    });
+});
+
+describe('decodePng', () => {
+    it('reads back the pixels that encodePng wrote', () => {
+        const image = createPixelBuffer(PLAYER_SHEET_WIDTH, PLAYER_SHEET_HEIGHT);
+        drawPlayerSheet(pixelBufferTarget(image), 'eleven');
+
+        expect(decodePng(encodePng(image))).toEqual(image);
+    });
+});
+
+describe('sprite PNGs', () => {
+    function size(key: string): number[] {
+        const image = decodePng(readFileSync(`public/${spriteUrl(key)}`));
+
+        return [image.width, image.height];
+    }
+
+    it.each(CHARACTER_IDS)('has a 48x96 sheet for %s', (character) => {
+        expect(size(playerTextureKey(character))).toEqual([PLAYER_SHEET_WIDTH, PLAYER_SHEET_HEIGHT]);
+    });
+
+    it.each(NPC_KEYS)('has a 16x24 frame for %s', (key) => {
+        expect(size(key)).toEqual([CHARACTER_WIDTH, CHARACTER_HEIGHT]);
     });
 });

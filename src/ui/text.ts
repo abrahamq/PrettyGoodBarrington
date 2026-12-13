@@ -1,4 +1,4 @@
-// Text helpers. All in-canvas text uses the Press Start 2P pixel font at 8px (16px for big titles),
+// Text helpers. All in-canvas text uses the Press Start 2P pixel font at 8px (16px for big titles, 24px for the logo),
 // so each glyph pixel lands on whole game pixels. The font is monospaced: each character is `size` pixels wide.
 import type { GameObjects, Scene } from 'phaser';
 import { colorHex, type ColorName } from '../palette.ts';
@@ -8,7 +8,7 @@ export const FONTS = {
     dialogue: 'VT323'
 } as const;
 
-export type PixelSize = 8 | 16;
+export type PixelSize = 8 | 16 | 24;
 
 export interface TextShadow {
     color: ColorName;

@@ -2,10 +2,13 @@
 // Also checks that the hedge art shrinks from shaggy to neat when it is trimmed.
 import { describe, expect, it } from 'vitest';
 import { paintHedge } from '../src/art/hedge.ts';
+import { GAME_HEIGHT, GAME_WIDTH } from '../src/layout.ts';
 import {
     GUIDE_POINTS, HEDGE_TRIM, LETTER_STROKES, aim, closeness, isHedgePixel, neatness, newHedgeTrim, resample, scoreFor,
     spacedOut, timeLeftMs, traceStroke, updateHedgeTrim, type HedgeTrimState, type Point
 } from '../src/logic/hedgeTrim.ts';
+
+const FLAGPOLE_X = 252;
 
 // Drags the clippers from every guide point to its nearest neighbor, so they never leave the edge.
 function traceEverything(state: HedgeTrimState): HedgeTrimState {
@@ -33,9 +36,9 @@ describe('GUIDE_POINTS', () => {
     it('lie on screen, below the HUD', () => {
         for (const point of GUIDE_POINTS) {
             expect(point.x).toBeGreaterThan(0);
-            expect(point.x).toBeLessThan(240);
+            expect(point.x).toBeLessThan(GAME_WIDTH);
             expect(point.y).toBeGreaterThan(40);
-            expect(point.y).toBeLessThan(160);
+            expect(point.y).toBeLessThan(GAME_HEIGHT);
         }
         expect(GUIDE_POINTS.length).toBeGreaterThan(300);
     });
@@ -50,10 +53,21 @@ describe('GUIDE_POINTS', () => {
     });
 
     it('keep the G and the B apart, so tracing one never trims the other', () => {
-        const gRight = Math.max(...GUIDE_POINTS.filter((point) => point.x < 128).map((point) => point.x));
-        const bLeft = Math.min(...GUIDE_POINTS.filter((point) => point.x > 128).map((point) => point.x));
+        const gRight = Math.max(...GUIDE_POINTS.filter((point) => point.x < FLAGPOLE_X).map((point) => point.x));
+        const bLeft = Math.min(...GUIDE_POINTS.filter((point) => point.x > FLAGPOLE_X).map((point) => point.x));
 
         expect(bLeft - gRight).toBeGreaterThan(HEDGE_TRIM.cutRadius * 2);
+    });
+
+    it('are as many as before the letters grew, so a round is as long', () => {
+        expect(GUIDE_POINTS.length).toBeGreaterThan(340);
+        expect(GUIDE_POINTS.length).toBeLessThan(420);
+    });
+
+    it('fill the screen between the HUD and the bottom edge', () => {
+        const ys = GUIDE_POINTS.map((point) => point.y);
+
+        expect(Math.max(...ys) - Math.min(...ys)).toBeGreaterThan(GAME_HEIGHT * 0.45);
     });
 
     it('cannot be trimmed from the middle of a letter', () => {
@@ -111,7 +125,7 @@ describe('traceStroke', () => {
     });
 
     it('trims nothing and scores no aim far from the hedge', () => {
-        const state = traceStroke(newHedgeTrim(), { x: 5, y: 150 }, { x: 30, y: 150 });
+        const state = traceStroke(newHedgeTrim(), { x: 5, y: 250 }, { x: 60, y: 250 });
 
         expect(state.trimmedCount).toBe(0);
         expect(aim(state)).toBe(0);
@@ -160,7 +174,7 @@ describe('scoreFor', () => {
 
 describe('paintHedge', () => {
     function leafPixels(trimmed: boolean[]): number {
-        const pixels = new Uint8ClampedArray(240 * 160 * 4);
+        const pixels = new Uint8ClampedArray(GAME_WIDTH * GAME_HEIGHT * 4);
         paintHedge(pixels, trimmed);
 
         let count = 0;
@@ -174,7 +188,7 @@ describe('paintHedge', () => {
         const shaggy = leafPixels(GUIDE_POINTS.map(() => false));
         const neat = leafPixels(GUIDE_POINTS.map(() => true));
 
-        expect(neat).toBeGreaterThan(1000);
+        expect(neat).toBeGreaterThan(2250);
         expect(shaggy).toBeGreaterThan(neat * 1.3);
     });
 });

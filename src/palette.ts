@@ -43,6 +43,12 @@ export const SCENERY = {
     goldenTint: '#f2963c',
     nightTint: '#1c1850',
 
+    // Title backdrop, from docs/mocks/Main.dc.html
+    duskZenith: '#3d4a8c',
+    mountainHaze: '#a48ab4',
+    treelineDark: '#2f4a42',
+    vergeDusk: '#2f3a2e',
+
     // Overworld ground, from docs/mocks/Overworld.dc.html
     grassLight: '#98cd6c',
     paverJoint: '#c2ab7f',
@@ -77,6 +83,21 @@ export const SCENERY = {
     signGreen: '#2f7a4f',
     ochre: '#d9a45b',
 
+    // Overworld tiles, from the 480x270 docs/mocks/Overworld.dc.html
+    paverLight: '#e7d8b2',
+    shingleSlate: '#4f5a6b',
+    shingleSlateLine: '#3f4858',
+    stuccoSpeck: '#ddcba2',
+    stuccoPilaster: '#cbb88f',
+    facadePinkEdge: '#e3a7ab',
+    facadeTeal: '#4a8c86',
+    shutter: '#2f6e5e',
+    ovenGlow: '#f2a24b',
+    fire: '#ff7a3c',
+    doorPlum: '#6b4a5a',
+    counterSteel: '#7e7c8a',
+    chalkboard: '#2f4a3a',
+
     // Overworld plants and props
     leaf: '#4e8a36',
     leafLight: '#6fae4f',
@@ -87,8 +108,6 @@ export const SCENERY = {
     glassLight: '#bfe3ef',
 
     // SoCo Creamery (Scoop Stack), from docs/mocks/SoCo.dc.html
-    socoWallStripe: '#ecb4b8',
-    socoFloorTile: '#d9a8ae',
     mintWainscot: '#9dd3c0',
     mintTrimDark: '#7fc2ad',
     counterTop: '#c28b4f',
@@ -104,6 +123,20 @@ export const SCENERY = {
     strawberryShine: '#ffd6de',
     mintShine: '#e3f7ee',
     scoopOutline: '#a88f63',
+    socoWallBand: '#efb8bd',
+    mintPlankLight: '#b2e0cf',
+    pictureHills: '#8fb8a0',
+    flavorBoard: '#2f3a36',
+    flavorBoardLine: '#5a6a64',
+    counterEdge: '#c9c1b0',
+    coneStand: '#7e7c8a',
+    vanillaOutline: '#c9a86a',
+    chocOutline: '#33190c',
+    strawberryOutline: '#b8566a',
+    strawberrySeed: '#c94a60',
+    mintOutline: '#4f9a86',
+    emptyScoop: '#d6c49c',
+    emptyScoopShade: '#cbb88f',
 
     // GB Eats (Order Up!), from docs/mocks/GBEats.dc.html
     dinerGrout: '#ddd0b3',
@@ -131,6 +164,11 @@ export const SCENERY = {
     audienceHead: '#2e2540',
     audienceBack: '#3a3050',
     audienceFloor: '#2a1f38',
+    stageFrameLight: '#f2c96a',
+    amberShade: '#c98a24',
+    singerHair: '#e8c46a',
+    singerScarf: '#a86b35',
+    singerDress: '#6f4a9a',
 
     // Jack's lawn and the GB hedge (Trim the GB)
     lawnMowed: '#8cc35f',
@@ -142,6 +180,9 @@ export const SCENERY = {
     skinLight: '#f1c27d',
     skinTan: '#c68642',
     skinDeep: '#8d5a3b',
+    skinLightShade: '#d9a066',
+    dogFur: '#c08a4a',
+    denimDark: '#2c3f6a',
     hairBrown: '#5a3a22',
     hairGray: '#a09aa6',
     mintLight: '#a8e0c8',

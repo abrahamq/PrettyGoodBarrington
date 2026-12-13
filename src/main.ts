@@ -1,4 +1,4 @@
-// Entry point: the Phaser game config (a 240x160 pixel-art canvas scaled to fit the screen) and the scene list.
+// Entry point: the Phaser game config (a 480x270 pixel-art canvas scaled to fit the screen) and the scene list.
 import { AUTO, Game, Scale } from 'phaser';
 import './style.css';
 import { GAME_HEIGHT, GAME_WIDTH } from './layout.ts';

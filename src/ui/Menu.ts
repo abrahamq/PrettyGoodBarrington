@@ -1,7 +1,8 @@
 // A vertical menu inside a Panel, with optional heading lines above the items.
 // Up/Down (or W/S) move the highlight, Enter or Space picks, Escape or Backspace calls onCancel.
 // Tapping an item picks it at once. Disabled items are grey and skipped.
-// Each row is 12 game pixels tall (48 screen pixels at 4x), a comfortable tap target.
+// Sizes follow the title menu in docs/mocks/Main.dc.html. Each row takes taps over 24 game pixels
+// (48 screen pixels at 2x): its 22-pixel highlight plus the 2-pixel gap around it.
 import type { GameObjects, Scene, Types } from 'phaser';
 import { TEXTURES } from '../art/textures.ts';
 import { colorHex, colorNumber, type ColorName } from '../palette.ts';
@@ -19,14 +20,14 @@ export interface MenuOptions {
     onCancel?: () => void;
 }
 
-const PADDING = 4;
-const ROW_HEIGHT = 12;
-const ROW_GAP = 1;
-const HEADING_LINE_HEIGHT = 10;
-const HEADING_GAP = 3;
-const CURSOR_LEFT = 3;
-const TEXT_LEFT = 12;
-const TEXT_TOP = 2;
+const PADDING = 6;
+const ROW_HEIGHT = 22;
+const ROW_GAP = 2;
+const HEADING_LINE_HEIGHT = 12;
+const HEADING_GAP = 6;
+const CURSOR_LEFT = 7;
+const TEXT_LEFT = 19;
+const TEXT_TOP = 7;
 
 export interface MenuSize {
     width: number;
@@ -87,7 +88,9 @@ export class Menu {
             const y = top + inset + headingHeight + index * (ROW_HEIGHT + ROW_GAP);
             const highlight = scene.add.rectangle(x, y, rowWidth, ROW_HEIGHT, colorNumber('ink')).setOrigin(0);
             const label = addPixelText(scene, x + TEXT_LEFT, y + TEXT_TOP, item.label, 'ink');
-            const zone = scene.add.zone(x, y, rowWidth, ROW_HEIGHT).setOrigin(0).setInteractive({ useHandCursor: true });
+            const zone = scene.add.zone(x, y - ROW_GAP / 2, rowWidth, ROW_HEIGHT + ROW_GAP)
+                .setOrigin(0)
+                .setInteractive({ useHandCursor: true });
 
             // Stop the tap here, so scenes underneath (the Overworld) do not also react to it.
             zone.on('pointerdown', (_pointer: unknown, _x: number, _y: number, event: Types.Input.EventData) => {

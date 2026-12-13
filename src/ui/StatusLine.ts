@@ -5,7 +5,7 @@ import { CENTER_X, GAME_WIDTH } from '../layout.ts';
 import { colorNumber } from '../palette.ts';
 import { addPixelText, centeredX } from './text.ts';
 
-const STRIP_PADDING = 2;
+const STRIP_PADDING = 4;
 
 export class StatusLine {
     private readonly text: GameObjects.Text;

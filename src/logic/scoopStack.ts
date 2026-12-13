@@ -14,24 +14,28 @@ export type Flavor = 'vanilla' | 'darkChoc' | 'strawberry' | 'mintChip';
 export type LossReason = 'spill' | 'topple' | 'time';
 export type WobbleLevel = 'safe' | 'warn' | 'danger';
 
+// The pixel numbers are 1.75 times the ones tuned at 240x160, because the scoop is 28 pixels wide instead of 16.
+// So a landing forgives the same share of a scoop, and the scoop crosses its slide range in the same time.
+// The fall is 110 pixels at 330 px/s: a third of a second, as before.
 export const SCOOP_STACK = {
     goal: 5,
     timeLimitMs: 30_000,
     flavors: ['vanilla', 'darkChoc', 'strawberry', 'mintChip'] as Flavor[],
-    tolerance: 7,
-    toppleWobble: 20,
-    wobbleDecayPerSecond: 2,
+    scoopWidth: 28,
+    tolerance: 12.25,
+    toppleWobble: 35,
+    wobbleDecayPerSecond: 3.5,
     swayPeriodMs: 1400,
     swayPerWobble: 0.35,
     swayHeightFactor: 0.25,
-    maxSway: 10,
-    slideRange: 44,
-    slideSpeed: 60,
-    slideSpeedPerScoop: 15,
-    slideY: 40,
-    fallSpeed: 180,
-    coneTopY: 100,
-    scoopStep: 9
+    maxSway: 17.5,
+    slideRange: 77,
+    slideSpeed: 105,
+    slideSpeedPerScoop: 26.25,
+    slideY: 56,
+    fallSpeed: 330,
+    coneTopY: 166,
+    scoopStep: 13
 };
 
 export interface Scoop {

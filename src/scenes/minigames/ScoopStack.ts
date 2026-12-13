@@ -3,9 +3,10 @@
 // Drop: tap anywhere, tap [A] DROP, or press Space, Enter, Z, or A.
 // Quit: tap [B] QUIT, or press Escape, Backspace, X, or B. Quitting earns no stamp.
 import { Scene, type GameObjects, type Input } from 'phaser';
-import { FLAVOR_SWATCHES } from '../../art/scoopShop.ts';
+import { FLAVOR_BOARD } from '../../art/scoopShop.ts';
 import { SCOOP_ICON_TEXTURES, SCOOP_TEXTURES, TEXTURES } from '../../art/textures.ts';
 import type { StopId } from '../../data/stops.ts';
+import { GAME_HEIGHT, GAME_WIDTH } from '../../layout.ts';
 import {
     SCOOP_STACK, currentFlavor, dropScoop, landingY, newScoopStack, scoopOffsets, scoreFor, timeLeftMs,
     updateScoopStack, wobbleFraction, wobbleLevel, type Flavor, type LossReason, type ScoopStackState, type WobbleLevel
@@ -16,29 +17,40 @@ import { Button } from '../../ui/Button.ts';
 import { showBanner } from '../../ui/Banner.ts';
 import { Panel } from '../../ui/Panel.ts';
 import { ProgressBar } from '../../ui/ProgressBar.ts';
-import { addPixelText, centeredX } from '../../ui/text.ts';
+import { addPixelText, centeredX, pixelTextWidth } from '../../ui/text.ts';
 
 interface ScoopStackData {
     stopId?: StopId;
 }
 
-const CONE_X = 120;
-const CONE_LEFT = CONE_X - 8;
-// A scoop's sprite starts 9px above its bottom edge; its drips hang 2px lower, over the scoop below.
-const SCOOP_RISE = 9;
+// The mockup puts the cone between the two lamps, right of the HUD panels.
+const CONE_X = 275;
+const CONE_LEFT = CONE_X - 13;
+const SCOOP_LEFT = CONE_X - SCOOP_STACK.scoopWidth / 2;
+// A scoop's sprite starts 14px above its bottom edge; its drips hang 3px lower, over the scoop below.
+const SCOOP_RISE = 14;
+const COUNTER_TOP_Y = 194;
 const MAX_FRAME_MS = 100;
 const END_DELAY_MS = 1800;
 const LOW_TIME_MS = 5000;
-const SPILL_FLOOR_Y = 104;
+// Between the lamps and the top of a full stack, so the finished cone stays in view.
+const BANNER_TOP = 44;
 const DROP_KEYS = ['Space', 'Enter', 'NumpadEnter', 'KeyZ', 'KeyA'];
 const QUIT_KEYS = ['Escape', 'Backspace', 'KeyX', 'KeyB'];
 
-const DEPTH = { cone: 1, stack: 2, hud: 10, moving: 20 };
+const DEPTH = { guide: 1, cone: 2, stack: 3, hud: 10, moving: 20 };
 
-const TITLE = { x: 4, y: 4, width: 102, height: 31 };
-const STACK = { x: 4, y: 38, width: 102, height: 54 };
-const METER = { x: 11, y: 80, width: 88, height: 6 };
-const TIP = { x: 4, y: 124, width: 150, height: 32 };
+const MARGIN_X = 8;
+const MARGIN_Y = 7;
+const PADDING = 7;
+const TITLE = { x: MARGIN_X, y: MARGIN_Y, width: 154, height: 49 };
+const STACK = { x: MARGIN_X, y: 80, width: 154, height: 84 };
+const METER = { x: STACK.x + PADDING, y: STACK.y + 65, width: STACK.width - 2 * PADDING, height: 8 };
+const TIP = { x: MARGIN_X, y: GAME_HEIGHT - MARGIN_Y - 35, width: 235, height: 35 };
+const DROP_BUTTON = { x: GAME_WIDTH - MARGIN_X - 88, y: GAME_HEIGHT - MARGIN_Y - 30, width: 88, height: 30 };
+const QUIT_BUTTON = { x: DROP_BUTTON.x - 6 - 80, y: GAME_HEIGHT - MARGIN_Y - 26, width: 80, height: 26 };
+const ICON_STEP = 28;
+const COUNT_WIDTH = pixelTextWidth('0/0', 16);
 
 const FLAVOR_NAMES: Record<Flavor, string> = {
     vanilla: 'VANILLA',
@@ -59,6 +71,11 @@ const ENDINGS: Record<'won' | LossReason, string> = {
     time: "TIME'S UP!"
 };
 
+// x is the scoop's middle, measured from the middle of the cone; bottomY is where the scoop rests.
+function placeScoop(sprite: GameObjects.Image, x: number, bottomY: number): void {
+    sprite.setPosition(Math.round(SCOOP_LEFT + x), Math.round(bottomY - SCOOP_RISE));
+}
+
 export class ScoopStack extends Scene {
     private state!: ScoopStackState;
     private stopId: StopId = 'soco';
@@ -66,7 +83,8 @@ export class ScoopStack extends Scene {
     private stackSprites: GameObjects.Image[] = [];
     private sliding!: GameObjects.Image;
     private falling!: GameObjects.Image;
-    private flavorArrow!: GameObjects.Image;
+    private flavorBox!: GameObjects.Graphics;
+    private guide!: GameObjects.Graphics;
     private timeBar!: ProgressBar;
     private countText!: GameObjects.Text;
     private icons: GameObjects.Image[] = [];
@@ -86,8 +104,8 @@ export class ScoopStack extends Scene {
         this.icons = [];
 
         this.add.image(0, 0, TEXTURES.socoBackground).setOrigin(0);
-        addPixelText(this, centeredX('FLAVORS', 188), 17, 'FLAVORS', 'gold');
-        this.flavorArrow = this.add.image(149, 0, TEXTURES.cursor).setOrigin(0);
+        this.addFlavorBoard();
+        this.guide = this.add.graphics().setDepth(DEPTH.guide);
         this.add.image(CONE_LEFT, SCOOP_STACK.coneTopY, TEXTURES.cone).setOrigin(0).setDepth(DEPTH.cone);
 
         this.falling = this.add.image(0, 0, SCOOP_TEXTURES.vanilla).setOrigin(0).setDepth(DEPTH.moving).setVisible(false);
@@ -96,8 +114,8 @@ export class ScoopStack extends Scene {
         this.addTitlePanel();
         this.addStackPanel();
         this.addTipPanel();
-        new Button(this, 160, 122, 76, 14, '[B] QUIT', 'secondary', () => this.quit());
-        new Button(this, 160, 139, 76, 17, '[A] DROP', 'primary', () => this.drop());
+        new Button(this, QUIT_BUTTON.x, QUIT_BUTTON.y, QUIT_BUTTON.width, QUIT_BUTTON.height, '[B] QUIT', 'secondary', () => this.quit());
+        new Button(this, DROP_BUTTON.x, DROP_BUTTON.y, DROP_BUTTON.width, DROP_BUTTON.height, '[A] DROP', 'primary', () => this.drop());
 
         this.input.keyboard?.on('keydown', this.handleKey);
         this.input.on('pointerdown', this.handleTap);
@@ -167,17 +185,19 @@ export class ScoopStack extends Scene {
             this.stackSprites.push(this.add.image(0, 0, SCOOP_TEXTURES[scoop.flavor]).setOrigin(0).setDepth(DEPTH.stack));
         }
         this.stackSprites.forEach((sprite, i) => {
-            sprite.setPosition(CONE_LEFT + offsets[i], SCOOP_STACK.coneTopY - i * SCOOP_STACK.scoopStep - SCOOP_RISE);
+            placeScoop(sprite, offsets[i], SCOOP_STACK.coneTopY - i * SCOOP_STACK.scoopStep);
         });
 
+        const sliding = state.status === 'playing' && !state.falling;
         this.sliding.setTexture(SCOOP_TEXTURES[flavor]);
-        this.sliding.setPosition(CONE_LEFT + state.slideX, SCOOP_STACK.slideY - SCOOP_RISE);
-        this.sliding.setVisible(state.status === 'playing' && !state.falling);
+        placeScoop(this.sliding, state.slideX, SCOOP_STACK.slideY);
+        this.sliding.setVisible(sliding);
+        this.drawGuide(sliding);
 
         this.falling.setVisible(state.falling !== null);
         if (state.falling) {
             this.falling.setTexture(SCOOP_TEXTURES[flavor]);
-            this.falling.setPosition(CONE_LEFT + state.falling.x, state.falling.y - SCOOP_RISE);
+            placeScoop(this.falling, state.falling.x, state.falling.y);
         }
 
         const timeLeft = timeLeftMs(state);
@@ -195,27 +215,66 @@ export class ScoopStack extends Scene {
         if (state.status === 'playing') {
             this.nextText.setText(`NEXT: ${FLAVOR_NAMES[flavor]}`);
             this.tipText.setText(state.stack.length === 0 ? TIPS.first : TIPS[wobbleLevel(state)]);
-            this.flavorArrow.y = FLAVOR_SWATCHES[flavor][1] - 1;
+            this.flavorBox.y = FLAVOR_BOARD.rowY[flavor];
         }
+    }
+
+    // A dotted line under the sliding scoop, down to the top of the stack, shows where it would fall.
+    private drawGuide(visible: boolean): void {
+        this.guide.clear();
+        if (!visible) {
+            return;
+        }
+
+        const x = Math.round(CONE_X + this.state.slideX) - 1;
+        const bottom = landingY(this.state) - SCOOP_RISE - 4;
+
+        this.guide.fillStyle(colorNumber('ink'), 0.4);
+        for (let y = SCOOP_STACK.slideY + 8; y + 3 <= bottom; y += 6) {
+            this.guide.fillRect(x, y, 1, 3);
+        }
+    }
+
+    // The names on the board, and a chalk box that moves to the swatch of the flavor that is up next.
+    private addFlavorBoard(): void {
+        const board = FLAVOR_BOARD;
+
+        addPixelText(this, centeredX('FLAVORS', board.titleCenterX), board.titleY, 'FLAVORS', 'gold');
+        for (const flavor of SCOOP_STACK.flavors) {
+            addPixelText(this, board.nameX, board.rowY[flavor], FLAVOR_NAMES[flavor], 'cream');
+        }
+
+        this.flavorBox = this.add.graphics({ x: board.swatchX });
+        this.flavorBox.fillStyle(colorNumber('cream'));
+        this.flavorBox.fillRect(-2, -2, 14, 1);
+        this.flavorBox.fillRect(-2, 9, 14, 1);
+        this.flavorBox.fillRect(-2, -2, 1, 12);
+        this.flavorBox.fillRect(11, -2, 1, 12);
     }
 
     private addTitlePanel(): void {
+        const x = TITLE.x + PADDING;
+        const barX = x + pixelTextWidth('TIME ');
+
         new Panel(this, TITLE.x, TITLE.y, TITLE.width, TITLE.height, { shadow: true }).setDepth(DEPTH.hud);
-        addPixelText(this, TITLE.x + 7, TITLE.y + 6, 'SCOOP STACK', 'ink').setDepth(DEPTH.hud);
-        addPixelText(this, TITLE.x + 7, TITLE.y + 17, 'TIME', 'ink').setDepth(DEPTH.hud);
-        this.timeBar = new ProgressBar(this, TITLE.x + 43, TITLE.y + 17, 52, 7, 'teal').setDepth(DEPTH.hud);
+        addPixelText(this, x, TITLE.y + 8, 'SCOOP STACK', 'ink').setDepth(DEPTH.hud);
+        addPixelText(this, x, TITLE.y + 20, 'SOCO CREAMERY', 'wood').setDepth(DEPTH.hud);
+        addPixelText(this, x, TITLE.y + 33, 'TIME', 'ink').setDepth(DEPTH.hud);
+        this.timeBar = new ProgressBar(this, barX, TITLE.y + 33, TITLE.x + TITLE.width - PADDING - barX, 8, 'teal').setDepth(DEPTH.hud);
     }
 
     private addStackPanel(): void {
+        const x = STACK.x + PADDING;
+
         new Panel(this, STACK.x, STACK.y, STACK.width, STACK.height, { shadow: true }).setDepth(DEPTH.hud);
-        addPixelText(this, STACK.x + 7, STACK.y + 6, 'STACK', 'ink').setDepth(DEPTH.hud);
-        this.countText = addPixelText(this, STACK.x + STACK.width - 7 - 24, STACK.y + 6, '', 'ink').setDepth(DEPTH.hud);
+        addPixelText(this, x, STACK.y + 15, 'STACK', 'ink').setDepth(DEPTH.hud);
+        this.countText = addPixelText(this, STACK.x + STACK.width - PADDING - COUNT_WIDTH, STACK.y + 7, '', 'ink', 16).setDepth(DEPTH.hud);
 
         for (let i = 0; i < SCOOP_STACK.goal; i++) {
-            this.icons.push(this.add.image(STACK.x + 7 + i * 18, STACK.y + 17, TEXTURES.emptyScoopIcon).setOrigin(0).setDepth(DEPTH.hud));
+            this.icons.push(this.add.image(x + i * ICON_STEP, STACK.y + 28, TEXTURES.emptyScoopIcon).setOrigin(0).setDepth(DEPTH.hud));
         }
 
-        addPixelText(this, STACK.x + 7, STACK.y + 32, 'WOBBLE', 'ink').setDepth(DEPTH.hud);
+        addPixelText(this, x, STACK.y + 51, 'WOBBLE', 'ink').setDepth(DEPTH.hud);
         this.addWobbleMeter();
     }
 
@@ -236,13 +295,13 @@ export class ScoopStack extends Scene {
                 .setOrigin(0)
                 .setDepth(DEPTH.hud);
         }
-        this.marker = this.add.rectangle(METER.x, METER.y - 2, 2, METER.height + 4, colorNumber('ink')).setOrigin(0).setDepth(DEPTH.hud);
+        this.marker = this.add.rectangle(METER.x, METER.y - 3, 2, METER.height + 6, colorNumber('ink')).setOrigin(0).setDepth(DEPTH.hud);
     }
 
     private addTipPanel(): void {
         new Panel(this, TIP.x, TIP.y, TIP.width, TIP.height, { shadow: true }).setDepth(DEPTH.hud);
-        this.nextText = addPixelText(this, TIP.x + 7, TIP.y + 7, '', 'ink').setDepth(DEPTH.hud);
-        this.tipText = addPixelText(this, TIP.x + 7, TIP.y + 17, '', 'wood').setDepth(DEPTH.hud);
+        this.nextText = addPixelText(this, TIP.x + PADDING, TIP.y + 8, '', 'ink').setDepth(DEPTH.hud);
+        this.tipText = addPixelText(this, TIP.x + PADDING, TIP.y + 19, '', 'wood').setDepth(DEPTH.hud);
     }
 
     // Ending
@@ -258,31 +317,32 @@ export class ScoopStack extends Scene {
             this.showTopple();
         }
 
-        // Top 12 sits above the tallest possible stack, so the finished cone stays in view.
-        showBanner(this, CONE_X, 12, ENDINGS[state.lossReason ?? 'won'], `SCORE ${scoreFor(state)}`);
+        showBanner(this, CONE_X, BANNER_TOP, ENDINGS[state.lossReason ?? 'won'], `SCORE ${scoreFor(state)}`);
         this.time.delayedCall(END_DELAY_MS, () => this.finish({ stopId: this.stopId, passed, score: scoreFor(state) }));
     }
 
-    // The missed scoop keeps falling past the stack and lands on the checkered floor.
+    // The missed scoop keeps falling past the stack and lands on the counter, beside the cone.
     private showSpill(): void {
         const x = this.state.spilledX ?? 0;
 
         this.falling.setVisible(true);
         this.falling.setTexture(SCOOP_TEXTURES[currentFlavor(this.state)]);
-        this.falling.setPosition(CONE_LEFT + x, landingY(this.state) - SCOOP_RISE);
-        this.tweens.add({ targets: this.falling, x: this.falling.x + Math.sign(x || 1) * 12, y: SPILL_FLOOR_Y, duration: 450 });
+        placeScoop(this.falling, x, landingY(this.state));
+        this.tweens.add({ targets: this.falling, x: this.falling.x + Math.sign(x || 1) * 21, y: COUNTER_TOP_Y - SCOOP_RISE, duration: 450 });
     }
 
     // The stack tips over toward the side it was leaning, higher scoops flying farther.
+    // The scoops move in front of the HUD, so none of them hides behind a panel.
     private showTopple(): void {
         const offsets = scoopOffsets(this.state);
         const direction = Math.sign(offsets[offsets.length - 1] || 1);
 
         this.stackSprites.forEach((sprite, i) => {
+            sprite.setDepth(DEPTH.moving);
             this.tweens.add({
                 targets: sprite,
-                x: sprite.x + direction * (16 + i * 10),
-                y: sprite.y + 12 + i * 6,
+                x: sprite.x + direction * (28 + i * 18),
+                y: sprite.y + 21 + i * 10,
                 angle: direction * (25 + i * 15),
                 duration: 600
             });

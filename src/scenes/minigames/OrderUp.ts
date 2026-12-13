@@ -10,7 +10,7 @@ import {
     ORDER_UP, donenessOf, formatDollars, needsFlip, newOrderUp, roundLeftMs, slotAction, tapSlot, updateOrderUp,
     type Doneness, type OrderDoneness, type OrderEvent, type OrderUpState, type SlotAction, type Ticket
 } from '../../logic/orderUp.ts';
-import { colorNumber, type ColorName } from '../../palette.ts';
+import { colorHex, colorNumber, type ColorName } from '../../palette.ts';
 import type { MinigameResult } from '../../state/progress.ts';
 import { showBanner } from '../../ui/Banner.ts';
 import { Button } from '../../ui/Button.ts';
@@ -26,6 +26,7 @@ interface OrderUpData {
 const MAX_FRAME_MS = 100;
 const END_DELAY_MS = 2000;
 const BURGER_SHOW_MS = 900;
+const STAGE = { width: 240, height: 160, zoom: 1.5 };
 const GRILL = { x: 20, y: 64, width: 142, height: 56, pattyY: 86 };
 const PLATE = { x: 188, y: 84, centerX: 198 };
 const TITLE = { x: 4, y: 4, width: 86, height: 38 };
@@ -96,6 +97,10 @@ export class OrderUp extends Scene {
         this.selected = 0;
         this.spots = [];
         this.tickets = [];
+
+        // A stopgap until Breakfast Rush replaces this scene: the old 240x160 layout, zoomed and centered on the
+        // 480x270 screen. Every position below is a stage position, and taps reach game objects through the camera.
+        this.cameras.main.setBackgroundColor(colorHex('ink')).setZoom(STAGE.zoom).centerOn(STAGE.width / 2, STAGE.height / 2);
 
         this.add.image(0, 0, TEXTURES.gbeatsBackground).setOrigin(0);
         this.burger = this.add.image(PLATE.x, PLATE.y, TEXTURES.burger).setOrigin(0).setVisible(false);

@@ -6,7 +6,9 @@ import { LINES } from '../src/data/dialogue.ts';
 import { STOPS } from '../src/data/stops.ts';
 import { DIRECTIONS, findPath, isWalkable, neighbor, type Tile } from '../src/logic/grid.ts';
 import { buildDowntownMap } from '../src/map/downtown.ts';
+import { GAME_HEIGHT, GAME_WIDTH } from '../src/layout.ts';
 import { readMap, zoneLabelAt } from '../src/map/tiled.ts';
+import { TILE_NAMES, tileGid } from '../src/map/tileset.ts';
 
 const map = buildDowntownMap();
 const info = readMap(map);
@@ -30,6 +32,11 @@ describe('buildDowntownMap', () => {
         expect([map.width, map.height, map.tilewidth, map.tileheight]).toEqual([60, 24, 16, 16]);
     });
 
+    it('is bigger than the 480x270 view in both directions, so the camera always has map to show', () => {
+        expect(map.width * map.tilewidth).toBeGreaterThan(GAME_WIDTH);
+        expect(map.height * map.tileheight).toBeGreaterThan(GAME_HEIGHT);
+    });
+
     it('has the planned layers', () => {
         expect(map.layers.map((layer) => layer.name)).toEqual(['ground', 'buildings', 'decor', 'interactables', 'zones', 'labels']);
     });
@@ -42,6 +49,43 @@ describe('buildDowntownMap', () => {
         for (const stop of STOPS) {
             const matches = info.interactables.filter((item) => item.stopId === stop.id);
             expect(matches, stop.id).toHaveLength(1);
+        }
+    });
+
+    it('keeps every door, NPC, and sign on its tile', () => {
+        const placed = info.interactables.map((item) => [
+            item.kind, item.stopId ?? item.dialogueId ?? item.sideGameId, item.col, item.row, item.width, item.height
+        ]);
+
+        expect(placed).toEqual([
+            ['door', 'mahaiwe', 5, 12, 3, 1],
+            ['door', 'townhall', 16, 12, 1, 1],
+            ['door', 'baba', 26, 12, 1, 1],
+            ['door', 'triplex', 24, 5, 3, 1],
+            ['door', 'soco', 38, 5, 1, 1],
+            ['door', 'gbeats', 40, 12, 1, 1],
+            ['door', 'coop', 55, 19, 1, 1],
+            ['sign', 'sign-railroad', 29, 12, 1, 1],
+            ['sign', 'sign-river', 23, 19, 1, 1],
+            ['sign', 'sign-bridge', 46, 17, 1, 1],
+            ['npc', 'riverwalk', 20, 21, 1, 1],
+            ['npc', 'local', 37, 16, 1, 1],
+            ['npc', 'dog', 27, 16, 1, 1],
+            ['sign', 'gb-hedge', 51, 10, 6, 3],
+            ['npc', 'hedgeTrim', 58, 11, 1, 1]
+        ]);
+        expect(info.spawn).toEqual({ col: 28, row: 13 });
+    });
+
+    it('draws a door tile under every door, and never a wall-only doorway', () => {
+        const decor = map.layers.find((layer) => layer.name === 'decor');
+        const doorGids = TILE_NAMES.filter((name) => name.startsWith('door')).map((name) => tileGid(name));
+
+        for (const door of info.interactables.filter((item) => item.kind === 'door')) {
+            for (let col = door.col; col < door.col + door.width; col++) {
+                const gid = decor?.type === 'tilelayer' ? decor.data[door.row * map.width + col] : 0;
+                expect(doorGids, `${door.stopId} at ${col},${door.row}`).toContain(gid);
+            }
         }
     });
 

@@ -3,7 +3,7 @@
 // NPCs, and signs. It also runs the clock and its time-of-day tint, and starts minigames, including side games
 // like Jack's Trim the GB, which earn no stamp.
 // The HUD and the dialogue box live in the UI scene, which runs on top of this one.
-import { Scene, type GameObjects, type Input } from 'phaser';
+import { Scene, type GameObjects, type Input, type Tilemaps } from 'phaser';
 import { JACK, PLAYER_FRAMES_PER_ROW, PLAYER_ROWS, playerTextureKey, walkAnimationKey } from '../art/people.ts';
 import { TEXTURES } from '../art/textures.ts';
 import { LINES, SIDE_GAME_SCRIPTS, STOP_SCRIPTS, fillNames, type SideGameScript } from '../data/dialogue.ts';
@@ -35,10 +35,11 @@ const STEP_MS = 200;
 const SAVE_EVERY_GAME_MINUTES = 5;
 const ACTION_KEYS = ['Space', 'Enter', 'NumpadEnter', 'KeyZ'];
 const FACING_KEY = 'overworldFacing';
-// Characters are 12 pixels wide, centered in a 16-pixel tile.
-const CHARACTER_INSET = 2;
 
-const DEPTH = { ground: 0, buildings: 1, player: 2, decor: 3, nameplates: 4, npcs: 5, tint: 10 };
+// Characters are taller than a tile, so a head covers part of the tile above. The player and the NPCs share the
+// `characters` band, where the one whose feet are lower on the screen draws in front. The player drops to
+// `underDecor` on a tile that has decor (a tree canopy, a lamp head), to walk behind it.
+const DEPTH = { ground: 0, buildings: 1, underDecor: 2, decor: 3, nameplates: 4, characters: 5, tint: 10 };
 
 const BOARDS: Record<string, { fill: ColorName; text: ColorName }> = {
     red: { fill: 'red', text: 'gold' },
@@ -49,11 +50,13 @@ const BOARDS: Record<string, { fill: ColorName; text: ColorName }> = {
 export class Overworld extends Scene {
     private save!: SaveData;
     private info!: MapInfo;
+    private map!: Tilemaps.Tilemap;
     private ui!: UI;
     private player!: GameObjects.Sprite;
     private tile!: Tile;
     private facing: Direction = 'down';
     private moving = false;
+    private underDecor = false;
     private path: Tile[] = [];
     private target?: Interactable;
     private doorBumped = false;
@@ -91,9 +94,10 @@ export class Overworld extends Scene {
 
         this.tile = this.startTile();
         this.facing = (this.registry.get(FACING_KEY) as Direction | undefined) ?? 'down';
-        this.player = this.add.sprite(...pixelOf(this.tile), playerTextureKey(this.save.character), idleFrame(this.facing))
-            .setOrigin(0)
-            .setDepth(DEPTH.player);
+        this.player = this.add.sprite(...feetOf(this.tile), playerTextureKey(this.save.character), idleFrame(this.facing))
+            .setOrigin(0.5, 1);
+        this.underDecor = this.hasDecor(this.tile);
+        this.sortPlayer();
         this.setUpCamera();
 
         this.tint = this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0, 0).setOrigin(0).setScrollFactor(0).setDepth(DEPTH.tint);
@@ -114,6 +118,7 @@ export class Overworld extends Scene {
 
     update(_time: number, deltaMs: number): void {
         this.tickClock(deltaMs);
+        this.sortPlayer();
 
         if (this.moving || this.ui.isBusy()) {
             return;
@@ -190,9 +195,10 @@ export class Overworld extends Scene {
     }
 
     private walkTo(next: Tile): void {
-        const [x, y] = pixelOf(next);
+        const [x, y] = feetOf(next);
 
         this.moving = true;
+        this.underDecor = this.hasDecor(this.tile) || this.hasDecor(next);
         this.player.anims.play(walkAnimationKey(this.save.character, this.facing), true);
         this.tweens.add({
             targets: this.player,
@@ -206,6 +212,7 @@ export class Overworld extends Scene {
     private finishStep(next: Tile): void {
         this.tile = next;
         this.moving = false;
+        this.underDecor = this.hasDecor(next);
         this.save.lastPosition = { x: next.col * TILE_SIZE, y: next.row * TILE_SIZE };
         writeSave(this.save);
         this.updateZone();
@@ -238,6 +245,18 @@ export class Overworld extends Scene {
         if (direction) {
             this.face(direction);
         }
+    }
+
+    private hasDecor(tile: Tile): boolean {
+        return this.map.hasTileAt(tile.col, tile.row, 'decor') ?? false;
+    }
+
+    private sortPlayer(): void {
+        this.player.setDepth(this.underDecor ? DEPTH.underDecor : this.characterDepth(this.player.y));
+    }
+
+    private characterDepth(feetY: number): number {
+        return DEPTH.characters + feetY / (this.info.height * TILE_SIZE);
     }
 
     private standStill(): void {
@@ -442,6 +461,7 @@ export class Overworld extends Scene {
         map.createLayer('ground', tileset)?.setDepth(DEPTH.ground);
         map.createLayer('buildings', tileset)?.setDepth(DEPTH.buildings);
         map.createLayer('decor', tileset)?.setDepth(DEPTH.decor);
+        this.map = map;
     }
 
     private drawNameplates(): void {
@@ -457,7 +477,8 @@ export class Overworld extends Scene {
     }
 
     // Shopkeepers stand in the middle of their doorway; other NPCs stand on their own tile.
-    // Each one is centered on the tile with its feet on the tile's bottom row, so Jack, who is bigger, hangs over.
+    // Each one is centered on the tile with its feet on the tile's bottom row, so its head covers part of the tile
+    // above, and Jack, who is wider, hangs over the sides.
     private drawNpcs(): void {
         for (const item of this.info.interactables) {
             if (!item.npc || !this.textures.exists(item.npc)) {
@@ -467,9 +488,8 @@ export class Overworld extends Scene {
             const tile = { col: item.col + Math.floor((item.width - 1) / 2), row: item.row + item.height - 1 };
             // Jack's PNG holds two frames; he shows the first.
             const frame = item.npc === JACK.key ? 0 : undefined;
-            this.add.image((tile.col + 0.5) * TILE_SIZE, (tile.row + 1) * TILE_SIZE, item.npc, frame)
-                .setOrigin(0.5, 1)
-                .setDepth(DEPTH.npcs);
+            const [x, y] = feetOf(tile);
+            this.add.image(x, y, item.npc, frame).setOrigin(0.5, 1).setDepth(this.characterDepth(y));
         }
     }
 
@@ -478,7 +498,7 @@ export class Overworld extends Scene {
 
         camera.setBounds(0, 0, this.info.width * TILE_SIZE, this.info.height * TILE_SIZE);
         camera.startFollow(this.player, true);
-        camera.setFollowOffset(-6, -8);
+        camera.setFollowOffset(0, TILE_SIZE / 2);
         camera.setBackgroundColor(colorHex('ink'));
     }
 
@@ -505,8 +525,9 @@ export class Overworld extends Scene {
     }
 }
 
-function pixelOf(tile: Tile): [number, number] {
-    return [tile.col * TILE_SIZE + CHARACTER_INSET, tile.row * TILE_SIZE];
+// The bottom middle of a tile, where a character's feet go (characters use origin 0.5, 1).
+function feetOf(tile: Tile): [number, number] {
+    return [(tile.col + 0.5) * TILE_SIZE, (tile.row + 1) * TILE_SIZE];
 }
 
 function idleFrame(direction: Direction): number {

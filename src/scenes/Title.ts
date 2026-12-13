@@ -3,20 +3,28 @@
 // New Game opens Character Select; the old save stays until the player picks a boy there.
 import { Scene } from 'phaser';
 import { TEXTURES } from '../art/textures.ts';
-import { CENTER_X } from '../layout.ts';
+import { CENTER_X, GAME_HEIGHT } from '../layout.ts';
+import { colorNumber } from '../palette.ts';
 import { hasSave, loadSave } from '../state/save.ts';
 import { startGame } from '../state/session.ts';
 import { onFirstInput } from '../ui/input.ts';
 import { Menu } from '../ui/Menu.ts';
-import { addPixelText, addShadowedText, centeredX } from '../ui/text.ts';
+import { addPixelText, addShadowedText, centeredX, pixelTextWidth } from '../ui/text.ts';
 
 interface TitleData {
     showMenu?: boolean;
 }
 
-const TAGLINE = ['A downtown adventure', 'in the Berkshires'];
-const MENU_TOP = 88;
-const CONFIRM_TOP = 92;
+const PLACE = 'GREAT BARRINGTON, MA';
+const TAGLINE = 'A downtown adventure in the Berkshires';
+const TAGLINE_PADDING = { x: 7, y: 3 };
+const PLACE_Y = 12;
+const LOGO_Y = [26, 56];
+const LOGO_SIZE = 24;
+const TAGLINE_Y = 94;
+const MENU_TOP = 122;
+const CONFIRM_TOP = 140;
+const PROMPT_Y = GAME_HEIGHT - 11;
 
 export class Title extends Scene {
     private menu?: Menu;
@@ -40,7 +48,7 @@ export class Title extends Scene {
     // This first tap or key press also unlocks audio: Phaser listens for it on the page (mobile browsers
     // block sound until the player touches the page).
     private waitForStart(): void {
-        const prompt = addPixelText(this, centeredX('PRESS START', CENTER_X), 145, 'PRESS START', 'cream');
+        const prompt = addPixelText(this, centeredX('PRESS START', CENTER_X), PROMPT_Y, 'PRESS START', 'cream');
         const blink = this.time.addEvent({
             delay: 500,
             loop: true,
@@ -94,23 +102,23 @@ export class Title extends Scene {
 }
 
 function addHeading(scene: Scene): void {
-    const place = 'GREAT BARRINGTON';
-    addShadowedText(scene, centeredX(place, CENTER_X), 14, place, 'sunlight', [{ color: 'ink', offset: 1 }]);
+    addShadowedText(scene, centeredX(PLACE, CENTER_X), PLACE_Y, PLACE, 'sunlight', [{ color: 'ink', offset: 1 }]);
 
-    addLogoLine(scene, 'MAIN STREET', 26);
-    addLogoLine(scene, 'QUEST', 44);
-    addTagline(scene, 66);
+    addLogoLine(scene, 'MAIN STREET', LOGO_Y[0]);
+    addLogoLine(scene, 'QUEST', LOGO_Y[1]);
+    addTagline(scene, TAGLINE_Y);
 }
 
 function addLogoLine(scene: Scene, text: string, y: number): void {
-    const shadows = [{ color: 'brick', offset: 2 }, { color: 'ink', offset: 3 }] as const;
-    addShadowedText(scene, centeredX(text, CENTER_X, 16), y, text, 'cream', [...shadows], 16);
+    const shadows = [{ color: 'brick', offset: 3 }, { color: 'ink', offset: 5 }] as const;
+    addShadowedText(scene, centeredX(text, CENTER_X, LOGO_SIZE), y, text, 'cream', [...shadows], LOGO_SIZE);
 }
 
-// The mockup puts the tagline on one line in a dark box. At 8px it is 304 pixels wide, wider than the
-// screen, so it takes two lines, and a hard shadow replaces the box so the sun stays visible.
 function addTagline(scene: Scene, top: number): void {
-    TAGLINE.forEach((line, index) => {
-        addShadowedText(scene, centeredX(line, CENTER_X), top + index * 10, line, 'cream', [{ color: 'ink', offset: 1 }]);
-    });
+    const left = centeredX(TAGLINE, CENTER_X);
+    const width = pixelTextWidth(TAGLINE) + TAGLINE_PADDING.x * 2;
+    const height = 8 + TAGLINE_PADDING.y * 2;
+
+    scene.add.rectangle(left - TAGLINE_PADDING.x, top - TAGLINE_PADDING.y, width, height, colorNumber('ink')).setOrigin(0);
+    addPixelText(scene, left, top, TAGLINE, 'cream');
 }

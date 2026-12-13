@@ -3,6 +3,7 @@
 // Railroad Street goes north from it at columns 30-33, Castle Street is a lane at the west end,
 // Bridge Street goes south to the river, and the River Walk boardwalk runs along the water.
 // At the east end, north of Main Street, Jack mows the town lawn next to the GB hedge.
+// A fence runs along the north edge. Buildings stand with their doors on the bottom row, facing south.
 // Positions below are (column, row) in tiles; row 0 is the top of the map.
 import { MAP_HEDGE_POLE_X } from '../art/hedge.ts';
 import { JACK } from '../art/people.ts';
@@ -91,11 +92,20 @@ interface Building {
     height: number;
     roof: TileName;
     wall: TileName;
+    // Corner trim for the wall's west and east columns.
+    wallEdges?: [TileName, TileName];
 }
 
 function addBuilding(map: MapBuilder, building: Building): void {
-    map.fill('buildings', building.col, building.row, building.width, 1, building.roof);
-    map.fill('buildings', building.col, building.row + 1, building.width, building.height - 1, building.wall);
+    const { col, row, width, height, roof, wall, wallEdges } = building;
+
+    map.fill('buildings', col, row, width, 1, roof);
+    map.fill('buildings', col, row + 1, width, height - 1, wall);
+
+    if (wallEdges) {
+        map.fill('buildings', col, row + 1, 1, height - 1, wallEdges[0]);
+        map.fill('buildings', col + width - 1, row + 1, 1, height - 1, wallEdges[1]);
+    }
 }
 
 function addDecorRow(map: MapBuilder, row: number, cols: number[], tile: TileName): void {
@@ -109,12 +119,21 @@ function addStopDoor(map: MapBuilder, stopId: StopId, npc: string, col: number, 
     map.addObject('interactables', 'door', stopId, tileArea(col, row, width), { stopId, npc });
 }
 
+// A run of decor tiles side by side: a shop window cut into pieces, or a theater canopy.
+function addDecorRun(map: MapBuilder, col: number, row: number, tiles: TileName[]): void {
+    tiles.forEach((tile, index) => map.set('decor', col + index, row, tile));
+}
+
+const NAMEPLATE_HEIGHT = 12;
+
 // The name board over a storefront. The game paints the board and the name from stops.ts.
+// It hangs at the bottom of its row, just above the awning in the row below.
 function addNameplate(map: MapBuilder, stopId: StopId, board: string, building: Building, row: number): void {
     const width = stopById(stopId).sign.length * 8 + 8;
     const x = Math.round(building.col * TILE_SIZE + (building.width * TILE_SIZE - width) / 2);
+    const y = (row + 1) * TILE_SIZE - NAMEPLATE_HEIGHT;
 
-    map.addObject('labels', 'nameplate', stopId, { x, y: row * TILE_SIZE + 2, width, height: 12 }, { stopId, board });
+    map.addObject('labels', 'nameplate', stopId, { x, y, width, height: NAMEPLATE_HEIGHT }, { stopId, board });
 }
 
 function addTree(map: MapBuilder, col: number, row: number): void {
@@ -153,9 +172,11 @@ function layGround(map: MapBuilder): void {
     map.fill('ground', 0, 15, MAP_WIDTH, 1, 'road');
     map.fill('ground', 0, 16, MAP_WIDTH, 1, 'paverCurbNorth');
 
-    // Railroad Street, with a crosswalk over Main Street
+    // Railroad Street, with a dashed center line and a crosswalk over Main Street
     map.fill('ground', 30, 0, 1, 13, 'paverCurbEast');
-    map.fill('ground', 31, 0, 2, 14, 'road');
+    map.fill('ground', 31, 0, 1, 13, 'roadDashEast');
+    map.fill('ground', 32, 0, 1, 13, 'roadDashWest');
+    map.fill('ground', 31, 13, 2, 1, 'road');
     map.fill('ground', 33, 0, 1, 13, 'paverCurbWest');
     map.set('ground', 30, 13, 'paverCurbSouthEast');
     map.set('ground', 33, 13, 'paverCurbSouthWest');
@@ -184,62 +205,67 @@ function layGround(map: MapBuilder): void {
     map.set('ground', 20, 21, 'boardwalk');
 }
 
+// Storefronts follow the mockup from the top down: roof, upper windows, name board, awning, then the shop row.
 function layBuildings(map: MapBuilder): void {
-    const mahaiwe: Building = { col: 2, row: 8, width: 9, height: 5, roof: 'roofPurple', wall: 'wallCream' };
+    const mahaiwe: Building = {
+        col: 2, row: 8, width: 9, height: 5, roof: 'roofPurple', wall: 'wallCream', wallEdges: ['wallCreamWest', 'wallCreamEast']
+    };
     addBuilding(map, mahaiwe);
-    addDecorRow(map, 10, [3, 5, 7, 9], 'window');
-    addDecorRow(map, 11, [4, 5, 6, 7, 8], 'awningRed');
-    addDecorRow(map, 12, [3, 9], 'windowLit');
+    addDecorRow(map, 9, [4, 6, 8], 'window');
+    addDecorRun(map, 4, 11, ['marqueeLeft', 'marquee', 'marquee', 'marquee', 'marqueeRight']);
+    addDecorRow(map, 12, [3, 9], 'poster');
     addDecorRow(map, 12, [5, 6, 7], 'doorGlass');
     addStopDoor(map, 'mahaiwe', 'npc-usher', 5, 12, 3);
-    addNameplate(map, 'mahaiwe', 'red', mahaiwe, 9);
+    addNameplate(map, 'mahaiwe', 'red', mahaiwe, 10);
 
     const townHall: Building = { col: 13, row: 8, width: 7, height: 5, roof: 'roofSlate', wall: 'wallWhite' };
     addBuilding(map, townHall);
     addDecorRow(map, 10, [14, 15, 17, 18], 'window');
-    addDecorRow(map, 11, [14, 18], 'window');
     addDecorRow(map, 12, [14, 18], 'window');
     map.set('decor', 16, 12, 'door');
     addStopDoor(map, 'townhall', 'npc-clerk', 16, 12);
     addNameplate(map, 'townhall', 'ink', townHall, 9);
 
-    const baba: Building = { col: 22, row: 9, width: 7, height: 4, roof: 'roofRed', wall: 'wallBrick' };
+    const baba: Building = { col: 22, row: 8, width: 7, height: 5, roof: 'roofRed', wall: 'wallBrick' };
     addBuilding(map, baba);
+    addDecorRow(map, 9, [23, 27], 'windowLit');
     addDecorRow(map, 11, [22, 23, 24, 25, 26, 27, 28], 'awningRed');
-    addDecorRow(map, 12, [23, 24], 'windowLit');
-    addDecorRow(map, 12, [28], 'window');
-    map.set('decor', 26, 12, 'door');
+    addDecorRun(map, 22, 12, ['shopBabaLeft', 'shopBabaMiddle', 'shopBabaRight']);
+    map.set('decor', 26, 12, 'doorTeal');
+    map.set('decor', 28, 12, 'planter');
     addStopDoor(map, 'baba', 'npc-pizzaiolo', 26, 12);
     addNameplate(map, 'baba', 'ink', baba, 10);
 
     const triplex: Building = { col: 22, row: 1, width: 7, height: 5, roof: 'roofSlate', wall: 'wallNavy' };
     addBuilding(map, triplex);
-    addDecorRow(map, 3, [23, 27], 'windowLit');
-    addDecorRow(map, 3, [25], 'window');
-    addDecorRow(map, 4, [23, 24, 25, 26, 27], 'awningRed');
-    addDecorRow(map, 5, [22, 28], 'window');
+    addDecorRow(map, 2, [23, 25, 27], 'windowLit');
+    addDecorRun(map, 23, 4, ['marqueeLeft', 'marquee', 'marquee', 'marquee', 'marqueeRight']);
+    addDecorRow(map, 5, [22, 28], 'poster');
     addDecorRow(map, 5, [24, 25, 26], 'doorGlass');
     addStopDoor(map, 'triplex', 'npc-projectionist', 24, 5, 3);
-    addNameplate(map, 'triplex', 'red', triplex, 2);
+    addNameplate(map, 'triplex', 'red', triplex, 3);
 
-    const soco: Building = { col: 35, row: 2, width: 6, height: 4, roof: 'roofTeal', wall: 'wallPink' };
+    const soco: Building = {
+        col: 35, row: 2, width: 6, height: 4, roof: 'roofTeal', wall: 'wallPink', wallEdges: ['wallPinkWest', 'wallPinkEast']
+    };
     addBuilding(map, soco);
     addDecorRow(map, 4, [35, 36, 37, 38, 39, 40], 'awningMint');
-    addDecorRow(map, 5, [36], 'windowLit');
-    addDecorRow(map, 5, [40], 'window');
-    map.set('decor', 38, 5, 'door');
+    addDecorRun(map, 36, 5, ['shopSocoLeft', 'shopSocoRight']);
+    map.set('decor', 38, 5, 'doorPlum');
     map.set('buildings', 41, 6, 'sandwichBoard');
     addStopDoor(map, 'soco', 'npc-scooper', 38, 5);
     addNameplate(map, 'soco', 'cream', soco, 3);
 
-    const gbEats: Building = { col: 36, row: 9, width: 7, height: 4, roof: 'roofPurple', wall: 'wallMustard' };
+    const gbEats: Building = { col: 36, row: 9, width: 7, height: 4, roof: 'roofSlate', wall: 'wallTeal' };
     addBuilding(map, gbEats);
-    addDecorRow(map, 11, [36, 37, 38, 39, 40, 41, 42], 'awningRed');
-    addDecorRow(map, 12, [37, 38], 'windowLit');
-    addDecorRow(map, 12, [42], 'window');
-    map.set('decor', 40, 12, 'door');
+    map.fill('buildings', gbEats.col, 10, gbEats.width, 1, 'wallTealTop');
+    map.fill('buildings', gbEats.col, 11, gbEats.width, 1, 'wallTealBand');
+    addDecorRow(map, 11, [36, 37, 38, 39, 40, 41, 42], 'awningAmber');
+    addDecorRun(map, 37, 12, ['shopGbEatsLeft', 'shopGbEatsMiddle', 'shopGbEatsRight']);
+    map.set('decor', 40, 12, 'doorRed');
+    map.set('buildings', 44, 12, 'bistroTable');
     addStopDoor(map, 'gbeats', 'npc-grillcook', 40, 12);
-    addNameplate(map, 'gbeats', 'ink', gbEats, 10);
+    addNameplate(map, 'gbeats', 'cream', gbEats, 10);
 
     const coop: Building = { col: 51, row: 17, width: 7, height: 3, roof: 'roofGreen', wall: 'wallSage' };
     addBuilding(map, coop);
@@ -250,7 +276,20 @@ function layBuildings(map: MapBuilder): void {
     addNameplate(map, 'coop', 'cream', coop, 18);
 }
 
+// A fence closes the north edge of the map, with gaps where Castle Street and Railroad Street leave town.
+function layFence(map: MapBuilder): void {
+    const streetCols = [11, 12, 30, 31, 32, 33];
+
+    for (let col = 0; col < MAP_WIDTH; col++) {
+        if (!streetCols.includes(col)) {
+            map.set('buildings', col, 0, 'fence');
+        }
+    }
+}
+
 function layStreetLife(map: MapBuilder): void {
+    layFence(map);
+
     const trees = [
         [1, 6], [4, 3], [8, 2], [9, 6], [14, 4], [17, 6], [20, 3], [0, 12],
         [44, 4], [47, 7], [50, 2], [53, 6], [56, 3], [46, 12], [50, 11],
@@ -263,6 +302,11 @@ function layStreetLife(map: MapBuilder): void {
     addLamp(map, 20, 12);
     addLamp(map, 34, 12);
     addLamp(map, 43, 12);
+
+    for (const col of [3, 14, 34, 43]) {
+        map.set('buildings', col, 16, 'planter');
+    }
+    map.set('buildings', 9, 16, 'bench');
 
     map.set('buildings', 6, 15, 'carLeft');
     map.set('buildings', 7, 15, 'carRight');

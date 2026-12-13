@@ -9,7 +9,8 @@ import { loadSettings, saveSettings } from '../state/settings.ts';
 import { Menu } from '../ui/Menu.ts';
 import { addShadowedText, centeredX } from '../ui/text.ts';
 
-const MENU_TOP = 56;
+const HEADING_Y = 40;
+const MENU_TOP = 76;
 
 export class Options extends Scene {
     private menu?: Menu;
@@ -21,7 +22,7 @@ export class Options extends Scene {
     create(): void {
         this.menu = undefined;
         this.add.image(0, 0, TEXTURES.titleBackground).setOrigin(0);
-        addShadowedText(this, centeredX('OPTIONS', CENTER_X, 16), 24, 'OPTIONS', 'cream', [
+        addShadowedText(this, centeredX('OPTIONS', CENTER_X, 16), HEADING_Y, 'OPTIONS', 'cream', [
             { color: 'brick', offset: 2 },
             { color: 'ink', offset: 3 }
         ], 16);

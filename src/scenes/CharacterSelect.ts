@@ -3,7 +3,7 @@
 // Left/Right moves, Space/Enter/Z/A picks, Escape/Backspace/X/B goes back to the Title menu.
 // On touch, tap a card to choose that boy, then tap it again or tap [A] GO.
 import { Scene, type GameObjects } from 'phaser';
-import { playerTextureKey, walkAnimationKey } from '../art/people.ts';
+import { CHARACTER_HEIGHT, CHARACTER_WIDTH, playerTextureKey, walkAnimationKey } from '../art/people.ts';
 import { TEXTURES } from '../art/textures.ts';
 import { CHARACTER_IDS, DEFAULT_CHARACTER, type CharacterId } from '../data/characters.ts';
 import { CENTER_X } from '../layout.ts';
@@ -15,10 +15,20 @@ import { addShadowedText, centeredX } from '../ui/text.ts';
 
 const HEADING = "WHO'S PLAYING?";
 const SCALE = 3;
-const SLOT_SPACING = 72;
-const CARD = { width: 56, height: 70, top: 42 };
-const FEET_Y = CARD.top + CARD.height - 8;
-const ARROW_Y = CARD.top - 8;
+const HEADING_Y = 28;
+const CARD_PADDING = { x: 16, y: 12 };
+const CARD = {
+    width: CHARACTER_WIDTH * SCALE + CARD_PADDING.x * 2,
+    height: CHARACTER_HEIGHT * SCALE + CARD_PADDING.y * 2,
+    top: 72
+};
+const SLOT_SPACING = CARD.width + 24;
+const FEET_Y = CARD.top + CARD.height - CARD_PADDING.y;
+const ARROW_SCALE = 2;
+const ARROW_GAP = 4;
+const ROW_LEFT = CENTER_X - SLOT_SPACING - CARD.width / 2;
+const ROW_RIGHT = CENTER_X + SLOT_SPACING + CARD.width / 2;
+const BUTTON = { width: 96, height: 26, top: CARD.top + CARD.height + 20 };
 const ACT_KEYS = ['Space', 'Enter', 'NumpadEnter', 'KeyZ', 'KeyA'];
 const BACK_KEYS = ['Escape', 'Backspace', 'KeyX', 'KeyB'];
 
@@ -38,16 +48,16 @@ export class CharacterSelect extends Scene {
 
     create(): void {
         this.add.image(0, 0, TEXTURES.titleBackground).setOrigin(0);
-        addShadowedText(this, centeredX(HEADING, CENTER_X, 16), 12, HEADING, 'cream', [
+        addShadowedText(this, centeredX(HEADING, CENTER_X, 16), HEADING_Y, HEADING, 'cream', [
             { color: 'brick', offset: 2 },
             { color: 'ink', offset: 3 }
         ], 16);
 
         this.slots = CHARACTER_IDS.map((character, index) => this.addSlot(character, index));
-        this.arrow = this.add.image(0, ARROW_Y, TEXTURES.pickArrow).setOrigin(0);
+        this.arrow = this.add.image(0, CARD.top - ARROW_GAP, TEXTURES.pickArrow).setOrigin(0.5, 1).setScale(ARROW_SCALE);
 
-        new Button(this, 20, 131, 76, 14, '[B] BACK', 'secondary', () => this.back());
-        new Button(this, 144, 128, 76, 17, '[A] GO', 'primary', () => this.pick());
+        new Button(this, ROW_LEFT, BUTTON.top, BUTTON.width, BUTTON.height, '[B] BACK', 'secondary', () => this.back());
+        new Button(this, ROW_RIGHT - BUTTON.width, BUTTON.top, BUTTON.width, BUTTON.height, '[A] GO', 'primary', () => this.pick());
 
         this.input.keyboard?.on('keydown', this.handleKey);
         this.events.once('shutdown', () => this.input.keyboard?.off('keydown', this.handleKey));
@@ -109,7 +119,7 @@ export class CharacterSelect extends Scene {
             }
         });
 
-        this.arrow.setX(slotCenterX(index) - Math.floor(this.arrow.width / 2));
+        this.arrow.setX(slotCenterX(index));
     }
 
     private pick(): void {
