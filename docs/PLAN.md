@@ -24,7 +24,7 @@ Mockups are in `docs/mocks/` as `.dc.html` files. They won't render on their own
 | `SoCo.dc.html` | Scoop Stack minigame |
 | `Mahaiwe.dc.html` | Curtain Call minigame |
 | `GBEats.dc.html` | Breakfast Rush minigame |
-| `GBEatsStages.dc.html` | Breakfast Rush cook stages: every food sprite state and its timing |
+| `GBEatsStages.dc.html` | Breakfast Rush cook stages: every food sprite state, as a visual key |
 
 **Resolution:** internal size 480×270 (landscape, 16:9, which fits modern phones held sideways), with `pixelArt: true`, `Scale.FIT`, and `CENTER_BOTH`. Never render at fractional positions: round sprite x/y, or enable `roundPixels`. (Changed from 240×160, 3:2, on 2026-12-13; see Phase 9.)
 
@@ -191,39 +191,57 @@ Match `SoCo.dc.html`.
 
 ### Phase 4 — Breakfast Rush (GB Eats)
 
-(First built on 2026-09-28 as Order Up!, a burger grill. Breakfast Rush replaces it; Phase 9 does the switch.)
+(First built on 2026-09-28 as Order Up!, a burger grill. Breakfast Rush replaces it; Phase 9 does the switch. Redesigned on 2026-12-13; see `DECISIONS.md`.)
 
-Match `GBEats.dc.html` for the layout and `GBEatsStages.dc.html` for every sprite state and timing zone. The player runs a short-order breakfast line: bacon and eggs on a griddle, bread in a two-slot toaster, and one plate at a time to assemble and serve.
+Match `GBEats.dc.html` for the layout and `GBEatsStages.dc.html` for the sprite states. `GBEats.dc.html` is a working prototype: its script holds the rules described below, and `GBEats.png` is a screenshot of it. The player runs a short-order breakfast line and reads doneness from the food itself. **There are no cook timers, meters, or doneness bars anywhere.**
 
-**Ingredients and stations (all tap-driven):**
-- **Bacon.** Tap the bacon pack to lay a strip in an open griddle row (3 rows). Tap a strip to pull it onto the plate.
-- **Eggs.** Tap the egg carton to crack one into an open griddle spot (6 spots). Tap an egg to plate it.
-- **Toast.** Tap the bread loaf to load an empty toaster slot (2 slots). Tap the slot's lever to pop it, then tap the toast to plate it.
-- **Bin.** Drag (or tap, then tap the bin) to throw out anything burnt or unwanted.
+**Stations (left to right):**
+- **Fryer.** Two tall fry baskets. A wicker basket of whole potatoes sits on the shelf above. Drag a potato into an empty basket; it fries into home fries.
+- **Griddle.** A shelf above it holds the egg carton, the sausage tray, and the bacon pack. Tap the carton to crack an egg onto the griddle (6 spots). Tap the bacon pack or sausage tray to lay meat (4 rows).
+- **Toaster.** Four slots. The shelf above holds three half-sliced loaves: rye, sourdough, and white. Drag a slice from a loaf into an empty slot; it drops and starts toasting. Each slot has its own lever: tap it to pop the slice up, tap again to push it back down. While a slice is down, smoke rises from the slot (see below).
+- **Plates.** Three plates on the front counter, one for each ticket, left to right. A plate holds one egg, one meat, one slice of bread, and one serving of home fries. **Only ever one egg per plate.**
+- **Serve pass.** A dark strip along the bottom edge with gold down-arrows and a bell. Drag a finished plate down into it to serve.
+- **Trash chute.** Next to QUIT. Drop food (or a whole plate) in it to throw it away.
 
-**Doneness.** Each item cooks on its own clock and changes sprite at each stage. A small meter beside or under each item shows the zones in the same colors as the stage sheet, with a marker for the current time.
+**Moving things.** Everything moves by drag and drop, or by tap to pick up then tap where it goes. While the player holds something, the places it can go get a dashed gold outline.
 
-| Item | Stages (seconds since it started cooking) | Good to serve |
+**Doneness.** Each item cooks on its own clock and changes sprite at each stage. Pulling an item off the heat (onto a plate) freezes its stage.
+
+| Item | Stages (seconds since it started cooking) | Look |
 |---|---|---|
-| Bacon | raw 0–7 → crispy 7–12 → burnt 12+ | crispy |
-| Eggs | raw 0–5 → sunny side up 5–9 → burnt 9+ | sunny side up |
-| Toast | bread 0–3 → light 3–6 → golden 6–9 → dark 9–12 → burnt 12+ | whichever level the ticket asks for |
+| Eggs | raw 0–4 → over easy 4–8 → over medium 8–12 → over hard 12+ | raw is bluish white; over easy has a runny orange yolk; over medium a light yellow yolk; over hard a white yolk. Eggs never burn. |
+| Bacon | raw 0–6 → crispy 6–12 → burnt 12+ | pink → red-brown with gold flecks → near black |
+| Sausage | raw 0–7 → browned 7–14 → burnt 14+ | pink → brown with grill marks → near black |
+| Toast | not toasted 0–4 → toasted 4–9 → burnt 9+ | per bread: rye (dark, caraway seeds), sourdough (round, big holes), white (square) |
+| Home fries | raw 0–6 → golden 6–14 → burnt 14+ | pale cubes → golden cubes → dark cubes |
 
-Put every number in this table in one config object (`src/data/breakfast.ts`) so they're easy to tune. Pulling an item freezes its stage. Burnt items smoke and can only go in the bin.
+**Toaster smoke** (the only way to see toast that is down): a thin white wisp once it is toasted (4 s), grey smoke when it is about to burn (7 s), thick black smoke when burnt (9 s+).
 
-**Orders:**
-- Up to 3 tickets hang on the rail. Each has a ticket number, a table label, 1–3 lines (for example "2× eggs sunny", "bacon crispy", "toast golden"), and a patience bar.
-- The oldest ticket is "on the plate." Items you plate are checked against it. Plating something the ticket doesn't want, or at the wrong stage, gives a short "that's not right" bounce and the item goes back where it was.
-- When the plate matches the ticket, SERVE (the bell, or the A key) sends it out. The tip is a base amount for the ticket plus a bonus scaled by remaining patience. If a ticket's patience runs out, it leaves with no tip.
-- Tickets ramp up: early ones ask for one or two items, later ones mix all three with different toast levels.
+Put every number in this section in one config object (`src/data/breakfast.ts`) so they're easy to tune.
 
-**Round:** 2 minutes. Win by serving 5 plates. Tips accumulate across plays and show on the passport.
+**Tickets.** Three tickets hang on the rail. Each shows a number, a table label, and **pictures only** (no words) of what it wants: one egg at a doneness, one meat (crispy bacon or browned sausage), one bread (rye, sourdough, or white; toasted or not), and golden home fries. Local customers have no timer.
 
-**HUD:** title panel with time bar, tips, and plates served; ticket rail; a tip line that tells the player what the current plate still needs; [A] SERVE and [B] QUIT.
+**New Yorkers.** About 3 in 10 new tickets are New Yorkers, always labeled TO GO (locals never are). A New Yorker ticket has a yellow-and-black taxi tape across its top with 10 black marks. The marks tick away from the right over 35 seconds. When the last one is gone, the ticket's border flashes red three times and the ticket disappears (the customer walks out: no pay), and a new ticket replaces it. New Yorkers tip more (see below).
 
-**Logic tests (`src/logic/breakfast.ts`):** stage for each item at a given time, pulling freezes the stage, plate-vs-ticket matching (including toast levels and quantities), patience timeout, tip math, round win and lose.
+**Scoring a served plate.** Check the plate against its ticket:
 
-**Done when:** it's playable on a phone, items are big enough to tap without misses (every tap target at least 24 game pixels, which is 48 screen pixels at 2×), and winning stamps the passport.
+| Plate | Result | Ticket stamp |
+|---|---|---|
+| Everything right | paid, tip $3 (New Yorker $5) | PERFECT! +$3 |
+| An egg (or other item) cooked to the wrong doneness, nothing burnt or wrong | paid, tip $1 (New Yorker $2) | TIP +$1 |
+| Anything burnt | paid, no tip | NO TIP |
+| One wrong or missing item | paid, no tip | NO TIP |
+| Two or more wrong or missing items | not paid | NO PAY |
+
+Plates are never sent back: every served plate clears its ticket and a new order replaces it. A plate that is not paid does not count as served.
+
+**Round:** a 2-minute shift with a countdown bar. The clock starts on the first tap, with an empty kitchen. **The shift's result is the number of plates served plus the bonus tips.** The end-of-shift box shows plates served, bonus tips, and unpaid plates (no-pay plates and walk-outs), with a play-again button.
+
+**HUD:** title panel with the time bar, tips, and plates served; the ticket rail; [B] QUIT.
+
+**Logic tests (`src/logic/breakfast.ts`):** stage for each item at a given time; pulling freezes the stage; toaster up/down keeps its progress; one egg per plate; plate-vs-ticket scoring for every row of the table above; New Yorker countdown and walk-out; round end and results.
+
+**Done when:** it's playable on a phone, items are big enough to drag and tap without misses (every target at least 24 game pixels, which is 48 screen pixels at 2×), and serving plates stamps the passport (the stamp rule needs a target; see `DECISIONS.md`).
 
 ### Phase 5 — Curtain Call (Mahaiwe)
 
