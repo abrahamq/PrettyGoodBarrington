@@ -22,7 +22,8 @@ import {
     applyCandyShopResult, applyResult, applySideGameResult, isCandyShopResult, isMinigameResult, isNoodleShopResult,
     isSideGameResult, type CandyShopResult, type MinigameResult, type NoodleShopResult, type SideGameResult
 } from '../state/progress.ts';
-import { writeSave, type SaveData } from '../state/save.ts';
+import type { SaveData } from '../state/save.ts';
+import { saveGame } from '../state/saveSync.ts';
 import { currentSave, startSession } from '../state/session.ts';
 import { addPixelText } from '../ui/text.ts';
 import type { UI } from './UI.ts';
@@ -95,7 +96,7 @@ export class Overworld extends Scene {
         const noodleShopResult = isNoodleShopResult(data?.noodleShopResult) ? data.noodleShopResult : undefined;
         if (result || sideGameResult || candyShopResult) {
             startSession(this, this.save);
-            writeSave(this.save);
+            saveGame(this.save);
         }
 
         this.info = readMap(this.cache.tilemap.get(MAP_KEY).data as TiledMap);
@@ -231,7 +232,7 @@ export class Overworld extends Scene {
         this.moving = false;
         this.underDecor = this.hasDecor(next);
         this.save.lastPosition = { x: next.col * TILE_SIZE, y: next.row * TILE_SIZE };
-        writeSave(this.save);
+        saveGame(this.save);
         this.updateZone();
 
         if (this.path.length === 0 && !this.heldDirection()) {
@@ -425,7 +426,7 @@ export class Overworld extends Scene {
 
     private leave(): void {
         this.save.dayMinutes = this.clock.dayMinutes;
-        writeSave(this.save);
+        saveGame(this.save);
         this.registry.set(FACING_KEY, this.facing);
         this.input.keyboard?.off('keydown', this.handleKey);
         this.input.off('pointerdown', this.handleTap);
@@ -442,7 +443,7 @@ export class Overworld extends Scene {
             this.minutesSinceSave += next.dayMinutes - this.clock.dayMinutes;
             if (this.minutesSinceSave >= SAVE_EVERY_GAME_MINUTES) {
                 this.minutesSinceSave = 0;
-                writeSave(this.save);
+                saveGame(this.save);
             }
         }
 

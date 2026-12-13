@@ -515,7 +515,7 @@ Build this before Phase 11. A player makes an account with a username and a pass
 - **Existing leaderboard players.** A device that holds a leaderboard token can claim its name: `POST /accounts` with the old Bearer token sets a password on the same row. Rows that nobody claims stay on the board.
 
 **Game:**
-- **Account scene.** Opened from the Title menu, with Sign Up, Log In, and Log Out. It replaces the Name Entry scene; reuse its on-screen keyboard for the username. The password shows as dots and has a show/hide button.
+- **Account scene.** Opened from the Title menu, with Sign Up, Log In, and Log Out. It replaces the Name Entry scene. The username and password boxes are real HTML inputs laid over the canvas, so a phone shows its own keyboard and a password manager can fill them. The password shows as dots and has a show/hide button. (Changed on 2026-12-13 from the letter grid; see `DECISIONS.md`.)
 - **Code.** `src/state/account.ts` keeps the username and session token in `localStorage`. The requests go in `src/net/`. Only those two places know about accounts.
 - **At log-in,** load the save from the server. If the device also has a guest save, ask which one to keep.
 - **While logged in,** send the save to the server each time the game saves locally. If the network is down, keep playing and try again at the next save. The game never waits on the server.

@@ -50,8 +50,11 @@ export function newSave(character: CharacterId = DEFAULT_CHARACTER): SaveData {
 }
 
 export function loadSave(store: KeyValueStore | null = browserStore()): SaveData | null {
-    const stored = readJson(store, SAVE_KEY);
+    return parseSave(readJson(store, SAVE_KEY));
+}
 
+// Also reads a save that came from the server (src/net/accountClient.ts).
+export function parseSave(stored: unknown): SaveData | null {
     if (!isRecord(stored) || stored.version !== SAVE_VERSION) {
         return null;
     }
