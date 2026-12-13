@@ -4,14 +4,14 @@
 // or WASD (they cut wherever they go).
 // Quit: tap [B] QUIT, or press Escape, Backspace, X, or B. Quitting scores nothing.
 import { Scene, type GameObjects, type Input, type Textures } from 'phaser';
-import { paintHedge } from '../../art/hedge.ts';
+import { CLIPPERS_POINT, CLIPPERS_SIZE, paintHedge } from '../../art/hedge.ts';
 import { TEXTURES } from '../../art/textures.ts';
 import type { Direction } from '../../logic/grid.ts';
 import {
     GUIDE_POINTS, HEDGE_TRIM, aim, neatness, newHedgeTrim, scoreFor, timeLeftMs, traceStroke, updateHedgeTrim,
     type HedgeTrimState, type Point
 } from '../../logic/hedgeTrim.ts';
-import { GAME_HEIGHT, GAME_WIDTH } from '../../layout.ts';
+import { CENTER_X, GAME_HEIGHT, GAME_WIDTH } from '../../layout.ts';
 import { colorNumber, type ColorName } from '../../palette.ts';
 import type { SideGameResult } from '../../state/progress.ts';
 import { currentSave } from '../../state/session.ts';
@@ -25,15 +25,18 @@ const MAX_FRAME_MS = 100;
 const END_DELAY_MS = 3200;
 const LOW_TIME_MS = 8000;
 // Keyboard clippers speed, in game pixels per second.
-const KEY_SPEED = 60;
+const KEY_SPEED = 90;
 const MAX_LEAVES = 60;
 const QUIT_KEYS = ['Escape', 'Backspace', 'KeyX', 'KeyB'];
 
 const DEPTH = { hedge: 1, leaves: 2, clippers: 3, hud: 10, results: 30 };
 
-const TITLE = { x: 4, y: 4, width: 102, height: 31 };
-const STATS = { x: 148, y: 4, width: 88, height: 31 };
-const TIP = { x: 4, y: 148 };
+const MARGIN = 4;
+const TITLE = { x: MARGIN, y: MARGIN, width: 102, height: 31 };
+const STATS = { x: GAME_WIDTH - MARGIN - 88, y: MARGIN, width: 88, height: 31 };
+const QUIT = { x: GAME_WIDTH - MARGIN - 72, y: GAME_HEIGHT - MARGIN - 24, width: 72, height: 24 };
+const TIP = { x: MARGIN, y: GAME_HEIGHT - MARGIN - 8 };
+const RESULTS = { y: MARGIN, height: 40 };
 
 export class HedgeTrim extends Scene {
     private state!: HedgeTrimState;
@@ -70,12 +73,12 @@ export class HedgeTrim extends Scene {
 
         this.add.image(0, 0, TEXTURES.lawnBackground).setOrigin(0);
         this.createHedgeCanvas();
-        this.clippers = this.add.image(0, 0, TEXTURES.clippers).setOrigin(4 / 9).setDepth(DEPTH.clippers).setVisible(false);
+        this.clippers = this.add.image(0, 0, TEXTURES.clippers).setOrigin(CLIPPERS_POINT / CLIPPERS_SIZE).setDepth(DEPTH.clippers).setVisible(false);
 
         this.addTitlePanel();
         this.addStatsPanel();
         this.addTip();
-        const quit = new Button(this, 164, 142, 72, 14, '[B] QUIT', 'secondary', () => this.quit());
+        const quit = new Button(this, QUIT.x, QUIT.y, QUIT.width, QUIT.height, '[B] QUIT', 'secondary', () => this.quit());
         this.hud.push(quit);
 
         this.setUpInput();
@@ -269,13 +272,13 @@ export class HedgeTrim extends Scene {
 
         const side = Math.random() < 0.5 ? -1 : 1;
         const color: ColorName = Math.random() < 0.5 ? 'leafLight' : 'leaf';
-        const leaf = this.add.rectangle(Math.round(point.x), Math.round(point.y), 2, 1, colorNumber(color)).setOrigin(0).setDepth(DEPTH.leaves);
+        const leaf = this.add.rectangle(Math.round(point.x), Math.round(point.y), 3, 2, colorNumber(color)).setOrigin(0).setDepth(DEPTH.leaves);
 
         this.leaves++;
         this.tweens.add({
             targets: leaf,
-            x: leaf.x + side * (6 + Math.random() * 10),
-            y: leaf.y + 10 + Math.random() * 8,
+            x: leaf.x + side * (9 + Math.random() * 15),
+            y: leaf.y + 15 + Math.random() * 12,
             alpha: 0,
             duration: 500 + Math.random() * 300,
             ease: 'Quad.easeIn',
@@ -345,11 +348,10 @@ export class HedgeTrim extends Scene {
 
     private showResults(lines: [string, ColorName][]): void {
         const width = Math.max(...lines.map(([text]) => pixelTextWidth(text))) + 16;
-        const centerX = GAME_WIDTH / 2;
 
-        new Panel(this, Math.round(centerX - width / 2), 4, width, 40, { shadow: true }).setDepth(DEPTH.results);
+        new Panel(this, Math.round(CENTER_X - width / 2), RESULTS.y, width, RESULTS.height, { shadow: true }).setDepth(DEPTH.results);
         lines.forEach(([text, color], i) => {
-            addPixelText(this, centeredX(text, centerX), 10 + i * 10, text, color).setDepth(DEPTH.results);
+            addPixelText(this, centeredX(text, CENTER_X), RESULTS.y + 6 + i * 10, text, color).setDepth(DEPTH.results);
         });
     }
 

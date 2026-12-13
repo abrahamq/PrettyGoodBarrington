@@ -1,7 +1,8 @@
-// Short on-screen messages for leaderboard errors and name problems. Each fits on one line of the screen.
+// Short on-screen messages for leaderboard errors and name problems. Each fits on one line of the screen,
+// and inside the Leaderboard's board panel (320 pixels wide, so 36 characters of 8 pixels with its border).
 import type { LeaderboardError, NameProblem } from './leaderboardClient.ts';
 
-export const MESSAGE_MAX_LENGTH = 28;
+export const MESSAGE_MAX_LENGTH = 36;
 
 const ERROR_MESSAGES: Record<LeaderboardError, string> = {
     name_taken: 'THAT NAME IS TAKEN',

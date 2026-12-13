@@ -4,7 +4,7 @@
 // Keys: Left, Down, Up, Right (or D, F, J, K). Touch: tap a lane; the outer lanes reach to the screen edges.
 // Quit: [B] QUIT, or Escape, Backspace, X, or B.
 import { Scene, type GameObjects, type Types } from 'phaser';
-import { LANE_LEFT, LANE_WIDTH } from '../../art/stage.ts';
+import { HIT_LINE_Y, LANE_LEFT, LANE_WIDTH } from '../../art/stage.ts';
 import { NOTE_TEXTURES, TEXTURES } from '../../art/textures.ts';
 import { gameAudio, reportedLatencyMs } from '../../audio/gameAudio.ts';
 import { arrangeSong } from '../../audio/openingNight.ts';
@@ -12,6 +12,7 @@ import { SongClock, performanceClockSource } from '../../audio/songClock.ts';
 import { SongPlayer, playOneShot } from '../../audio/synth.ts';
 import openingNight from '../../data/charts/openingNight.json';
 import type { StopId } from '../../data/stops.ts';
+import { CENTER_X, GAME_HEIGHT, GAME_WIDTH } from '../../layout.ts';
 import {
     CURTAIN_CALL, advanceCurtainCall, hitLane, newCurtainCall, parseChart, type CallEvent, type CurtainCallState, type Lane
 } from '../../logic/curtainCall.ts';
@@ -23,7 +24,7 @@ import { Button } from '../../ui/Button.ts';
 import { Panel } from '../../ui/Panel.ts';
 import { floatText } from '../../ui/Popup.ts';
 import { ProgressBar } from '../../ui/ProgressBar.ts';
-import { addPixelText } from '../../ui/text.ts';
+import { addPixelText, pixelTextWidth } from '../../ui/text.ts';
 
 interface CurtainCallData {
     stopId?: StopId;
@@ -31,10 +32,16 @@ interface CurtainCallData {
 
 const LEAD_IN_SEC = 0.5;
 // Where a note's center meets its target's center.
-const HIT_Y = 94;
-const NOTE_TOP_Y = 26;
-const NOTE_BOTTOM_Y = 118;
-const SCROLL_PX_PER_MS = 0.07;
+const HIT_Y = HIT_LINE_Y;
+// A note starts hidden behind the valance and leaves when it reaches the audience.
+const NOTE_TOP_Y = 14;
+const NOTE_BOTTOM_Y = 192;
+// The same time from first sight to the hit line as at 240x160 (68 pixels at 0.07 pixels per ms).
+const NOTE_TRAVEL_MS = 971;
+const SCROLL_PX_PER_MS = (HIT_Y - NOTE_TOP_Y) / NOTE_TRAVEL_MS;
+const SPARKLE_Y = HIT_Y - 2;
+const JUDGMENT_Y = HIT_Y - 35;
+const BANNER_TOP = 96;
 const LIT_MS = 110;
 const SPARKLE_MS = 160;
 const END_DELAY_MS = 2400;
@@ -51,21 +58,34 @@ const JUDGMENT_TEXT: Record<CallEvent['judgment'], [string, ColorName]> = {
     good: ['GOOD', 'cream'],
     miss: ['MISS', 'pink']
 };
-const TITLE = { x: 4, y: 4, width: 68, height: 30 };
-const SCORE = { x: 168, y: 4, width: 68, height: 52 };
-const APPLAUSE = { x: 4, y: 136, width: 150, height: 20 };
-const DEPTH = { notes: 1, targets: 2, hud: 10 };
+const MARGIN = 8;
+const PADDING = 9;
+const TITLE = { x: MARGIN, y: 7, width: 150, height: 36 };
+const SCORE = { x: GAME_WIDTH - MARGIN - 112, y: 7, width: 112, height: 36 };
+const APPLAUSE = { x: 115, y: GAME_HEIGHT - MARGIN - 26, width: 250, height: 26 };
+const QUIT = { x: GAME_WIDTH - MARGIN - 80, y: GAME_HEIGHT - MARGIN - 26, width: 80, height: 26 };
+const DEPTH = { notes: 1, targets: 2, valance: 3, hud: 10 };
 
 // Tap zones: each lane, with the outer two stretched to the screen edges for easier thumbs.
 const ZONES = [
     { lane: 0 as Lane, left: 0, right: LANE_LEFT + LANE_WIDTH },
     { lane: 1 as Lane, left: LANE_LEFT + LANE_WIDTH, right: LANE_LEFT + LANE_WIDTH * 2 },
     { lane: 2 as Lane, left: LANE_LEFT + LANE_WIDTH * 2, right: LANE_LEFT + LANE_WIDTH * 3 },
-    { lane: 3 as Lane, left: LANE_LEFT + LANE_WIDTH * 3, right: 240 }
+    { lane: 3 as Lane, left: LANE_LEFT + LANE_WIDTH * 3, right: GAME_WIDTH }
 ];
 
 function laneCenterX(lane: Lane): number {
     return LANE_LEFT + lane * LANE_WIDTH + LANE_WIDTH / 2;
+}
+
+function formatScore(score: number): string {
+    const digits = String(score).padStart(5, '0');
+    return `${digits.slice(0, -3)},${digits.slice(-3)}`;
+}
+
+function setRightAligned(text: GameObjects.Text, right: number, value: string): void {
+    text.setText(value);
+    text.x = right - pixelTextWidth(value);
 }
 
 export class CurtainCall extends Scene {
@@ -100,13 +120,14 @@ export class CurtainCall extends Scene {
         this.targets = LANES.map((lane) =>
             this.add.image(laneCenterX(lane), HIT_Y, TEXTURES.targetOff).setAngle(ANGLES[lane]).setDepth(DEPTH.targets));
         this.sparkles = LANES.map((lane) =>
-            this.add.image(laneCenterX(lane), HIT_Y, TEXTURES.sparkle).setDepth(DEPTH.targets).setVisible(false));
+            this.add.image(laneCenterX(lane), SPARKLE_Y, TEXTURES.sparkle).setDepth(DEPTH.targets).setVisible(false));
         this.noteImages = this.state.notes.map((note) =>
             this.add.image(laneCenterX(note.lane), 0, NOTE_TEXTURES[note.lane]).setAngle(ANGLES[note.lane]).setDepth(DEPTH.notes).setVisible(false));
+        this.add.image(0, 0, TEXTURES.stageValance).setOrigin(0).setDepth(DEPTH.valance);
 
         this.addHud();
         this.addTapZones();
-        new Button(this, 160, 137, 76, 17, '[B] QUIT', 'secondary', () => this.quit());
+        new Button(this, QUIT.x, QUIT.y, QUIT.width, QUIT.height, '[B] QUIT', 'secondary', () => this.quit());
 
         this.input.addPointer(2);
         this.input.keyboard?.on('keydown', this.handleKey);
@@ -197,8 +218,9 @@ export class CurtainCall extends Scene {
             this.sparkles[lane].setVisible(this.time.now < this.sparkleUntil[lane]);
         });
 
-        this.scoreText.setText(String(this.state.score).padStart(5, '0'));
-        this.comboText.setText(`x${this.state.combo}`);
+        const valueRight = SCORE.x + SCORE.width - PADDING;
+        setRightAligned(this.scoreText, valueRight, formatScore(this.state.score));
+        setRightAligned(this.comboText, valueRight, `x${this.state.combo}`);
         this.applauseBar.setFraction(this.state.applause / 100);
         this.applauseBar.setColor(this.state.applause >= CURTAIN_CALL.winApplause ? 'teal' : 'stageFrame');
     }
@@ -206,7 +228,7 @@ export class CurtainCall extends Scene {
     private showEvents(events: CallEvent[]): void {
         for (const event of events) {
             const [text, color] = JUDGMENT_TEXT[event.judgment];
-            floatText(this, 120, 62, text, color);
+            floatText(this, CENTER_X, JUDGMENT_Y, text, color);
             if (event.judgment === 'great') {
                 this.sparkleUntil[event.lane] = this.time.now + SPARKLE_MS;
             }
@@ -217,18 +239,18 @@ export class CurtainCall extends Scene {
 
     private addHud(): void {
         new Panel(this, TITLE.x, TITLE.y, TITLE.width, TITLE.height, { shadow: true }).setDepth(DEPTH.hud);
-        addPixelText(this, TITLE.x + 6, TITLE.y + 6, 'CURTAIN', 'ink').setDepth(DEPTH.hud);
-        addPixelText(this, TITLE.x + 6, TITLE.y + 16, 'CALL', 'red').setDepth(DEPTH.hud);
+        addPixelText(this, TITLE.x + PADDING, TITLE.y + 9, 'CURTAIN CALL', 'ink').setDepth(DEPTH.hud);
+        addPixelText(this, TITLE.x + PADDING, TITLE.y + 20, 'MAHAIWE THEATER', 'wood').setDepth(DEPTH.hud);
 
         new Panel(this, SCORE.x, SCORE.y, SCORE.width, SCORE.height, { shadow: true }).setDepth(DEPTH.hud);
-        addPixelText(this, SCORE.x + 7, SCORE.y + 6, 'SCORE', 'ink').setDepth(DEPTH.hud);
-        this.scoreText = addPixelText(this, SCORE.x + 7, SCORE.y + 16, '', 'ink').setDepth(DEPTH.hud);
-        addPixelText(this, SCORE.x + 7, SCORE.y + 28, 'COMBO', 'ink').setDepth(DEPTH.hud);
-        this.comboText = addPixelText(this, SCORE.x + 7, SCORE.y + 38, '', 'red').setDepth(DEPTH.hud);
+        addPixelText(this, SCORE.x + PADDING, SCORE.y + 9, 'SCORE', 'ink').setDepth(DEPTH.hud);
+        this.scoreText = addPixelText(this, 0, SCORE.y + 9, '', 'ink').setDepth(DEPTH.hud);
+        addPixelText(this, SCORE.x + PADDING, SCORE.y + 20, 'COMBO', 'ink').setDepth(DEPTH.hud);
+        this.comboText = addPixelText(this, 0, SCORE.y + 20, '', 'red').setDepth(DEPTH.hud);
 
         new Panel(this, APPLAUSE.x, APPLAUSE.y, APPLAUSE.width, APPLAUSE.height, { shadow: true }).setDepth(DEPTH.hud);
-        addPixelText(this, APPLAUSE.x + 7, APPLAUSE.y + 6, 'APPLAUSE', 'ink').setDepth(DEPTH.hud);
-        const bar = { x: APPLAUSE.x + 75, y: APPLAUSE.y + 6, width: APPLAUSE.width - 82, height: 8 };
+        addPixelText(this, APPLAUSE.x + PADDING, APPLAUSE.y + 9, 'APPLAUSE', 'ink').setDepth(DEPTH.hud);
+        const bar = { x: APPLAUSE.x + 80, y: APPLAUSE.y + 8, width: APPLAUSE.width - 80 - PADDING, height: 10 };
         this.applauseBar = new ProgressBar(this, bar.x, bar.y, bar.width, bar.height, 'stageFrame').setDepth(DEPTH.hud);
         // A tick at the 60% needed to win.
         const tickX = bar.x + 1 + Math.round((bar.width - 2) * (CURTAIN_CALL.winApplause / 100));
@@ -237,7 +259,7 @@ export class CurtainCall extends Scene {
 
     private addTapZones(): void {
         for (const zone of ZONES) {
-            this.add.zone(zone.left, 0, zone.right - zone.left, 160).setOrigin(0).setInteractive()
+            this.add.zone(zone.left, 0, zone.right - zone.left, GAME_HEIGHT).setOrigin(0).setInteractive()
                 .on('pointerdown', (pointer: { event: Event }, _x: number, _y: number, event: Types.Input.EventData) => {
                     event.stopPropagation();
                     this.hit(zone.lane, pointer.event.timeStamp);
@@ -251,7 +273,7 @@ export class CurtainCall extends Scene {
         this.ended = true;
         const passed = this.state.status === 'won';
 
-        showBanner(this, 120, 58, passed ? 'BRAVO!' : 'CURTAIN FALLS', `APPLAUSE ${this.state.applause}%`, passed ? 'teal' : 'brick');
+        showBanner(this, CENTER_X, BANNER_TOP, passed ? 'BRAVO!' : 'CURTAIN FALLS', `APPLAUSE ${this.state.applause}%`, passed ? 'teal' : 'brick');
         const audio = gameAudio(this);
         if (passed && audio) {
             playOneShot(audio.context, audio.destination, 'cheer', audio.context.currentTime);

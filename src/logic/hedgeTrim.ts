@@ -2,14 +2,15 @@
 // one, and the scene only draws the state and passes on finger or mouse strokes.
 //
 // The hedge is shaped like the letters G and B: every pixel within `hedgeRadius` of the letters' middle lines.
-// You trim its edges: guide points sit every 2 pixels around the outline of each letter (and around the two holes
+// You trim its edges: guide points sit every 3 pixels around the outline of each letter (and around the two holes
 // in the B). Dragging the clippers trims every guide point within `cutRadius` of them.
 // Trim 95% of the guide points before the 30 seconds run out to win.
 // Aim measures how close the clippers stay to the edge, over every pixel they travel:
 // 100% within `exactDistance`, falling to 0% at `missDistance`. Lifting your finger between strokes costs nothing.
 // The clock starts at the first cut, so reading the screen is free.
 //
-// Positions are in game pixels on the 240x160 screen.
+// Positions are in game pixels on the 480x270 screen. The letters and every pixel rule are 1.5 times their size on
+// the old 240x160 screen, so the hedge keeps its shape and the game is as forgiving as before.
 
 export interface Point {
     x: number;
@@ -20,35 +21,35 @@ export type HedgeTrimStatus = 'ready' | 'playing' | 'won' | 'lost';
 
 export const HEDGE_TRIM = {
     timeLimitMs: 30_000,
-    sampleSpacing: 2,
+    sampleSpacing: 3,
     // Half the hedge's thickness.
-    hedgeRadius: 7,
+    hedgeRadius: 10.5,
     // Smaller than hedgeRadius, so cutting along one edge never trims the edge across the hedge.
-    cutRadius: 5,
-    exactDistance: 3,
-    missDistance: 10,
+    cutRadius: 7.5,
+    exactDistance: 4.5,
+    missDistance: 15,
     goal: 0.95,
     aimPoints: 1000,
     pointsPerSecondLeft: 10
 };
 
-const G = { x: 88, y: 98, rx: 28, ry: 36 };
-const B = { left: 142, top: 62, middle: 96, bottom: 134 };
+const G = { x: 192, y: 155, rx: 42, ry: 54 };
+const B = { left: 273, top: 101, middle: 152, bottom: 209 };
 
 // The middle lines of the letters, as connected points. Angles are in degrees, counterclockwise from 3 o'clock.
 export const LETTER_STROKES: Point[][] = [
     // G: from its upper tip, around the left side to 3 o'clock, then the bar inward.
-    [...arc(G.x, G.y, G.rx, G.ry, 40, 360), { x: G.x + 6, y: G.y }],
+    [...arc(G.x, G.y, G.rx, G.ry, 40, 360), { x: G.x + 9, y: G.y }],
     // B: the spine, then the upper and lower bowls.
     [{ x: B.left, y: B.top }, { x: B.left, y: B.bottom }],
-    [{ x: B.left, y: B.top }, ...arc(158, 79, 17, 17, 90, -90), { x: B.left, y: B.middle }],
-    [{ x: B.left, y: B.middle }, ...arc(160, 115, 19, 19, 90, -90), { x: B.left, y: B.bottom }]
+    [{ x: B.left, y: B.top }, ...arc(297, 126.5, 25.5, 25.5, 90, -90), { x: B.left, y: B.middle }],
+    [{ x: B.left, y: B.middle }, ...arc(300, 180.5, 28.5, 28.5, 90, -90), { x: B.left, y: B.bottom }]
 ];
 
 export const MIDDLE_POINTS: Point[] = LETTER_STROKES.flatMap((stroke) => resample(stroke, HEDGE_TRIM.sampleSpacing));
 
 // The part of the screen the hedge can cover, with room for its overgrowth.
-export const HEDGE_AREA = { x: 36, y: 40, width: 168, height: 116 };
+export const HEDGE_AREA = { x: 114, y: 68, width: 252, height: 174 };
 
 // For each pixel in HEDGE_AREA, row by row: the distance from its center to the nearest middle point.
 export const MIDDLE_DISTANCES: Float32Array = measureMiddleDistances();
@@ -61,7 +62,7 @@ export function isHedgePixel(x: number, y: number): boolean {
         && MIDDLE_DISTANCES[row * HEDGE_AREA.width + col] <= HEDGE_TRIM.hedgeRadius;
 }
 
-// The centers of the hedge's edge pixels (hedge pixels next to a pixel outside it), thinned to about 2 pixels apart.
+// The centers of the hedge's edge pixels (hedge pixels next to a pixel outside it), thinned to about 3 pixels apart.
 export const GUIDE_POINTS: Point[] = spacedOut(edgePixels(), HEDGE_TRIM.sampleSpacing);
 
 export interface HedgeTrimState {

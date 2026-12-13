@@ -25,6 +25,11 @@ const IGNORE_TAP_MS = 250;
 const STEP_MS = 10;
 const TAP_KEYS = ['Space', 'Enter', 'NumpadEnter', 'KeyZ', 'KeyA'];
 const BACK_KEYS = ['Escape', 'Backspace', 'KeyB'];
+const PANEL = { width: 280, height: 150, top: 24 };
+const PANEL_LEFT = CENTER_X - PANEL.width / 2;
+const TARGET_SIZE = 48;
+const TARGET_Y = PANEL.top + 110;
+const BUTTON = { top: PANEL.top + PANEL.height + 16, height: 26, gap: 8 };
 
 export class Calibrate extends Scene {
     private clock!: SongClock;
@@ -44,17 +49,16 @@ export class Calibrate extends Scene {
         this.taps = [];
 
         this.add.image(0, 0, TEXTURES.titleBackground).setOrigin(0);
-        new Panel(this, 14, 8, 212, 108, { shadow: true });
-        this.addCentered('CALIBRATE', 15, 'red');
-        this.addCentered('TAP ON EACH CLICK', 27, 'ink');
-        this.offsetText = addPixelText(this, 0, 43, '', 'ink');
-        this.tapsText = addPixelText(this, 0, 55, '', 'wood');
-        this.target = this.add.image(CENTER_X, 88, TEXTURES.targetOff).setScale(2);
+        new Panel(this, PANEL_LEFT, PANEL.top, PANEL.width, PANEL.height, { shadow: true });
+        this.addCentered('CALIBRATE', PANEL.top + 14, 'red');
+        this.addCentered('TAP ON EACH CLICK', PANEL.top + 30, 'ink');
+        this.offsetText = addPixelText(this, 0, PANEL.top + 50, '', 'ink');
+        this.tapsText = addPixelText(this, 0, PANEL.top + 64, '', 'wood');
+        this.target = this.add.image(CENTER_X, TARGET_Y, TEXTURES.targetOff);
+        // The arrow texture can be 12 or 24 pixels: a whole-number scale keeps its pixels square at either size.
+        this.target.setScale(Math.max(1, Math.round(TARGET_SIZE / this.target.width)));
 
-        new Button(this, 14, 124, 44, 18, '-10', 'secondary', () => this.nudge(-STEP_MS));
-        new Button(this, 62, 124, 44, 18, '+10', 'secondary', () => this.nudge(STEP_MS));
-        new Button(this, 110, 124, 52, 18, 'USE', 'primary', () => this.useTaps());
-        new Button(this, 166, 124, 60, 18, 'DONE', 'secondary', () => this.scene.start('Options'));
+        this.addButtons();
 
         this.input.keyboard?.on('keydown', this.handleKey);
         this.input.on('pointerdown', this.handleTap);
@@ -149,6 +153,21 @@ export class Calibrate extends Scene {
 
         this.offsetText.setText(offset).setX(centeredX(offset, CENTER_X));
         this.tapsText.setText(taps).setX(centeredX(taps, CENTER_X));
+    }
+
+    private addButtons(): void {
+        const buttons = [
+            { label: '-10', style: 'secondary', onPress: () => this.nudge(-STEP_MS) },
+            { label: '+10', style: 'secondary', onPress: () => this.nudge(STEP_MS) },
+            { label: 'USE', style: 'primary', onPress: () => this.useTaps() },
+            { label: 'DONE', style: 'secondary', onPress: () => this.scene.start('Options') }
+        ] as const;
+        const width = (PANEL.width - BUTTON.gap * (buttons.length - 1)) / buttons.length;
+
+        buttons.forEach((button, index) => {
+            const x = PANEL_LEFT + index * (width + BUTTON.gap);
+            new Button(this, x, BUTTON.top, width, BUTTON.height, button.label, button.style, button.onPress);
+        });
     }
 
     private addCentered(text: string, y: number, color: 'red' | 'ink'): void {

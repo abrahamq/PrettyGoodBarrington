@@ -12,8 +12,8 @@ import { CHARACTER_IDS } from '../data/characters.ts';
 import type { Doneness } from '../logic/orderUp.ts';
 import type { Flavor } from '../logic/scoopStack.ts';
 import { BURGER, EXTRA_ICONS, KITCHEN_BACKGROUND, PATTIES, SMOKE } from './diner.ts';
-import { CLIPPERS, LAWN_BACKGROUND } from './hedge.ts';
-import { LANE_COLORS, SPARKLE, STAGE_BACKGROUND, arrow } from './stage.ts';
+import { CLIPPERS, CLIPPERS_SIZE, LAWN_BACKGROUND } from './hedge.ts';
+import { LANE_COLORS, LANE_SHADES, SPARKLE, STAGE_BACKGROUND, STAGE_VALANCE, STAGE_VALANCE_HEIGHT, arrow } from './stage.ts';
 import { CONE, EMPTY_SCOOP_ICON, SCOOPS, SHOP_BACKGROUND, scoopIcon } from './scoopShop.ts';
 import { discPath, rectPath } from './svgPath.ts';
 import { TITLE_BACKGROUND } from './titleBackground.ts';
@@ -37,6 +37,7 @@ export const TEXTURES = {
     cheeseIcon: 'icon-cheese',
     friesIcon: 'icon-fries',
     stageBackground: 'stage-bg',
+    stageValance: 'stage-valance',
     targetOff: 'arrow-off',
     targetLit: 'arrow-lit',
     sparkle: 'sparkle',
@@ -70,26 +71,26 @@ export const SCOOP_ICON_TEXTURES: Record<Flavor, string> = {
 };
 
 export function generatePlaceholderTextures(scene: Scene): void {
-    makeTexture(scene, TEXTURES.titleBackground, 240, 160, (graphics) => drawLayers(graphicsTarget(graphics), TITLE_BACKGROUND));
+    makeTexture(scene, TEXTURES.titleBackground, 480, 270, (graphics) => drawLayers(graphicsTarget(graphics), TITLE_BACKGROUND));
     makeTexture(scene, TEXTURES.panel, 7, 7, paintPanel);
     makeTexture(scene, TEXTURES.cursor, 6, 7, (graphics) => paintArt(graphics, CURSOR));
     makeTexture(scene, TEXTURES.pickArrow, 7, 4, (graphics) => paintArt(graphics, PICK_ARROW));
     makeTexture(scene, TEXTURES.stamp, 10, 10, (graphics) => paintArt(graphics, STAMP));
     makeTexture(scene, TEXTURES.stickBase, STICK_BASE_SIZE, STICK_BASE_SIZE, (graphics) => paintArt(graphics, STICK_BASE));
     makeTexture(scene, TEXTURES.stickKnob, STICK_KNOB_SIZE, STICK_KNOB_SIZE, (graphics) => paintArt(graphics, STICK_KNOB));
-    makeTexture(scene, TEXTURES.more, 5, 3, (graphics) => paintArt(graphics, MORE));
+    makeTexture(scene, TEXTURES.more, 9, 5, (graphics) => paintArt(graphics, MORE));
     makeTexture(scene, TEXTURES.tiles, TILESET_WIDTH, TILESET_HEIGHT, (graphics) => drawTileset(graphicsTarget(graphics)));
 
     for (const key of NPC_KEYS) {
         makeTexture(scene, key, CHARACTER_WIDTH, CHARACTER_HEIGHT, (graphics) => drawNpc(graphicsTarget(graphics), key));
     }
 
-    makeTexture(scene, TEXTURES.socoBackground, 240, 160, (graphics) => paintArt(graphics, SHOP_BACKGROUND));
-    makeTexture(scene, TEXTURES.cone, 16, 22, (graphics) => paintArt(graphics, CONE));
-    makeTexture(scene, TEXTURES.emptyScoopIcon, 16, 12, (graphics) => paintArt(graphics, EMPTY_SCOOP_ICON));
+    makeTexture(scene, TEXTURES.socoBackground, 480, 270, (graphics) => paintArt(graphics, SHOP_BACKGROUND));
+    makeTexture(scene, TEXTURES.cone, 26, 28, (graphics) => paintArt(graphics, CONE));
+    makeTexture(scene, TEXTURES.emptyScoopIcon, 28, 18, (graphics) => paintArt(graphics, EMPTY_SCOOP_ICON));
     for (const flavor of Object.keys(SCOOPS) as Flavor[]) {
-        makeTexture(scene, SCOOP_TEXTURES[flavor], 16, 11, (graphics) => paintArt(graphics, SCOOPS[flavor]));
-        makeTexture(scene, SCOOP_ICON_TEXTURES[flavor], 16, 12, (graphics) => paintArt(graphics, scoopIcon(flavor)));
+        makeTexture(scene, SCOOP_TEXTURES[flavor], 28, 18, (graphics) => paintArt(graphics, SCOOPS[flavor]));
+        makeTexture(scene, SCOOP_ICON_TEXTURES[flavor], 28, 18, (graphics) => paintArt(graphics, scoopIcon(flavor)));
     }
 
     makeTexture(scene, TEXTURES.gbeatsBackground, 240, 160, (graphics) => paintArt(graphics, KITCHEN_BACKGROUND));
@@ -101,16 +102,17 @@ export function generatePlaceholderTextures(scene: Scene): void {
         makeTexture(scene, PATTY_TEXTURES[doneness], 16, 10, (graphics) => paintArt(graphics, PATTIES[doneness]));
     }
 
-    makeTexture(scene, TEXTURES.stageBackground, 240, 160, (graphics) => paintArt(graphics, STAGE_BACKGROUND));
-    makeTexture(scene, TEXTURES.targetOff, 12, 12, (graphics) => paintArt(graphics, arrow('receptorOff')));
-    makeTexture(scene, TEXTURES.targetLit, 12, 12, (graphics) => paintArt(graphics, arrow('gold')));
-    makeTexture(scene, TEXTURES.sparkle, 28, 26, (graphics) => paintArt(graphics, SPARKLE));
+    makeTexture(scene, TEXTURES.stageBackground, 480, 270, (graphics) => paintArt(graphics, STAGE_BACKGROUND));
+    makeTexture(scene, TEXTURES.stageValance, 480, STAGE_VALANCE_HEIGHT, (graphics) => paintArt(graphics, STAGE_VALANCE));
+    makeTexture(scene, TEXTURES.targetOff, 16, 16, (graphics) => paintArt(graphics, arrow('receptorOff', 'audienceBack')));
+    makeTexture(scene, TEXTURES.targetLit, 16, 16, (graphics) => paintArt(graphics, arrow('amber', 'amberShade')));
+    makeTexture(scene, TEXTURES.sparkle, 30, 30, (graphics) => paintArt(graphics, SPARKLE));
     LANE_COLORS.forEach((color, lane) => {
-        makeTexture(scene, NOTE_TEXTURES[lane], 12, 12, (graphics) => paintArt(graphics, arrow(color)));
+        makeTexture(scene, NOTE_TEXTURES[lane], 16, 16, (graphics) => paintArt(graphics, arrow(color, LANE_SHADES[lane])));
     });
 
-    makeTexture(scene, TEXTURES.lawnBackground, 240, 160, (graphics) => paintArt(graphics, LAWN_BACKGROUND));
-    makeTexture(scene, TEXTURES.clippers, 9, 9, (graphics) => paintArt(graphics, CLIPPERS));
+    makeTexture(scene, TEXTURES.lawnBackground, 480, 270, (graphics) => paintArt(graphics, LAWN_BACKGROUND));
+    makeTexture(scene, TEXTURES.clippers, CLIPPERS_SIZE, CLIPPERS_SIZE, (graphics) => paintArt(graphics, CLIPPERS));
 
     for (const character of CHARACTER_IDS) {
         const key = playerTextureKey(character);
@@ -148,18 +150,19 @@ const STAMP: Layer[] = [
     { color: 'cream', path: 'M3 3h4v4h-4z' }
 ];
 // The joystick: a dark ring with a cream rim, and a cream knob with a dark rim.
-export const STICK_BASE_SIZE = 36;
-export const STICK_KNOB_SIZE = 14;
+export const STICK_BASE_SIZE = 72;
+export const STICK_KNOB_SIZE = 28;
+const STICK_RIM = 2;
 const STICK_BASE: Layer[] = [
     { color: 'cream', path: discPath(0, 0, STICK_BASE_SIZE / 2) },
-    { color: 'ink', path: discPath(1, 1, STICK_BASE_SIZE / 2 - 1) }
+    { color: 'ink', path: discPath(STICK_RIM, STICK_RIM, STICK_BASE_SIZE / 2 - STICK_RIM) }
 ];
 const STICK_KNOB: Layer[] = [
     { color: 'ink', path: discPath(0, 0, STICK_KNOB_SIZE / 2) },
-    { color: 'cream', path: discPath(1, 1, STICK_KNOB_SIZE / 2 - 1) }
+    { color: 'cream', path: discPath(STICK_RIM, STICK_RIM, STICK_KNOB_SIZE / 2 - STICK_RIM) }
 ];
 // The small "more to read" arrow in the corner of the dialogue box.
-const MORE: Layer[] = [{ color: 'ink', path: 'M0 0h5v1h-5z M1 1h3v1h-3z M2 2h1v1h-1z' }];
+const MORE: Layer[] = [{ color: 'ink', path: 'M0 0h9v1h-9z M1 1h7v1h-7z M2 2h5v1h-5z M3 3h3v1h-3z M4 4h1v1h-1z' }];
 
 // Returns true when it drew the texture, false when a real image already uses the key.
 function makeTexture(

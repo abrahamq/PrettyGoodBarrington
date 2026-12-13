@@ -1,14 +1,15 @@
-// Placeholder art for the player and NPCs. Every character frame is 12x16 pixels, feet on the bottom row.
-// The scooper, the local with the red cap, and the dog are copied from docs/mocks/Overworld.dc.html;
-// the other shopkeepers reuse one front-facing body with different colors.
+// Placeholder art for the player and NPCs. Every character frame is 16x24 pixels, feet on the bottom row,
+// with a 1-pixel ink outline. The scooper, the local with the red cap and backpack, and the dog are copied from
+// docs/mocks/Overworld.dc.html; the other shopkeepers reuse the front-facing body of that mockup's passers-by
+// with different colors.
 // The player is one of three boys (src/data/characters.ts). Each stands at his own height inside the frame:
-// the 5-year-old is 11 pixels tall, the 11-year-old 14, and the 15-year-old 16, as tall as the adults.
+// the 5-year-old is 16 pixels tall, the 11-year-old 20, and the 15-year-old 24, as tall as the adults.
 import type { CharacterId } from '../data/characters.ts';
 import { drawLayers, type Layer, type PixelTarget } from './paint.ts';
 import type { ColorName } from '../palette.ts';
 
-export const CHARACTER_WIDTH = 12;
-export const CHARACTER_HEIGHT = 16;
+export const CHARACTER_WIDTH = 16;
+export const CHARACTER_HEIGHT = 24;
 
 // Rows of each player spritesheet, top to bottom. Each row has 3 frames: standing, left foot, right foot.
 export const PLAYER_ROWS = ['down', 'left', 'right', 'up'] as const;
@@ -18,94 +19,211 @@ export const PLAYER_SHEET_HEIGHT = CHARACTER_HEIGHT * PLAYER_ROWS.length;
 
 export type PlayerRow = (typeof PLAYER_ROWS)[number];
 
-const SHADOW: Layer = { color: 'ink', path: 'M2 15h8v1h-8z', alpha: 0.25 };
-const LEGS = [
-    'M3 13h2v3h-2z M7 13h2v3h-2z',
-    'M3 13h2v2h-2z M7 13h2v3h-2z',
-    'M3 13h2v3h-2z M7 13h2v2h-2z'
-];
+const SHADOW: Layer = { color: 'ink', path: 'M1 23h14v1h-14z', alpha: 0.25 };
 
 interface BoyArt {
     // Everything above the legs. The right-facing row mirrors `left`.
     views: Record<'down' | 'left' | 'up', Layer[]>;
-    // Standing, left foot forward, right foot forward. Drawn in ink.
-    legs: string[];
+    // Standing, left foot forward, right foot forward: seen from the front or back, and seen from the side.
+    frontLegs: Layer[][];
+    sideLegs: Layer[][];
 }
 
 const BOYS: Record<CharacterId, BoyArt> = {
     five: {
         views: {
             down: [
-                { color: 'skinFair', path: 'M3 7h6v2h-6z M4 9h4v1h-4z M3 11h1v2h-1z M8 11h1v2h-1z' },
-                { color: 'hairMousey', path: 'M4 5h4v1h-4z M3 6h6v1h-6z M3 7h1v1h-1z M8 7h1v1h-1z' },
-                { color: 'eyeLightBrown', path: 'M4 8h1v1h-1z M7 8h1v1h-1z' },
-                { color: 'awning', path: 'M4 10h4v3h-4z M3 10h1v1h-1z M8 10h1v1h-1z' },
-                { color: 'ink', path: 'M4 10h1v1h-1z M7 10h1v1h-1z M5 11h2v2h-2z' }
+                { color: 'ink', path: 'M6 8h4v1h-4z M4 9h2v1h-2z M10 9h2v1h-2z M3 10h1v4h-1z M12 10h1v4h-1z M4 14h1v2h-1z M11 14h1v2h-1z M3 16h1v3h-1z M6 16h1v1h-1z M9 16h1v1h-1z M12 16h1v3h-1z M7 17h2v2h-2z M4 18h1v2h-1z M11 18h1v2h-1z' },
+                { color: 'hairMousey', path: 'M6 9h4v2h-4z M4 10h2v2h-2z M10 10h2v2h-2z' },
+                { color: 'skinFair', path: 'M6 11h4v3h-4z M4 12h1v2h-1z M11 12h1v2h-1z M5 13h1v2h-1z M10 13h1v2h-1z M6 14h1v1h-1z M9 14h1v1h-1z M4 17h1v1h-1z M11 17h1v1h-1z' },
+                { color: 'eyeLightBrown', path: 'M5 12h1v1h-1z M10 12h1v1h-1z' },
+                { color: 'brickMortar', path: 'M7 14h2v1h-2z' },
+                { color: 'awning', path: 'M5 15h6v1h-6z M4 16h2v1h-2z M7 16h2v1h-2z M10 16h2v1h-2z M5 17h2v2h-2z M9 17h2v2h-2z' },
+                { color: 'carBlue', path: 'M5 19h6v1h-6z' }
             ],
             left: [
-                { color: 'skinFair', path: 'M3 7h5v2h-5z M3 9h4v1h-4z M2 8h1v1h-1z' },
-                { color: 'hairMousey', path: 'M4 5h4v1h-4z M3 6h6v1h-6z M7 7h2v1h-2z M8 8h1v1h-1z' },
-                { color: 'eyeLightBrown', path: 'M4 8h1v1h-1z' },
-                { color: 'awning', path: 'M4 10h4v3h-4z' }
+                { color: 'ink', path: 'M6 8h4v1h-4z M4 9h2v1h-2z M10 9h2v1h-2z M3 10h1v4h-1z M12 10h1v4h-1z M4 14h1v1h-1z M9 14h3v1h-3z M5 15h1v1h-1z M10 15h1v1h-1z M4 16h1v4h-1z M11 16h1v4h-1z' },
+                { color: 'hairMousey', path: 'M6 9h4v3h-4z M4 10h2v1h-2z M10 10h2v4h-2z M7 12h3v1h-3z M9 13h1v1h-1z' },
+                { color: 'skinFair', path: 'M4 11h2v1h-2z M5 12h2v3h-2z M4 13h1v1h-1z M7 13h2v2h-2z M7 17h2v2h-2z' },
+                { color: 'eyeLightBrown', path: 'M4 12h1v1h-1z' },
+                { color: 'awning', path: 'M6 15h4v2h-4z M5 16h1v3h-1z M10 16h1v3h-1z M6 17h1v2h-1z M9 17h1v2h-1z' },
+                { color: 'carBlue', path: 'M5 19h6v1h-6z' }
             ],
             up: [
-                { color: 'skinFair', path: 'M4 9h4v1h-4z M3 11h1v2h-1z M8 11h1v2h-1z' },
-                { color: 'hairMousey', path: 'M4 5h4v1h-4z M3 6h6v3h-6z' },
-                { color: 'awning', path: 'M4 10h4v3h-4z M3 10h1v1h-1z M8 10h1v1h-1z' }
+                { color: 'ink', path: 'M6 8h4v1h-4z M4 9h2v1h-2z M10 9h2v1h-2z M3 10h1v4h-1z M12 10h1v4h-1z M4 14h1v2h-1z M11 14h1v2h-1z M3 16h1v3h-1z M12 16h1v3h-1z M4 18h1v2h-1z M11 18h1v2h-1z' },
+                { color: 'hairMousey', path: 'M6 9h4v5h-4z M4 10h2v4h-2z M10 10h2v4h-2z' },
+                { color: 'skinFair', path: 'M5 14h6v1h-6z M4 17h1v1h-1z M11 17h1v1h-1z' },
+                { color: 'awning', path: 'M5 15h6v4h-6z M4 16h1v1h-1z M11 16h1v1h-1z' },
+                { color: 'carBlue', path: 'M5 19h6v1h-6z' }
             ]
         },
-        legs: [
-            'M4 13h1v3h-1z M7 13h1v3h-1z',
-            'M4 13h1v2h-1z M7 13h1v3h-1z',
-            'M4 13h1v3h-1z M7 13h1v2h-1z'
+        frontLegs: [
+            [
+                { color: 'ink', path: 'M4 20h1v2h-1z M7 20h2v3h-2z M11 20h1v2h-1z M3 22h1v2h-1z M12 22h1v2h-1z M4 23h3v1h-3z M9 23h3v1h-3z' },
+                { color: 'skinFair', path: 'M5 21h2v1h-2z M9 21h2v1h-2z' },
+                { color: 'carBlue', path: 'M5 20h2v1h-2z M9 20h2v1h-2z' },
+                { color: 'whiteCream', path: 'M4 22h3v1h-3z M9 22h3v1h-3z' }
+            ],
+            [
+                { color: 'ink', path: 'M4 20h1v1h-1z M7 20h2v3h-2z M11 20h1v2h-1z M3 21h1v2h-1z M4 22h3v1h-3z M12 22h1v2h-1z M9 23h3v1h-3z' },
+                { color: 'skinFair', path: 'M9 21h2v1h-2z' },
+                { color: 'carBlue', path: 'M5 20h2v1h-2z M9 20h2v1h-2z' },
+                { color: 'whiteCream', path: 'M4 21h3v1h-3z M9 22h3v1h-3z' }
+            ],
+            [
+                { color: 'ink', path: 'M4 20h1v2h-1z M7 20h2v3h-2z M11 20h1v1h-1z M12 21h1v2h-1z M3 22h1v2h-1z M9 22h3v1h-3z M4 23h3v1h-3z' },
+                { color: 'skinFair', path: 'M5 21h2v1h-2z' },
+                { color: 'carBlue', path: 'M5 20h2v1h-2z M9 20h2v1h-2z' },
+                { color: 'whiteCream', path: 'M9 21h3v1h-3z M4 22h3v1h-3z' }
+            ]
+        ],
+        sideLegs: [
+            [
+                { color: 'ink', path: 'M5 20h1v2h-1z M10 20h1v4h-1z M4 22h1v2h-1z M5 23h5v1h-5z' },
+                { color: 'skinFair', path: 'M6 21h4v1h-4z' },
+                { color: 'carBlue', path: 'M6 20h4v1h-4z' },
+                { color: 'whiteCream', path: 'M5 22h5v1h-5z' }
+            ],
+            [
+                { color: 'ink', path: 'M4 20h1v2h-1z M7 20h2v3h-2z M11 20h1v2h-1z M3 22h1v2h-1z M12 22h1v2h-1z M4 23h3v1h-3z M9 23h3v1h-3z' },
+                { color: 'skinFair', path: 'M5 21h2v1h-2z M9 21h2v1h-2z' },
+                { color: 'carBlue', path: 'M5 20h2v1h-2z M9 20h2v1h-2z' },
+                { color: 'whiteCream', path: 'M4 22h3v1h-3z M9 22h3v1h-3z' }
+            ],
+            [
+                { color: 'ink', path: 'M5 20h1v2h-1z M10 20h1v1h-1z M8 21h1v3h-1z M11 21h1v2h-1z M4 22h1v2h-1z M9 22h2v1h-2z M5 23h3v1h-3z' },
+                { color: 'skinFair', path: 'M6 21h2v1h-2z' },
+                { color: 'carBlue', path: 'M6 20h4v1h-4z' },
+                { color: 'whiteCream', path: 'M9 21h2v1h-2z M5 22h3v1h-3z' }
+            ]
         ]
     },
     eleven: {
         views: {
             down: [
-                { color: 'skinMid', path: 'M3 4h6v4h-6z M2 9h1v3h-1z M9 9h1v3h-1z' },
-                { color: 'hairBrown', path: 'M3 2h6v1h-6z M2 3h8v1h-8z M2 4h1v3h-1z M9 4h1v3h-1z M3 4h3v1h-3z' },
-                { color: 'hairBrown', path: 'M4 5h1v1h-1z M7 5h1v1h-1z' },
-                { color: 'teal', path: 'M3 8h6v5h-6z M2 8h1v1h-1z M9 8h1v1h-1z' }
+                { color: 'ink', path: 'M5 4h6v1h-6z M3 5h2v1h-2z M11 5h2v1h-2z M2 6h1v5h-1z M13 6h1v5h-1z M3 11h1v1h-1z M12 11h1v1h-1z M4 12h1v1h-1z M11 12h1v1h-1z M2 13h2v1h-2z M12 13h2v1h-2z M1 14h1v4h-1z M14 14h1v4h-1z M2 18h2v1h-2z M12 18h2v1h-2z M3 19h1v1h-1z M12 19h1v1h-1z' },
+                { color: 'hairBrown', path: 'M5 5h6v3h-6z M3 6h2v3h-2z M11 6h2v3h-2z M5 8h1v1h-1z M3 9h1v2h-1z M12 9h1v2h-1z' },
+                { color: 'skinMid', path: 'M6 8h5v1h-5z M4 9h1v3h-1z M6 9h4v2h-4z M11 9h1v3h-1z M5 10h1v2h-1z M10 10h1v2h-1z M6 11h1v1h-1z M9 11h1v1h-1z M2 16h2v2h-2z M12 16h2v2h-2z' },
+                { color: 'bark', path: 'M5 9h1v1h-1z M10 9h1v1h-1z' },
+                { color: 'brickMortar', path: 'M7 11h2v1h-2z' },
+                { color: 'skinTan', path: 'M5 12h6v1h-6z' },
+                { color: 'teal', path: 'M4 13h8v6h-8z M2 14h2v2h-2z M12 14h2v2h-2z' },
+                { color: 'carBlueDark', path: 'M4 19h8v1h-8z' }
             ],
             left: [
-                { color: 'skinMid', path: 'M3 4h5v4h-5z M2 6h1v1h-1z' },
-                { color: 'hairBrown', path: 'M3 2h6v2h-6z M7 4h2v2h-2z M8 6h1v1h-1z M3 4h2v1h-2z' },
-                { color: 'hairBrown', path: 'M4 5h1v1h-1z' },
-                { color: 'teal', path: 'M3 8h6v5h-6z' }
+                { color: 'ink', path: 'M5 4h6v1h-6z M3 5h2v1h-2z M11 5h2v1h-2z M2 6h1v5h-1z M13 6h1v5h-1z M3 11h1v1h-1z M12 11h1v1h-1z M4 12h1v2h-1z M9 12h3v1h-3z M11 13h1v1h-1z M3 14h1v5h-1z M12 14h1v5h-1z M4 19h1v1h-1z M11 19h1v1h-1z' },
+                { color: 'hairBrown', path: 'M5 5h6v3h-6z M3 6h2v2h-2z M11 6h2v5h-2z M6 8h5v1h-5z M7 9h4v1h-4z M8 10h3v2h-3z M11 11h1v1h-1z' },
+                { color: 'skinMid', path: 'M3 8h3v1h-3z M4 9h3v3h-3z M3 10h1v1h-1z M7 10h1v2h-1z M7 16h2v3h-2z' },
+                { color: 'bark', path: 'M3 9h1v1h-1z' },
+                { color: 'skinTan', path: 'M5 12h4v1h-4z' },
+                { color: 'teal', path: 'M5 13h6v3h-6z M4 14h1v5h-1z M11 14h1v5h-1z M5 16h2v3h-2z M9 16h2v3h-2z' },
+                { color: 'carBlueDark', path: 'M5 19h6v1h-6z' }
             ],
             up: [
-                { color: 'skinMid', path: 'M4 7h4v1h-4z M2 9h1v3h-1z M9 9h1v3h-1z' },
-                { color: 'hairBrown', path: 'M3 2h6v1h-6z M2 3h8v4h-8z' },
-                { color: 'teal', path: 'M3 8h6v5h-6z M2 8h1v1h-1z M9 8h1v1h-1z' }
+                { color: 'ink', path: 'M5 4h6v1h-6z M3 5h2v1h-2z M11 5h2v1h-2z M2 6h1v5h-1z M13 6h1v5h-1z M3 11h1v1h-1z M12 11h1v1h-1z M4 12h1v1h-1z M11 12h1v1h-1z M2 13h2v1h-2z M12 13h2v1h-2z M1 14h1v4h-1z M14 14h1v4h-1z M2 18h2v1h-2z M12 18h2v1h-2z M3 19h1v1h-1z M12 19h1v1h-1z' },
+                { color: 'hairBrown', path: 'M5 5h6v7h-6z M3 6h2v5h-2z M11 6h2v5h-2z M4 11h1v1h-1z M11 11h1v1h-1z' },
+                { color: 'skinMid', path: 'M5 12h6v1h-6z M2 16h2v2h-2z M12 16h2v2h-2z' },
+                { color: 'teal', path: 'M4 13h8v6h-8z M2 14h2v2h-2z M12 14h2v2h-2z' },
+                { color: 'carBlueDark', path: 'M4 19h8v1h-8z' }
             ]
         },
-        legs: LEGS
+        frontLegs: [
+            [
+                { color: 'ink', path: 'M3 20h1v2h-1z M7 20h2v3h-2z M12 20h1v2h-1z M2 22h1v2h-1z M13 22h1v2h-1z M3 23h4v1h-4z M9 23h4v1h-4z' },
+                { color: 'carBlueDark', path: 'M4 20h3v2h-3z M9 20h3v2h-3z' },
+                { color: 'whiteCream', path: 'M3 22h4v1h-4z M9 22h4v1h-4z' }
+            ],
+            [
+                { color: 'ink', path: 'M3 20h1v1h-1z M7 20h2v3h-2z M12 20h1v2h-1z M2 21h1v2h-1z M3 22h4v1h-4z M13 22h1v2h-1z M9 23h4v1h-4z' },
+                { color: 'carBlueDark', path: 'M4 20h3v1h-3z M9 20h3v2h-3z' },
+                { color: 'whiteCream', path: 'M3 21h4v1h-4z M9 22h4v1h-4z' }
+            ],
+            [
+                { color: 'ink', path: 'M3 20h1v2h-1z M7 20h2v3h-2z M12 20h1v1h-1z M13 21h1v2h-1z M2 22h1v2h-1z M9 22h4v1h-4z M3 23h4v1h-4z' },
+                { color: 'carBlueDark', path: 'M4 20h3v2h-3z M9 20h3v1h-3z' },
+                { color: 'whiteCream', path: 'M9 21h4v1h-4z M3 22h4v1h-4z' }
+            ]
+        ],
+        sideLegs: [
+            [
+                { color: 'ink', path: 'M4 20h1v2h-1z M11 20h1v4h-1z M3 22h1v2h-1z M4 23h7v1h-7z' },
+                { color: 'carBlueDark', path: 'M5 20h6v2h-6z' },
+                { color: 'whiteCream', path: 'M4 22h7v1h-7z' }
+            ],
+            [
+                { color: 'ink', path: 'M3 20h1v2h-1z M7 20h2v1h-2z M12 20h1v4h-1z M6 21h1v3h-1z M9 21h1v1h-1z M2 22h1v2h-1z M8 22h1v2h-1z M3 23h3v1h-3z M9 23h3v1h-3z' },
+                { color: 'carBlueDark', path: 'M4 20h3v1h-3z M9 20h3v1h-3z M4 21h2v1h-2z M10 21h2v1h-2z' },
+                { color: 'whiteCream', path: 'M3 22h3v1h-3z M9 22h3v1h-3z' }
+            ],
+            [
+                { color: 'ink', path: 'M4 20h1v2h-1z M11 20h1v3h-1z M8 21h1v3h-1z M3 22h1v2h-1z M9 22h2v1h-2z M4 23h4v1h-4z' },
+                { color: 'carBlueDark', path: 'M5 20h6v1h-6z M5 21h3v1h-3z' },
+                { color: 'whiteCream', path: 'M9 21h2v1h-2z M4 22h4v1h-4z' }
+            ]
+        ]
     },
     fifteen: {
         views: {
             down: [
-                { color: 'skinFair', path: 'M3 2h6v4h-6z M5 6h2v1h-2z M3 9h1v3h-1z M8 9h1v3h-1z' },
-                { color: 'hairBlonde', path: 'M3 0h6v2h-6z M3 2h3v1h-3z M3 3h1v1h-1z M8 2h1v2h-1z' },
-                { color: 'eyeBlue', path: 'M4 3h1v1h-1z M7 3h1v1h-1z' },
-                { color: 'facadeNavy', path: 'M4 7h4v5h-4z M3 7h1v2h-1z M8 7h1v2h-1z' }
+                { color: 'ink', path: 'M6 0h4v1h-4z M4 1h2v1h-2z M10 1h2v1h-2z M3 2h1v6h-1z M12 2h1v6h-1z M4 8h1v1h-1z M11 8h1v1h-1z M3 9h1v1h-1z M12 9h1v1h-1z M2 10h1v7h-1z M13 10h1v7h-1z M3 17h2v1h-2z M11 17h2v1h-2z' },
+                { color: 'hairBlonde', path: 'M6 1h4v3h-4z M4 2h2v3h-2z M10 2h2v2h-2z M6 4h1v1h-1z M11 4h1v1h-1z' },
+                { color: 'skinFair', path: 'M7 4h4v1h-4z M4 5h1v3h-1z M6 5h4v2h-4z M11 5h1v3h-1z M5 6h1v2h-1z M10 6h1v2h-1z M6 7h1v1h-1z M9 7h1v1h-1z M3 12h2v5h-2z M11 12h2v5h-2z' },
+                { color: 'eyeBlue', path: 'M5 5h1v1h-1z M10 5h1v1h-1z' },
+                { color: 'brickMortar', path: 'M7 7h2v1h-2z' },
+                { color: 'skinLight', path: 'M5 8h6v1h-6z' },
+                { color: 'facadeNavy', path: 'M4 9h8v3h-8z M3 10h1v2h-1z M12 10h1v2h-1z M5 12h6v4h-6z' },
+                { color: 'paverJoint', path: 'M5 16h6v2h-6z' }
             ],
             left: [
-                { color: 'skinFair', path: 'M3 2h5v4h-5z M2 4h1v1h-1z M5 6h2v1h-2z' },
-                { color: 'hairBlonde', path: 'M3 0h6v2h-6z M7 2h2v2h-2z M8 4h1v1h-1z M3 2h2v1h-2z' },
-                { color: 'eyeBlue', path: 'M4 3h1v1h-1z' },
-                { color: 'facadeNavy', path: 'M4 7h4v5h-4z' }
+                { color: 'ink', path: 'M6 0h4v1h-4z M4 1h2v1h-2z M10 1h2v1h-2z M3 2h1v5h-1z M12 2h1v5h-1z M4 7h1v1h-1z M11 7h1v1h-1z M5 8h1v2h-1z M9 8h2v1h-2z M10 9h1v1h-1z M4 10h1v8h-1z M11 10h1v8h-1z' },
+                { color: 'hairBlonde', path: 'M6 1h4v3h-4z M4 2h2v2h-2z M10 2h2v5h-2z M7 4h3v1h-3z M8 5h2v1h-2z M9 6h1v2h-1z M10 7h1v1h-1z' },
+                { color: 'skinFair', path: 'M4 4h3v1h-3z M5 5h3v3h-3z M4 6h1v1h-1z M8 6h1v2h-1z M7 12h2v5h-2z' },
+                { color: 'eyeBlue', path: 'M4 5h1v1h-1z' },
+                { color: 'skinLight', path: 'M6 8h3v1h-3z' },
+                { color: 'facadeNavy', path: 'M6 9h4v3h-4z M5 10h1v6h-1z M10 10h1v6h-1z M6 12h1v4h-1z M9 12h1v4h-1z' },
+                { color: 'paverJoint', path: 'M5 16h2v2h-2z M9 16h2v2h-2z M7 17h2v1h-2z' }
             ],
             up: [
-                { color: 'skinFair', path: 'M4 5h4v1h-4z M5 6h2v1h-2z M3 9h1v3h-1z M8 9h1v3h-1z' },
-                { color: 'hairBlonde', path: 'M3 0h6v5h-6z' },
-                { color: 'facadeNavy', path: 'M4 7h4v5h-4z M3 7h1v2h-1z M8 7h1v2h-1z' }
+                { color: 'ink', path: 'M6 0h4v1h-4z M4 1h2v1h-2z M10 1h2v1h-2z M3 2h1v5h-1z M12 2h1v5h-1z M4 7h1v2h-1z M11 7h1v2h-1z M3 9h1v1h-1z M12 9h1v1h-1z M2 10h1v7h-1z M13 10h1v7h-1z M3 17h2v1h-2z M11 17h2v1h-2z' },
+                { color: 'hairBlonde', path: 'M6 1h4v7h-4z M4 2h2v5h-2z M10 2h2v5h-2z M5 7h1v1h-1z M10 7h1v1h-1z' },
+                { color: 'skinFair', path: 'M5 8h6v1h-6z M3 12h2v5h-2z M11 12h2v5h-2z' },
+                { color: 'facadeNavy', path: 'M4 9h8v3h-8z M3 10h1v2h-1z M12 10h1v2h-1z M5 12h6v4h-6z' },
+                { color: 'paverJoint', path: 'M5 16h6v2h-6z' }
             ]
         },
-        legs: [
-            'M4 12h4v1h-4z M4 13h1v3h-1z M7 13h1v3h-1z',
-            'M4 12h4v1h-4z M4 13h1v2h-1z M7 13h1v3h-1z',
-            'M4 12h4v1h-4z M4 13h1v3h-1z M7 13h1v2h-1z'
+        frontLegs: [
+            [
+                { color: 'ink', path: 'M4 18h1v4h-1z M11 18h1v4h-1z M7 19h2v4h-2z M3 22h1v2h-1z M12 22h1v2h-1z M4 23h3v1h-3z M9 23h3v1h-3z' },
+                { color: 'paverJoint', path: 'M5 18h6v1h-6z M5 19h2v3h-2z M9 19h2v3h-2z' },
+                { color: 'whiteCream', path: 'M4 22h3v1h-3z M9 22h3v1h-3z' }
+            ],
+            [
+                { color: 'ink', path: 'M4 18h1v3h-1z M11 18h1v4h-1z M7 19h2v4h-2z M3 21h1v2h-1z M4 22h3v1h-3z M12 22h1v2h-1z M9 23h3v1h-3z' },
+                { color: 'paverJoint', path: 'M5 18h6v1h-6z M5 19h2v2h-2z M9 19h2v3h-2z' },
+                { color: 'whiteCream', path: 'M4 21h3v1h-3z M9 22h3v1h-3z' }
+            ],
+            [
+                { color: 'ink', path: 'M4 18h1v4h-1z M11 18h1v3h-1z M7 19h2v4h-2z M12 21h1v2h-1z M3 22h1v2h-1z M9 22h3v1h-3z M4 23h3v1h-3z' },
+                { color: 'paverJoint', path: 'M5 18h6v1h-6z M5 19h2v3h-2z M9 19h2v2h-2z' },
+                { color: 'whiteCream', path: 'M9 21h3v1h-3z M4 22h3v1h-3z' }
+            ]
+        ],
+        sideLegs: [
+            [
+                { color: 'ink', path: 'M5 18h1v4h-1z M10 18h1v6h-1z M4 22h1v2h-1z M5 23h5v1h-5z' },
+                { color: 'paverJoint', path: 'M6 18h4v4h-4z' },
+                { color: 'whiteCream', path: 'M5 22h5v1h-5z' }
+            ],
+            [
+                { color: 'ink', path: 'M4 18h1v1h-1z M11 18h1v1h-1z M3 19h1v3h-1z M7 19h2v1h-2z M12 19h1v5h-1z M6 20h1v4h-1z M9 20h1v2h-1z M2 22h1v2h-1z M8 22h1v2h-1z M3 23h3v1h-3z M9 23h3v1h-3z' },
+                { color: 'paverJoint', path: 'M5 18h6v1h-6z M4 19h3v1h-3z M9 19h3v1h-3z M4 20h2v2h-2z M10 20h2v2h-2z' },
+                { color: 'whiteCream', path: 'M3 22h3v1h-3z M9 22h3v1h-3z' }
+            ],
+            [
+                { color: 'ink', path: 'M5 18h1v4h-1z M10 18h1v2h-1z M11 19h1v4h-1z M8 20h1v4h-1z M4 22h1v2h-1z M9 22h2v1h-2z M5 23h3v1h-3z' },
+                { color: 'paverJoint', path: 'M6 18h4v2h-4z M6 20h2v2h-2z M9 20h2v1h-2z' },
+                { color: 'whiteCream', path: 'M9 21h2v1h-2z M5 22h3v1h-3z' }
+            ]
         ]
     }
 };
@@ -120,10 +238,11 @@ export function walkAnimationKey(character: CharacterId, row: PlayerRow): string
 
 export function playerFrame(character: CharacterId, row: PlayerRow, step: number): { layers: Layer[]; mirror: boolean } {
     const boy = BOYS[character];
+    const sideways = row === 'left' || row === 'right';
     const view = boy.views[row === 'right' ? 'left' : row];
-    const layers = [SHADOW, ...view, { color: 'ink', path: boy.legs[step] } satisfies Layer];
+    const legs = sideways ? boy.sideLegs : boy.frontLegs;
 
-    return { layers, mirror: row === 'right' };
+    return { layers: [SHADOW, ...view, ...legs[step]], mirror: row === 'right' };
 }
 
 // Jack mows the town lawn and runs Trim the GB. His art exists only as a painted PNG: two 20x22 frames stacked
@@ -162,77 +281,105 @@ export function drawNpc(target: PixelTarget, key: NpcKey): void {
 interface PersonColors {
     hair: ColorName;
     skin: ColorName;
+    // The shadow under the chin.
+    neck: ColorName;
     shirt: ColorName;
+    pants: ColorName;
 }
 
-function person({ hair, skin, shirt }: PersonColors, extras: Layer[]): Layer[] {
+const PERSON_OUTLINE = 'M6 0h4v1h-4z M4 1h2v1h-2z M10 1h2v1h-2z M3 2h1v6h-1z M12 2h1v6h-1z M5 5h1v1h-1z M10 5h1v1h-1z M4 8h1v1h-1z M11 8h1v1h-1z M3 9h1v1h-1z M13 9h1v1h-1z M2 10h1v1h-1z M14 10h1v1h-1z M1 11h1v4h-1z M15 11h1v4h-1z M2 15h2v1h-2z M13 15h2v1h-2z M3 16h1v2h-1z M13 16h1v1h-1z M12 17h1v5h-1z M4 18h1v4h-1z M7 19h3v1h-3z M7 20h1v3h-1z M9 20h1v3h-1z M3 22h1v2h-1z M13 22h1v2h-1z M4 23h3v1h-3z M10 23h3v1h-3z';
+const PERSON_HAIR = 'M6 1h4v3h-4z M4 2h2v2h-2z M10 2h2v2h-2z M4 4h1v1h-1z M11 4h1v1h-1z';
+const PERSON_SKIN = 'M5 4h6v1h-6z M4 5h1v3h-1z M6 5h4v2h-4z M11 5h1v3h-1z M5 6h1v2h-1z M10 6h1v2h-1z M6 7h1v1h-1z M9 7h1v1h-1z M2 13h2v2h-2z M13 13h2v2h-2z';
+const PERSON_SHIRT = 'M4 9h9v8h-9z M3 10h1v3h-1z M13 10h1v3h-1z M2 11h1v2h-1z M14 11h1v2h-1z';
+const PERSON_PANTS = 'M4 17h8v1h-8z M5 18h7v1h-7z M5 19h2v3h-2z M10 19h2v3h-2z';
+const PERSON_SHOES = 'M4 22h3v1h-3z M10 22h3v1h-3z';
+// A hat that covers the hair: a tall crown with a band on its bottom row.
+const HAT_CROWN = 'M3 0h10v3h-10z';
+const HAT_BAND = 'M3 3h10v1h-10z';
+
+function person({ hair, skin, neck, shirt, pants }: PersonColors, extras: Layer[]): Layer[] {
     return [
         SHADOW,
-        { color: skin, path: 'M3 2h6v5h-6z' },
-        { color: hair, path: 'M3 0h6v2h-6z M2 1h1v4h-1z M9 1h1v4h-1z' },
-        { color: 'ink', path: 'M4 4h1v1h-1z M7 4h1v1h-1z' },
-        { color: shirt, path: 'M2 7h8v6h-8z' },
-        { color: skin, path: 'M1 8h1v4h-1z M10 8h1v4h-1z' },
-        { color: 'ink', path: LEGS[0] },
+        { color: 'ink', path: PERSON_OUTLINE },
+        { color: hair, path: PERSON_HAIR },
+        { color: skin, path: PERSON_SKIN },
+        { color: 'brickMortar', path: 'M7 7h2v1h-2z' },
+        { color: neck, path: 'M5 8h6v1h-6z' },
+        { color: shirt, path: PERSON_SHIRT },
+        { color: pants, path: PERSON_PANTS },
+        { color: 'whiteCream', path: PERSON_SHOES },
         ...extras
     ];
 }
 
+const APRON = 'M5 10h7v8h-7z';
+
 export const NPC_ART = {
-    'npc-scooper': [
-        SHADOW,
-        { color: 'whiteCream', path: 'M3 0h6v2h-6z' },
-        { color: 'pink', path: 'M3 2h6v1h-6z' },
-        { color: 'ink', path: 'M2 2h1v4h-1z M9 2h1v4h-1z' },
-        { color: 'skinTan', path: 'M3 3h6v4h-6z' },
-        { color: 'ink', path: 'M4 4h1v2h-1z M7 4h1v2h-1z' },
-        { color: 'brickMortar', path: 'M5 6h2v1h-2z' },
-        { color: 'teal', path: 'M2 7h8v6h-8z' },
-        { color: 'whiteCream', path: 'M3 8h6v5h-6z' },
-        { color: 'skinTan', path: 'M1 8h1v4h-1z M10 8h1v4h-1z' },
-        { color: 'ink', path: LEGS[0] }
-    ],
-    'npc-grillcook': person({ hair: 'hairBrown', skin: 'skinLight', shirt: 'cream' }, [
-        { color: 'whiteCream', path: 'M3 0h6v2h-6z M2 0h1v1h-1z M9 0h1v1h-1z' },
-        { color: 'red', path: 'M3 9h6v4h-6z' }
+    'npc-scooper': person({ hair: 'bark', skin: 'skinTan', neck: 'singerScarf', shirt: 'whiteCream', pants: 'carBlueDark' }, [
+        { color: 'mint', path: 'M5 10h8v7h-8z M4 11h1v6h-1z' },
+        { color: 'whiteCream', path: HAT_CROWN },
+        { color: 'pink', path: HAT_BAND }
     ]),
-    'npc-usher': person({ hair: 'ink', skin: 'skinDeep', shirt: 'red' }, [
-        { color: 'gold', path: 'M5 7h2v1h-2z M6 9h1v1h-1z M6 11h1v1h-1z' }
+    'npc-grillcook': person({ hair: 'hairBrown', skin: 'skinLight', neck: 'skinLightShade', shirt: 'cream', pants: 'ink' }, [
+        { color: 'red', path: APRON },
+        { color: 'curtainShade', path: 'M5 13h7v1h-7z' },
+        { color: 'whiteCream', path: 'M4 0h8v1h-8z M3 1h10v2h-10z M4 3h8v1h-8z' },
+        { color: 'steelLight', path: 'M4 3h8v1h-8z' }
     ]),
-    'npc-pizzaiolo': person({ hair: 'ink', skin: 'skinLight', shirt: 'whiteCream' }, [
-        { color: 'whiteCream', path: 'M3 0h6v2h-6z' },
-        { color: 'ink', path: 'M4 6h4v1h-4z' },
-        { color: 'awning', path: 'M4 7h4v1h-4z' }
+    'npc-usher': person({ hair: 'ink', skin: 'skinDeep', neck: 'mulchDark', shirt: 'red', pants: 'ink' }, [
+        { color: 'curtainShade', path: 'M8 10h1v7h-1z' },
+        { color: 'gold', path: 'M4 9h2v1h-2z M11 9h2v1h-2z M7 11h1v1h-1z M7 13h1v1h-1z M7 15h1v1h-1z M9 11h1v1h-1z M9 13h1v1h-1z M9 15h1v1h-1z' },
+        { color: 'red', path: 'M4 1h8v2h-8z M6 0h4v1h-4z' },
+        { color: 'gold', path: 'M4 3h8v1h-8z' }
     ]),
-    'npc-projectionist': person({ hair: 'hairBrown', skin: 'skinTan', shirt: 'facadeNavy' }, [
-        { color: 'ink', path: 'M3 4h6v1h-6z' }
+    'npc-pizzaiolo': person({ hair: 'ink', skin: 'skinLight', neck: 'skinLightShade', shirt: 'whiteCream', pants: 'curb' }, [
+        { color: 'ink', path: 'M6 7h4v1h-4z' },
+        { color: 'awning', path: 'M5 8h6v1h-6z M7 9h2v1h-2z' },
+        { color: 'steelLight', path: 'M5 13h7v1h-7z M8 14h1v3h-1z' },
+        { color: 'whiteCream', path: HAT_CROWN },
+        { color: 'steelLight', path: HAT_BAND }
     ]),
-    'npc-grocer': person({ hair: 'hairGray', skin: 'skinLight', shirt: 'cream' }, [
-        { color: 'signGreen', path: 'M3 8h6v5h-6z' }
+    'npc-projectionist': person({ hair: 'hairBrown', skin: 'skinTan', neck: 'singerScarf', shirt: 'facadeNavy', pants: 'curb' }, [
+        { color: 'ink', path: 'M4 5h8v1h-8z M5 6h1v1h-1z M10 6h1v1h-1z' },
+        { color: 'glassLight', path: 'M5 5h1v1h-1z M10 5h1v1h-1z' },
+        { color: 'facadeNavyLine', path: 'M8 10h1v7h-1z' },
+        { color: 'gold', path: 'M10 11h2v1h-2z' }
     ]),
-    'npc-clerk': person({ hair: 'hairGray', skin: 'skinDeep', shirt: 'facadeNavy' }, [
-        { color: 'cream', path: 'M4 7h1v1h-1z M7 7h1v1h-1z' },
-        { color: 'red', path: 'M5 7h2v4h-2z' }
+    'npc-grocer': person({ hair: 'hairGray', skin: 'skinLight', neck: 'skinLightShade', shirt: 'cream', pants: 'bark' }, [
+        { color: 'signGreen', path: 'M6 9h1v1h-1z M10 9h1v1h-1z M5 10h7v8h-7z' },
+        { color: 'leafLight', path: 'M7 13h3v2h-3z' }
     ]),
-    'npc-ranger': person({ hair: 'hairBrown', skin: 'skinTan', shirt: 'paverJoint' }, [
-        { color: 'bark', path: 'M3 0h6v1h-6z M2 1h8v1h-8z' },
-        { color: 'gold', path: 'M4 9h1v1h-1z' }
+    'npc-clerk': person({ hair: 'hairGray', skin: 'skinDeep', neck: 'mulchDark', shirt: 'facadeNavy', pants: 'facadeNavyLine' }, [
+        { color: 'cream', path: 'M6 9h5v1h-5z M7 10h3v1h-3z' },
+        { color: 'red', path: 'M8 10h1v5h-1z' },
+        { color: 'facadeNavyLine', path: 'M8 15h1v2h-1z' }
+    ]),
+    'npc-ranger': person({ hair: 'hairBrown', skin: 'skinTan', neck: 'singerScarf', shirt: 'paverJoint', pants: 'leafDark' }, [
+        { color: 'bark', path: 'M5 0h6v3h-6z M1 3h14v1h-14z' },
+        { color: 'mulchDark', path: 'M5 2h6v1h-6z' },
+        { color: 'gold', path: 'M10 11h2v2h-2z' },
+        { color: 'bark', path: 'M4 16h9v1h-9z' }
     ]),
     'npc-local': [
         SHADOW,
-        { color: 'awning', path: 'M3 0h6v1h-6z M2 1h8v2h-8z' },
-        { color: 'hairBrown', path: 'M2 3h8v4h-8z' },
-        { color: 'skinLight', path: 'M1 4h1v2h-1z M10 4h1v2h-1z M5 7h2v1h-2z' },
-        { color: 'carBlue', path: 'M2 8h8v5h-8z' },
-        { color: 'facadeMustard', path: 'M3 8h6v4h-6z' },
-        { color: 'plank', path: 'M3 8h6v1h-6z' },
-        { color: 'skinLight', path: 'M1 8h1v4h-1z M10 8h1v4h-1z' },
-        { color: 'ink', path: LEGS[0] }
+        { color: 'ink', path: 'M6 0h4v1h-4z M4 1h2v1h-2z M10 1h2v1h-2z M3 2h1v1h-1z M12 2h1v1h-1z M2 3h1v2h-1z M13 3h1v2h-1z M3 5h1v3h-1z M12 5h1v3h-1z M4 8h1v1h-1z M11 8h1v1h-1z M3 9h1v1h-1z M12 9h1v1h-1z M2 10h1v1h-1z M5 10h6v1h-6z M13 10h1v1h-1z M1 11h1v5h-1z M4 11h1v6h-1z M11 11h1v6h-1z M14 11h1v5h-1z M2 16h2v1h-2z M5 16h6v1h-6z M12 16h2v1h-2z M3 17h1v1h-1z M12 17h1v1h-1z M4 18h1v4h-1z M11 18h1v4h-1z M7 19h2v3h-2z M3 22h1v2h-1z M7 22h1v1h-1z M9 22h1v1h-1z M13 22h1v2h-1z M4 23h3v1h-3z M10 23h3v1h-3z' },
+        { color: 'red', path: 'M6 1h4v3h-4z M4 2h2v2h-2z M10 2h2v2h-2z M3 3h1v1h-1z M12 3h1v1h-1z' },
+        { color: 'curtainShade', path: 'M3 4h10v1h-10z' },
+        { color: 'bark', path: 'M4 5h8v2h-8z M5 7h6v1h-6z M6 12h4v1h-4z M6 14h1v1h-1z M9 14h1v1h-1z' },
+        { color: 'chocShade', path: 'M4 7h1v1h-1z M11 7h1v1h-1z M5 8h6v1h-6z' },
+        { color: 'carBlue', path: 'M4 9h1v2h-1z M11 9h1v2h-1z M3 10h1v5h-1z M12 10h1v5h-1z M2 11h1v4h-1z M13 11h1v4h-1z' },
+        { color: 'skinLightShade', path: 'M5 9h6v1h-6z' },
+        { color: 'amber', path: 'M5 11h6v1h-6z M5 12h1v4h-1z M10 12h1v4h-1z M6 13h4v1h-4z M7 14h2v2h-2z M6 15h1v1h-1z M9 15h1v1h-1z' },
+        { color: 'skinLight', path: 'M2 15h2v1h-2z M12 15h2v1h-2z' },
+        { color: 'carBlueDark', path: 'M4 17h8v1h-8z M5 18h6v1h-6z M5 19h2v2h-2z M9 19h2v2h-2z' },
+        { color: 'denimDark', path: 'M5 21h2v1h-2z M9 21h2v1h-2z' },
+        { color: 'whiteCream', path: PERSON_SHOES }
     ],
     'npc-dog': [
-        { color: 'wood', path: 'M2 2h8v3h-8z M0 1h3v3h-3z M10 1h1v2h-1z', at: [[0, 9]] },
-        { color: 'hairBrown', path: 'M1 0h1v1h-1z M3 5h1v2h-1z M8 5h1v2h-1z', at: [[0, 9]] },
-        { color: 'ink', path: 'M0 2h1v1h-1z', at: [[0, 9]] }
+        SHADOW,
+        { color: 'ink', path: 'M3 15h2v1h-2z M2 16h1v1h-1z M5 16h1v1h-1z M13 16h1v1h-1z M1 17h1v2h-1z M6 17h6v1h-6z M2 18h1v2h-1z M13 18h1v3h-1z M3 19h1v1h-1z M4 20h1v4h-1z M6 21h5v1h-5z M12 21h1v2h-1z M6 22h1v1h-1z M10 22h1v2h-1z M5 23h1v1h-1z M11 23h1v1h-1z' },
+        { color: 'dogFur', path: 'M3 16h2v3h-2z M2 17h1v1h-1z M5 17h1v6h-1z M13 17h1v1h-1z M6 18h7v3h-7z M4 19h1v1h-1z M11 21h1v2h-1z' },
+        { color: 'red', path: 'M12 17h1v1h-1z' }
     ]
 } satisfies Record<string, Layer[]>;
 

@@ -1,128 +1,164 @@
-// Art for Scoop Stack, copied from docs/mocks/SoCo.dc.html: the creamery backdrop (240x160),
-// the waffle cone, the four scoop flavors, and the small scoop icons for the HUD.
-// The mockup's framed picture and flavor names are left out: at this game's 8px text size, the HUD panels
-// cover the picture, and the names do not fit on the board (DECISIONS.md, Phase 3).
+// Art for Scoop Stack, copied from docs/mocks/SoCo.dc.html: the creamery backdrop (480x270),
+// the waffle cone on its stand, the four scoop flavors, and the scoop icons for the HUD.
+// The mockup's cone, scoops, and flavor names are left out of the backdrop: the scene draws them.
+// The flavor board is 8 pixels wider than the mockup's (it lines up with the display case below),
+// so the names fit at this game's 8px text size.
 import type { Flavor } from '../logic/scoopStack.ts';
 import type { ColorName } from '../palette.ts';
-import type { Layer, Offset } from './paint.ts';
+import { patternFill, type Layer, type Pattern } from './paint.ts';
 import { rectPath } from './svgPath.ts';
 
-function grid(stepX: number, stepY: number, fromX: number, toX: number, fromY: number, toY: number): Offset[] {
-    const offsets: Offset[] = [];
-    for (let y = fromY; y < toY; y += stepY) {
-        for (let x = fromX; x < toX; x += stepX) {
-            offsets.push([x, y]);
-        }
-    }
-    return offsets;
+const WALL: Pattern = {
+    width: 10,
+    height: 10,
+    layers: [
+        { color: 'facadePink', path: rectPath(0, 0, 10, 10) },
+        { color: 'socoWallBand', path: rectPath(0, 0, 3, 10) }
+    ]
+};
+
+const WAINSCOT: Pattern = {
+    width: 10,
+    height: 28,
+    layers: [
+        { color: 'mintWainscot', path: rectPath(0, 0, 10, 28) },
+        { color: 'mintTrimDark', path: rectPath(9, 0, 1, 28) },
+        { color: 'mintPlankLight', path: rectPath(2, 0, 2, 28) }
+    ]
+};
+
+const COUNTER_FRONT: Pattern = {
+    width: 24,
+    height: 6,
+    layers: [
+        { color: 'counterWood', path: rectPath(0, 0, 24, 6) },
+        { color: 'wood', path: 'M0 5h24v1h-24z M11 0h1v5h-1z' }
+    ]
+};
+
+// Where the scene writes on the flavor board, and where each flavor's 10x8 swatch sits (top-left).
+export const FLAVOR_BOARD = {
+    titleCenterX: 414,
+    titleY: 24,
+    swatchX: 366,
+    nameX: 384,
+    rowY: { vanilla: 46, darkChoc: 64, strawberry: 82, mintChip: 100 } as Record<Flavor, number>
+};
+
+function swatch(flavor: Flavor, base: ColorName, shade: ColorName): Layer[] {
+    const x = FLAVOR_BOARD.swatchX;
+    const y = FLAVOR_BOARD.rowY[flavor];
+
+    return [
+        { color: base, path: rectPath(x, y, 10, 8) },
+        { color: shade, path: rectPath(x, y + 6, 10, 2) }
+    ];
+}
+
+function lamp(cordX: number): Layer[] {
+    return [
+        { color: 'ink', path: rectPath(cordX, 0, 1, 18) },
+        { color: 'teal', path: `M${cordX - 7} 18h15v3h-15z M${cordX - 9} 21h19v5h-19z` },
+        { color: 'gold', path: rectPath(cordX - 4, 26, 9, 2) },
+        { color: 'spotlight', path: `M${cordX - 9} 28h19l12 40h-43z`, alpha: 0.15 }
+    ];
+}
+
+function tub(x: number, base: ColorName, top: ColorName): Layer[] {
+    return [
+        { color: base, path: rectPath(x, 178, 19, 14) },
+        { color: top, path: rectPath(x, 178, 19, 3) }
+    ];
 }
 
 export const SHOP_BACKGROUND: Layer[] = [
-    // Pink striped wall, mint wainscot
-    { color: 'facadePink', path: rectPath(0, 0, 240, 100) },
-    { color: 'socoWallStripe', path: 'M0 0h2v100h-2z', at: grid(8, 100, 0, 240, 0, 1) },
-    { color: 'mintWainscot', path: rectPath(0, 84, 240, 16) },
-    { color: 'mint', path: 'M0 84h240v2h-240z' },
-    { color: 'mintTrimDark', path: 'M16 86h1v14h-1z M48 86h1v14h-1z M80 86h1v14h-1z M112 86h1v14h-1z M144 86h1v14h-1z M176 86h1v14h-1z M208 86h1v14h-1z' },
+    // Pink striped wall, mint plank wainscot. The mockup's wainscot stops 12 pixels above the counter;
+    // here it goes down to the counter, so no strip of wall shows under it.
+    ...patternFill(WALL, rectPath(0, 0, 480, 150)),
+    { color: 'mint', path: rectPath(0, 150, 480, 2) },
+    ...patternFill(WAINSCOT, rectPath(0, 152, 480, 42)),
 
-    // Checkered floor
-    { color: 'cream', path: rectPath(0, 100, 240, 60) },
-    { color: 'socoFloorTile', path: 'M0 0h8v8h-8z M8 8h8v8h-8z', at: grid(16, 16, 0, 240, 100, 160) },
+    // Two hanging lamps, one on each side of the cone
+    ...lamp(236),
+    ...lamp(316),
 
-    // One hanging lamp over the cone
-    { color: 'ink', path: 'M120 0h1v10h-1z' },
-    { color: 'teal', path: 'M116 10h9v4h-9z' },
-    { color: 'gold', path: 'M118 14h5v1h-5z' },
+    // Framed picture of a cow in a field
+    { color: 'wood', path: rectPath(166, 34, 58, 44) },
+    { color: 'glassLight', path: rectPath(169, 37, 52, 38) },
+    { color: 'grass', path: rectPath(169, 60, 52, 15) },
+    { color: 'pictureHills', path: 'M169 56h20v4h-20z M196 54h25v6h-25z' },
+    { color: 'whiteCream', path: 'M180 54h22v10h-22z M200 52h8v8h-8z' },
+    { color: 'ink', path: 'M184 55h5v4h-5z M193 58h4v3h-4z M203 53h3v3h-3z' },
+    { color: 'ink', path: 'M181 64h2v5h-2z M187 64h2v5h-2z M194 64h2v5h-2z M199 64h2v5h-2z' },
+    { color: 'pink', path: rectPath(204, 58, 4, 2) },
+    { color: 'sunlight', path: rectPath(206, 42, 6, 6) },
 
-    // Flavor board: a swatch per flavor, with little marks where the names would be
-    { color: 'wood', path: 'M148 10h80v64h-80z' },
-    { color: 'ink', path: 'M151 13h74v58h-74z' },
-    { color: 'vanillaIce', path: 'M156 29h5v5h-5z' },
-    { color: 'bark', path: 'M156 39h5v5h-5z' },
-    { color: 'pink', path: 'M156 49h5v5h-5z' },
-    { color: 'mintLight', path: 'M156 59h5v5h-5z' },
-    {
-        color: 'parchment',
-        path: 'M166 31h14v2h-14z M182 31h10v2h-10z M166 41h10v2h-10z M178 41h16v2h-16z M166 51h26v2h-26z M166 61h10v2h-10z M178 61h14v2h-14z'
-    },
+    // Flavor board: a swatch per flavor. The scene writes FLAVORS and the names.
+    { color: 'wood', path: rectPath(356, 14, 116, 110) },
+    { color: 'flavorBoard', path: rectPath(360, 18, 108, 102) },
+    { color: 'flavorBoardLine', path: rectPath(370, 36, 88, 1) },
+    ...swatch('vanilla', 'vanillaIce', 'vanillaShade'),
+    ...swatch('darkChoc', 'bark', 'chocShade'),
+    ...swatch('strawberry', 'pink', 'strawberryShade'),
+    ...swatch('mintChip', 'mintLight', 'mintTrimDark'),
 
-    // Counter, display case with four tubs, tip jar
-    { color: 'counterTop', path: 'M0 122h240v4h-240z' },
-    { color: 'counterWood', path: rectPath(0, 126, 240, 34) },
-    { color: 'wood', path: 'M0 3h16v1h-16z M7 0h1v3h-1z', at: grid(16, 4, 0, 240, 126, 160) },
-    { color: 'ink', path: 'M8 107h64v1h-64z M8 107h1v15h-1z M71 107h1v15h-1z' },
-    { color: 'caseGlass', path: 'M9 108h62v14h-62z' },
-    { color: 'vanillaIce', path: 'M12 114h12v8h-12z' },
-    { color: 'bark', path: 'M26 114h12v8h-12z' },
-    { color: 'pink', path: 'M40 114h12v8h-12z' },
-    { color: 'mintLight', path: 'M54 114h12v8h-12z' },
-    { color: 'glassLight', path: 'M200 111h8v11h-8z' },
-    { color: 'amber', path: 'M201 117h6v4h-6z' },
-    { color: 'ink', path: 'M200 110h8v1h-8z' }
+    // Display case with five tubs
+    { color: 'ink', path: rectPath(356, 160, 116, 36) },
+    { color: 'caseGlass', path: rectPath(358, 162, 112, 32) },
+    ...tub(361, 'vanillaIce', 'white'),
+    ...tub(383, 'bark', 'chocShine'),
+    ...tub(405, 'pink', 'strawberryShine'),
+    ...tub(427, 'mintLight', 'mintShine'),
+    ...tub(449, 'vanillaIce', 'white'),
+    { color: 'white', path: rectPath(358, 162, 112, 2) },
+
+    // Counter: white top, mint trim, wood front
+    { color: 'whiteCream', path: rectPath(0, 194, 480, 6) },
+    { color: 'counterEdge', path: rectPath(0, 199, 480, 1) },
+    { color: 'mint', path: rectPath(0, 200, 480, 4) },
+    ...patternFill(COUNTER_FRONT, rectPath(0, 204, 480, 66))
 ];
 
-// Where each flavor's swatch sits on the board (top-left), in board order.
-export const FLAVOR_SWATCHES: Record<Flavor, [number, number]> = {
-    vanilla: [156, 29],
-    darkChoc: [156, 39],
-    strawberry: [156, 49],
-    mintChip: [156, 59]
-};
-
-// 16x22: the waffle cone (rows 0-17) in its holder (rows 17-21). Its top row is where the first scoop sits.
+// 26x28: the waffle cone (rows 0-25) on its stand (rows 20-27). Its top row is where the first scoop sits.
 export const CONE: Layer[] = [
-    { color: 'ochre', path: 'M0 0h16v3h-16z M1 3h14v3h-14z M2 6h12v3h-12z M3 9h10v3h-10z M4 12h8v3h-8z M5 15h6v3h-6z' },
-    { color: 'plank', path: 'M2 1h1v1h-1z M6 1h1v1h-1z M10 1h1v1h-1z M14 1h1v1h-1z M4 4h1v1h-1z M8 4h1v1h-1z M12 4h1v1h-1z M6 7h1v1h-1z M10 7h1v1h-1z M8 10h1v1h-1z' },
-    { color: 'coneHolder', path: 'M3 17h10v5h-10z' }
+    { color: 'coneStand', path: 'M2 20h22v4h-22z M10 24h6v4h-6z M4 26h18v2h-18z' },
+    { color: 'plank', path: 'M0 0h26v2h-26z M1 2h24v2h-24z M2 4h22v2h-22z M3 6h20v2h-20z M4 8h18v2h-18z M5 10h16v2h-16z M6 12h14v2h-14z M7 14h12v2h-12z M8 16h10v2h-10z M9 18h8v2h-8z M10 20h6v2h-6z M11 22h4v2h-4z M12 24h2v2h-2z' },
+    { color: 'ochre', path: 'M1 1h24v1h-24z M2 2h22v2h-22z M3 4h20v2h-20z M4 6h18v2h-18z M5 8h16v2h-16z M6 10h14v2h-14z M7 12h12v2h-12z M8 14h10v2h-10z M9 16h8v2h-8z M10 18h6v2h-6z M11 20h4v2h-4z M12 22h2v2h-2z' },
+    { color: 'plank', path: 'M1 1h1v1h-1z M5 1h1v1h-1z M7 1h1v1h-1z M11 1h1v1h-1z M13 1h1v1h-1z M17 1h1v1h-1z M19 1h1v1h-1z M23 1h1v1h-1z M2 2h1v1h-1z M4 2h1v1h-1z M8 2h1v1h-1z M10 2h1v1h-1z M14 2h1v1h-1z M16 2h1v1h-1z M20 2h1v1h-1z M22 2h1v1h-1z M3 3h1v1h-1z M9 3h1v1h-1z M15 3h1v1h-1z M21 3h1v1h-1z M4 4h1v1h-1z M8 4h1v1h-1z M10 4h1v1h-1z M14 4h1v1h-1z M16 4h1v1h-1z M20 4h1v1h-1z M22 4h1v1h-1z M5 5h1v1h-1z M7 5h1v1h-1z M11 5h1v1h-1z M13 5h1v1h-1z M17 5h1v1h-1z M19 5h1v1h-1z M6 6h1v1h-1z M12 6h1v1h-1z M18 6h1v1h-1z M5 7h1v1h-1z M7 7h1v1h-1z M11 7h1v1h-1z M13 7h1v1h-1z M17 7h1v1h-1z M19 7h1v1h-1z M8 8h1v1h-1z M10 8h1v1h-1z M14 8h1v1h-1z M16 8h1v1h-1z M20 8h1v1h-1z M9 9h1v1h-1z M15 9h1v1h-1z M8 10h1v1h-1z M10 10h1v1h-1z M14 10h1v1h-1z M16 10h1v1h-1z M7 11h1v1h-1z M11 11h1v1h-1z M13 11h1v1h-1z M17 11h1v1h-1z M19 11h1v1h-1z M12 12h1v1h-1z M18 12h1v1h-1z M7 13h1v1h-1z M11 13h1v1h-1z M13 13h1v1h-1z M17 13h1v1h-1z M8 14h1v1h-1z M10 14h1v1h-1z M14 14h1v1h-1z M16 14h1v1h-1z M9 15h1v1h-1z M15 15h1v1h-1z M10 16h1v1h-1z M14 16h1v1h-1z M16 16h1v1h-1z M11 17h1v1h-1z M13 17h1v1h-1z M12 18h1v1h-1z M11 19h1v1h-1z M13 19h1v1h-1z M14 20h1v1h-1z M13 23h1v1h-1z' }
 ];
 
-// 16x11: one scoop. Rows 9-10 are drips that hang over the scoop (or cone) below.
-const SCOOP_SHAPE = 'M3 0h10v1h-10z M1 1h14v2h-14z M0 3h16v5h-16z M1 8h14v1h-14z M2 9h3v2h-3z M8 9h2v1h-2z M12 9h2v2h-2z';
+// 28x18: one scoop. Rows 1-13 are the ball; rows 14-16 are drips that hang over the scoop (or cone) below.
+const SCOOP_OUTLINE = 'M8 1h12v1h-12z M6 2h2v1h-2z M20 2h2v1h-2z M5 3h1v1h-1z M22 3h1v1h-1z M4 4h1v1h-1z M23 4h1v1h-1z M3 5h1v1h-1z M24 5h1v1h-1z M2 6h1v1h-1z M25 6h1v1h-1z M1 7h1v4h-1z M26 7h1v4h-1z M0 11h1v2h-1z M27 11h1v2h-1z M1 13h1v2h-1z M26 13h1v1h-1z M4 14h5v1h-5z M11 14h5v1h-5z M18 14h5v1h-5z M25 14h2v1h-2z M2 15h2v2h-2z M9 15h2v1h-2z M16 15h2v2h-2z M23 15h2v1h-2z';
+const SCOOP_BODY = 'M8 2h12v1h-12z M6 3h1v1h-1z M9 3h13v1h-13z M5 4h1v1h-1z M8 4h15v1h-15z M4 5h2v1h-2z M7 5h17v1h-17z M3 6h22v1h-22z M2 7h24v4h-24z M1 11h26v1h-26z';
+const SCOOP_SHINE = 'M7 3h2v1h-2z M6 4h2v1h-2z M6 5h1v1h-1z';
+const SCOOP_SHADE = 'M1 12h26v1h-26z M2 13h24v1h-24z M2 14h2v1h-2z M9 14h2v1h-2z M16 14h2v1h-2z M23 14h2v1h-2z';
 
-function scoop(base: ColorName, shade: ColorName, shine: ColorName, extras: Layer[] = []): Layer[] {
+function scoop(outline: ColorName, body: ColorName, shine: ColorName, shade: ColorName): Layer[] {
     return [
-        { color: base, path: SCOOP_SHAPE },
-        { color: shade, path: 'M1 6h14v2h-14z' },
-        { color: shine, path: 'M3 2h3v2h-3z' },
-        ...extras
+        { color: outline, path: SCOOP_OUTLINE },
+        { color: body, path: SCOOP_BODY },
+        { color: shine, path: SCOOP_SHINE },
+        { color: shade, path: SCOOP_SHADE }
     ];
 }
 
-// Vanilla is nearly the color of the cream floor and panels, so it gets an outline, ridge lines,
-// and bean flecks to stay readable. The outline follows the scoop's edge, drips included.
-const VANILLA_OUTLINE = 'M3 0h10v1h-10z M1 1h2v1h-2z M13 1h2v1h-2z M1 2h1v1h-1z M14 2h1v1h-1z M0 3h1v5h-1z M15 3h1v5h-1z M1 8h1v1h-1z M5 8h3v1h-3z M10 8h2v1h-2z M14 8h1v1h-1z M2 9h1v1h-1z M4 9h1v1h-1z M8 9h2v1h-2z M12 9h2v1h-2z M2 10h3v1h-3z M12 10h2v1h-2z';
+const PLAIN_SCOOPS: Record<Flavor, Layer[]> = {
+    vanilla: scoop('vanillaOutline', 'vanillaIce', 'white', 'vanillaShade'),
+    darkChoc: scoop('chocOutline', 'bark', 'chocShine', 'chocShade'),
+    strawberry: scoop('strawberryOutline', 'pink', 'strawberryShine', 'strawberryShade'),
+    mintChip: scoop('mintOutline', 'mintLight', 'mintShine', 'mintTrimDark')
+};
 
+// The scoops on the cone: strawberry has seeds and mint chip has chips.
 export const SCOOPS: Record<Flavor, Layer[]> = {
-    vanilla: scoop('vanillaIce', 'vanillaShade', 'white', [
-        { color: 'paverJoint', path: 'M3 5h4v1h-4z M9 4h4v1h-4z' },
-        { color: 'bark', path: 'M7 3h1v1h-1z M11 6h1v1h-1z M4 6h1v1h-1z' },
-        { color: 'scoopOutline', path: VANILLA_OUTLINE }
-    ]),
-    darkChoc: scoop('bark', 'chocShade', 'chocShine'),
-    strawberry: scoop('pink', 'strawberryShade', 'strawberryShine'),
-    mintChip: scoop('mintLight', 'mintTrimDark', 'mintShine', [{ color: 'ink', path: 'M5 4h1v1h-1z M10 5h1v1h-1z M7 7h1v1h-1z' }])
+    ...PLAIN_SCOOPS,
+    strawberry: [...PLAIN_SCOOPS.strawberry, { color: 'strawberrySeed', path: 'M11 5h1v1h-1z M18 8h1v1h-1z M8 10h1v1h-1z' }],
+    mintChip: [...PLAIN_SCOOPS.mintChip, { color: 'ink', path: 'M9 6h1v1h-1z M16 4h1v1h-1z M20 9h1v1h-1z M12 10h1v1h-1z M5 11h1v1h-1z' }]
 };
 
-// 16x12 HUD icons: a scoop for each stacked flavor, and an outline for scoops still to go.
-const ICON_SHAPE = 'M3 0h10v1h-10z M1 1h14v2h-14z M0 3h16v6h-16z M2 9h12v2h-12z';
-
-// The vanilla icon would vanish on the cream HUD panel, so it gets the same outline as the scoop.
-const ICON_EXTRAS: Partial<Record<Flavor, Layer[]>> = {
-    vanilla: [{
-        color: 'scoopOutline',
-        path: 'M3 0h10v1h-10z M1 1h2v1h-2z M13 1h2v1h-2z M1 2h1v1h-1z M14 2h1v1h-1z M0 3h1v5h-1z M15 3h1v5h-1z M2 9h1v1h-1z M13 9h1v1h-1z M2 10h12v1h-12z'
-    }]
-};
-
+// 28x18 HUD icons: a plain scoop for each stacked flavor, and a faded one for scoops still to go.
 export function scoopIcon(flavor: Flavor): Layer[] {
-    const base = SCOOPS[flavor][0].color;
-    return [
-        { color: base, path: ICON_SHAPE },
-        { color: 'ink', path: 'M0 8h16v1h-16z' },
-        ...(ICON_EXTRAS[flavor] ?? [])
-    ];
+    return PLAIN_SCOOPS[flavor];
 }
 
-export const EMPTY_SCOOP_ICON: Layer[] = [
-    { color: 'scoopOutline', path: 'M3 0h10v1h-10z M1 1h2v1h-2z M13 1h2v1h-2z M0 2h1v7h-1z M15 2h1v7h-1z M1 9h1v1h-1z M14 9h1v1h-1z M2 10h12v1h-12z' }
-];
+export const EMPTY_SCOOP_ICON: Layer[] = scoop('scoopOutline', 'emptyScoop', 'parchment', 'emptyScoopShade');

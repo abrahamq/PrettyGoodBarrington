@@ -1,4 +1,5 @@
-// Checks that every leaderboard message exists and fits on one line of the 240-pixel screen.
+// Checks that every leaderboard message exists and fits on one line of the 480-pixel screen
+// (and inside the Leaderboard's 320-pixel board panel).
 import { describe, expect, it } from 'vitest';
 import { MESSAGE_MAX_LENGTH, errorMessage, nameProblemMessage } from '../src/net/leaderboardMessages.ts';
 import type { LeaderboardError, NameProblem } from '../src/net/leaderboardClient.ts';
@@ -17,6 +18,10 @@ describe('leaderboard messages', () => {
             expect(message.length).toBeLessThanOrEqual(MESSAGE_MAX_LENGTH);
             expect(message).toMatch(/^[A-Z0-9 .,!?'#-]+$/);
         }
+    });
+
+    it('leaves room for the board panel border on the 480-pixel screen', () => {
+        expect(MESSAGE_MAX_LENGTH * 8).toBeLessThanOrEqual(320 - 2 * 11);
     });
 
     it('says CAN\'T REACH THE BOARD when the server is down', () => {

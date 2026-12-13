@@ -63,6 +63,13 @@ describe('wobble', () => {
         expect(state.lossReason).toBe('topple');
     });
 
+    it('topples before it wins, when the fifth scoop brings the wobble to the limit', () => {
+        const state = land(withStack([0, 0, 0, 0], SCOOP_STACK.toppleWobble - 2), 2);
+
+        expect(state.status).toBe('lost');
+        expect(state.lossReason).toBe('topple');
+    });
+
     it('settles slowly over time, but never below zero', () => {
         const state = updateScoopStack(withStack([0], 5), 1000);
 
@@ -126,7 +133,7 @@ describe('dropping and sliding', () => {
 
     it('ignores a second drop while a scoop is still falling', () => {
         const first = dropScoop({ ...newScoopStack(), slideX: 3 });
-        const second = dropScoop({ ...first, slideX: -20 });
+        const second = dropScoop({ ...first, slideX: -SCOOP_STACK.slideRange });
 
         expect(second.falling?.x).toBe(3);
     });
@@ -167,10 +174,39 @@ describe('winning and losing', () => {
     });
 
     it('stops changing once the run is over', () => {
-        const lost = land(newScoopStack(), 50);
+        const lost = land(newScoopStack(), SCOOP_STACK.tolerance + 1);
 
         expect(updateScoopStack(lost, 1000)).toEqual(lost);
         expect(dropScoop(lost)).toEqual(lost);
+    });
+});
+
+// The 240x160 game had a 16px scoop: 7px tolerance, a ±44px slide at 60px/s (+15 per scoop), and a 60px fall at 180px/s.
+describe('feel at 480x270', () => {
+    it('forgives the same share of the scoop width', () => {
+        expect(SCOOP_STACK.tolerance / SCOOP_STACK.scoopWidth).toBeCloseTo(7 / 16);
+        expect(SCOOP_STACK.toppleWobble / SCOOP_STACK.tolerance).toBeCloseTo(20 / 7);
+        expect(SCOOP_STACK.maxSway / SCOOP_STACK.tolerance).toBeCloseTo(10 / 7);
+        expect(SCOOP_STACK.wobbleDecayPerSecond / SCOOP_STACK.toppleWobble).toBeCloseTo(2 / 20);
+    });
+
+    it('takes the same time to cross the slide range, with any number of scoops stacked', () => {
+        expect(SCOOP_STACK.slideRange / SCOOP_STACK.slideSpeed).toBeCloseTo(44 / 60);
+        expect(SCOOP_STACK.slideSpeedPerScoop / SCOOP_STACK.slideSpeed).toBeCloseTo(15 / 60);
+    });
+
+    it('takes the same time to fall onto the empty cone', () => {
+        const state = dropScoop({ ...newScoopStack(), slideX: 0 });
+        const fallMs = 1000 * 60 / 180;
+
+        expect(updateScoopStack(state, fallMs - 10).falling).not.toBeNull();
+        expect(updateScoopStack(state, fallMs + 10).stack).toHaveLength(1);
+    });
+
+    it('keeps the sliding scoop above a full stack', () => {
+        const topOfFullStack = SCOOP_STACK.coneTopY - SCOOP_STACK.goal * SCOOP_STACK.scoopStep;
+
+        expect(SCOOP_STACK.slideY).toBeLessThan(topOfFullStack);
     });
 });
 
@@ -179,6 +215,6 @@ describe('scoreFor', () => {
         const won = { ...land(withStack([0, 0, 0, 0]), 0), elapsedMs: 12_500 };
 
         expect(scoreFor(won)).toBe(500 + 17 * 10);
-        expect(scoreFor(land(withStack([0, 0]), 40))).toBe(200);
+        expect(scoreFor(land(withStack([0, 0]), SCOOP_STACK.tolerance + 1))).toBe(200);
     });
 });

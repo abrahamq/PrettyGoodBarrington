@@ -21,20 +21,25 @@ export interface LeaderboardData {
     message?: string;
 }
 
-const PANEL_X = 8;
-const PANEL_Y = 22;
-const PANEL_WIDTH = 224;
-const PANEL_HEIGHT = 110;
-const ROW_TOP = PANEL_Y + PANEL_BORDER + 2;
-const ROW_HEIGHT = 10;
-const ROW_LEFT = PANEL_X + PANEL_BORDER + 3;
-const ROW_RIGHT = PANEL_X + PANEL_WIDTH - PANEL_BORDER - 3;
-const NAME_X = ROW_LEFT + 24;
-const STAMP_X = ROW_LEFT + 112;
-const STATUS_Y = 134;
-const BUTTON_Y = 145;
-const BUTTON_WIDTH = 72;
-const BUTTON_HEIGHT = 14;
+const HEADING_Y = 10;
+const ROWS = 10;
+const ROW_HEIGHT = 16;
+const ROW_PADDING = 8;
+const PANEL_WIDTH = 320;
+const PANEL_HEIGHT = ROWS * ROW_HEIGHT + (PANEL_BORDER + 4) * 2;
+const PANEL_X = CENTER_X - PANEL_WIDTH / 2;
+const PANEL_Y = 34;
+const ROW_TOP = PANEL_Y + PANEL_BORDER + 4;
+const ROW_LEFT = PANEL_X + PANEL_BORDER + ROW_PADDING;
+const ROW_RIGHT = PANEL_X + PANEL_WIDTH - PANEL_BORDER - ROW_PADDING;
+const NAME_X = ROW_LEFT + 32;
+const STAMP_X = ROW_LEFT + 152;
+const TEXT_TOP = (ROW_HEIGHT - 8) / 2;
+const STATUS_Y = PANEL_Y + PANEL_HEIGHT + 9;
+const BUTTON_Y = STATUS_Y + 18;
+const BUTTON_WIDTH = 96;
+const BUTTON_HEIGHT = 26;
+const BUTTON_GAP = 8;
 
 export class Leaderboard extends Scene {
     private client: LeaderboardClient;
@@ -55,7 +60,7 @@ export class Leaderboard extends Scene {
         this.client = leaderboardClient();
 
         this.add.image(0, 0, TEXTURES.titleBackground).setOrigin(0);
-        addShadowedText(this, centeredX('LEADERBOARD', CENTER_X, 16), 3, 'LEADERBOARD', 'cream', [
+        addShadowedText(this, centeredX('LEADERBOARD', CENTER_X, 16), HEADING_Y, 'LEADERBOARD', 'cream', [
             { color: 'brick', offset: 2 },
             { color: 'ink', offset: 3 }
         ], 16);
@@ -77,8 +82,8 @@ export class Leaderboard extends Scene {
             return;
         }
 
-        new Button(this, CENTER_X - BUTTON_WIDTH - 4, BUTTON_Y, BUTTON_WIDTH, BUTTON_HEIGHT, 'SUBMIT', 'primary', () => this.submit());
-        new Button(this, CENTER_X + 4, BUTTON_Y, BUTTON_WIDTH, BUTTON_HEIGHT, 'BACK', 'secondary', back);
+        new Button(this, CENTER_X - BUTTON_WIDTH - BUTTON_GAP / 2, BUTTON_Y, BUTTON_WIDTH, BUTTON_HEIGHT, 'SUBMIT', 'primary', () => this.submit());
+        new Button(this, CENTER_X + BUTTON_GAP / 2, BUTTON_Y, BUTTON_WIDTH, BUTTON_HEIGHT, 'BACK', 'secondary', back);
     }
 
     private readonly handleKey = (event: KeyboardEvent): void => {
@@ -174,12 +179,14 @@ export class Leaderboard extends Scene {
             this.boardObjects.push(this.add.rectangle(PANEL_X + PANEL_BORDER, y, width, ROW_HEIGHT, colorNumber('ink')).setOrigin(0));
         }
 
+        const stamp = this.add.image(STAMP_X, y + ROW_HEIGHT / 2, TEXTURES.stamp).setOrigin(0, 0.5);
+
         this.boardObjects.push(
-            addPixelText(this, ROW_LEFT, y + 1, String(entry.rank).padStart(2), color),
-            addPixelText(this, NAME_X, y + 1, entry.name, color),
-            this.add.image(STAMP_X, y, TEXTURES.stamp).setOrigin(0),
-            addPixelText(this, STAMP_X + 12, y + 1, String(entry.stamps), color),
-            addPixelText(this, ROW_RIGHT - pixelTextWidth(tips), y + 1, tips, color)
+            addPixelText(this, ROW_LEFT, y + TEXT_TOP, String(entry.rank).padStart(2), color),
+            addPixelText(this, NAME_X, y + TEXT_TOP, entry.name, color),
+            stamp,
+            addPixelText(this, STAMP_X + stamp.width + 4, y + TEXT_TOP, String(entry.stamps), color),
+            addPixelText(this, ROW_RIGHT - pixelTextWidth(tips), y + TEXT_TOP, tips, color)
         );
     }
 
