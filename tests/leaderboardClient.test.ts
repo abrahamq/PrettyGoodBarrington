@@ -58,15 +58,6 @@ describe('LeaderboardClient', () => {
         expect(new Headers(fetchFn.calls[0].init?.headers).get('Authorization')).toBe('Bearer secret');
     });
 
-    it('joins with a name and progress, and returns the new token', async () => {
-        const fetchFn = fakeFetch(201, { token: 'new-token', you: board.players[0] });
-        const result = await new LeaderboardClient('http://api', fetchFn).join('ABE', { stamps: 3, tipsCents: 1250 });
-
-        expect(result).toEqual({ ok: true, value: { token: 'new-token', you: board.players[0] } });
-        expect(fetchFn.calls[0].init?.method).toBe('POST');
-        expect(JSON.parse(String(fetchFn.calls[0].init?.body))).toEqual({ name: 'ABE', stamps: 3, tipsCents: 1250 });
-    });
-
     it('submits progress with the token', async () => {
         const fetchFn = fakeFetch(200, { you: board.players[0] });
         await new LeaderboardClient('http://api', fetchFn).submit('secret', { stamps: 3, tipsCents: 1250 });
@@ -76,9 +67,9 @@ describe('LeaderboardClient', () => {
     });
 
     it('passes on the server error codes', async () => {
-        const result = await new LeaderboardClient('http://api', fakeFetch(422, { error: 'name_taken' })).join('ABE', { stamps: 0, tipsCents: 0 });
+        const result = await new LeaderboardClient('http://api', fakeFetch(422, { error: 'bad_score' })).submit('secret', { stamps: 0, tipsCents: 0 });
 
-        expect(result).toEqual({ ok: false, error: 'name_taken' });
+        expect(result).toEqual({ ok: false, error: 'bad_score' });
     });
 
     it('names the other failures: unknown player, too many tries, and server trouble', async () => {

@@ -1,6 +1,7 @@
 // The save that is in play right now. Scenes share it through Phaser's game-wide registry.
 import type { Scene } from 'phaser';
-import { writeSave, type SaveData } from './save.ts';
+import type { SaveData } from './save.ts';
+import { saveGame } from './saveSync.ts';
 
 const SESSION_KEY = 'currentSave';
 
@@ -19,7 +20,7 @@ export function currentSave(scene: Scene): SaveData {
 }
 
 export function startGame(scene: Scene, save: SaveData): void {
-    writeSave(save);
+    saveGame(save);
     startSession(scene, save);
     scene.scene.start('Overworld');
 }
