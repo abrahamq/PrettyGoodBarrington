@@ -162,3 +162,16 @@ Choices that `docs/PLAN.md` does not cover. Each entry says what we chose and wh
 15. **Trim the GB.** The letters and every pixel rule are 1.5 times the old size (doubling does not fit 270 pixels of height). The lawn is redrawn with no mockup. QUIT is 72x24. The map hedge is the same 96x48 picture, with about 5% of its edge pixels moved by one.
 16. **PR #1 (wide screens) is not part of this.** The fixed 16:9 size fits phones held sideways, so the screen no longer needs to stretch.
 
+## Leaderboard on Cloudflare Workers (2026-12-13)
+
+1. **A Cloudflare Worker with D1, in `worker/`.** You asked for a very low-cost server and database, then for a rewrite in TypeScript (issue #4). Workers and D1 cost nothing at this game's size, D1 is SQLite like the Rails database, and the code is TypeScript like the game. User accounts come later, in their own issue.
+2. **The same API.** The routes, JSON, error codes, name rules, score caps, and rank order match the Rails server that it replaces, so the game's requests did not change. The local Worker also uses port 3030.
+3. **`server/` is gone.** You asked to remove the Rails server in the same pull request. No hosted Rails database existed, so no rows moved. The Leaderboard section above (2026-09-30) is history; items 1 and 9 there no longer apply. The root `npm run server` and `npm run server:test` scripts are gone too.
+4. **Its own `package.json` and Node version.** Wrangler 4 needs Node 22.19 or later, and the game pins 22.12.0. `worker/.nvmrc` says 24.24.0. The game's packages and Node version did not change, and the plan's dependency rule for the game is not affected.
+5. **No web framework.** Four routes fit in one lookup table in `worker/src/index.ts`. Dev packages only: `wrangler`, `@cloudflare/vitest-plugin`, `vitest`, `typescript`, `@faker-js/faker`.
+6. **Rate limit by Cloudflare's rate limiting binding.** 10 writes per minute for each IP address, as before. Cloudflare counts per location and syncs the counts with a short delay, so the limit is approximate. That is enough for this use.
+7. **Dates are ISO 8601 text.** D1 has no date type. This text sorts in time order, which the rank needs.
+8. **A taken name is checked two times.** One query gives `name_taken` before `bad_score`, as the Rails server did. The unique index catches two players who ask for the same free name at the same moment.
+9. **Dev origins are off unless asked for.** `DEV_ORIGINS` is `"false"` in `wrangler.jsonc`, and `npm run dev` passes `true`. A hosted Worker allows only the origins in `ALLOWED_ORIGINS`.
+10. **`worker-configuration.d.ts` is not in git.** `npm run typecheck` makes it from `wrangler.jsonc`.
+
