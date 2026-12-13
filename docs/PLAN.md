@@ -1,6 +1,8 @@
 # Main Street Quest — Build Plan
 
-A retro top-down game set in downtown Great Barrington, MA. The player walks Main Street and Railroad Street, talks to shopkeepers, and plays short minigames at local businesses to collect stamps in a "Main Street Passport." The look is early Pokémon / Stardew Valley: chunky pixel art, wood-framed dialogue boxes, and a small fixed resolution scaled up.
+A retro top-down game set in downtown Great Barrington, MA. The player walks Main Street and Railroad Street, talks to shopkeepers, and works short minigame shifts at local businesses to earn money. Rent is due at the end of each game day, and the goal is to pay it for as many days as possible. The look is early Pokémon / Stardew Valley: chunky pixel art, wood-framed dialogue boxes, and a small fixed resolution scaled up.
+
+(Until 2026-12-13 the goal was to collect stamps in a "Main Street Passport." The rent loop replaced it; see Phases 10–12. Phases 0–9 still speak of stamps and the passport where they describe what was built at the time.)
 
 This plan is written for Claude Code. Work through it one phase at a time. At the end of each phase, stop, summarize what changed, and tell me how to try it before starting the next one.
 
@@ -9,7 +11,7 @@ This plan is written for Claude Code. Work through it one phase at a time. At th
 - **Mobile-first, no app stores.** The game runs in a phone browser and installs as a PWA ("Add to Home Screen"). It must also work on desktop with a keyboard.
 - **Engine:** Phaser 4, TypeScript, bundled with Vite. Scaffold with `npm create @phaserjs/game@latest` and pick Web Bundler → Vite → TypeScript. (Changed from JavaScript on 2026-09-27; see `DECISIONS.md`.)
 - **Allowed dependencies:** `phaser`, `vite`, `vitest`, `vite-plugin-pwa`, and `typescript`. Ask before adding anything else.
-- **No server needed.** All game state lives in the browser (`localStorage`). The optional leaderboard (added 2026-09-30) is a small Cloudflare Worker in `worker/` (it replaced the first server, a Rails API, on 2026-12-13); the game works fully without it. See `DECISIONS.md`.
+- **A small server for accounts.** The Cloudflare Worker in `worker/` (added for the leaderboard; it replaced a Rails API on 2026-12-13) also holds player accounts and their saves from Phase 10. The game must still start and play as a guest with no network, with state in `localStorage`; a guest has no leaderboard row and no save on the server. See `DECISIONS.md`.
 - **I'm newer to JavaScript** (my background is Ruby). Keep code plain and readable, and prefer small, well-named functions over clever abstractions. Add a short comment at the top of each file explaining what it does.
 
 ## Visual spec
@@ -20,7 +22,7 @@ Mockups are in `docs/mocks/` as `.dc.html` files. They won't render on their own
 |---|---|
 | `Main.dc.html` | Title screen |
 | `Overworld.dc.html` | Overworld at Main St × Railroad St |
-| `Passport.dc.html` | Passport menu |
+| `Passport.dc.html` | Passport menu (not used after Phase 12; there is no mockup yet for the log-in, rent, or day-end screens) |
 | `SoCo.dc.html` | Scoop Stack minigame |
 | `Mahaiwe.dc.html` | Curtain Call minigame |
 | `GBEats.dc.html` | Breakfast Rush minigame |
@@ -63,21 +65,26 @@ src/
   main.ts              game config + scene list
   palette.ts
   data/
-    stops.ts           the 8 passport stops (name, street, minigame key, stamp id)
+    stops.ts           the 8 stops (name, street, minigame key)
+    rent.ts            rent, pay, and day-length numbers, all in one place
     dialogue.ts        all NPC lines, keyed by id
     charts/            rhythm-game note charts (JSON)
   state/
     save.ts            load/save/reset to localStorage, versioned
+    account.ts         the logged-in username and session token
+  net/                 requests to the Worker (accounts, saves, leaderboard)
   logic/               pure game logic, no Phaser imports (unit-tested)
     scoopStack.ts
     breakfast.ts
     curtainCall.ts
+    rent.ts            pay for a shift, rent for a day, what happens at day end
   scenes/
     Boot.ts            load assets, fonts, generate placeholder textures
     Title.ts
     Overworld.ts
     UI.ts              HUD + dialogue, runs on top of Overworld
-    Passport.ts
+    Account.ts         sign up, log in, log out
+    DayEnd.ts          rent bill at the end of each day
     minigames/ScoopStack.ts, BreakfastRush.ts, CurtainCall.ts
   ui/                  Panel, Button, DialogueBox, ProgressBar, TouchControls
 public/
@@ -90,13 +97,15 @@ tests/                 vitest specs for src/logic and src/state
 
 - **Keep rules and rendering apart.** Minigame rules (timing windows, doneness, wobble) live in `src/logic/` as plain functions that take state plus elapsed time and return new state. Scenes only draw and handle input. This keeps the fun parts testable.
 - **One source for names.** Business names appear in `src/data/stops.ts` only. These are real local businesses: use their names as plain text, never their logos, and keep the names easy to swap.
-- **Scene flow.** Minigames always exit with `this.scene.start('Overworld', { result })`, where `result` is `{ stopId, passed, score }`. Overworld applies the result, updates the save, and shows the shopkeeper's win or lose line.
+- **Scene flow.** Minigames always exit with `this.scene.start('Overworld', { result })`, where `result` is `{ stopId, passed, score }`. Overworld applies the result, pays the player for the shift, moves the clock forward, updates the save, and shows the shopkeeper's win or lose line.
 
 **Save format** (`localStorage` key `msq-save`), versioned so it can be migrated later:
 
 ```js
-{ version: 1, stamps: { soco: false, ... }, bestScores: {}, tips: 0, dayMinutes: 840, lastPosition: { x, y } }
+{ version: 2, character, money: 0, day: 1, daysPaid: 0, bestScores: {}, sideBests: {}, dayMinutes: 540, lastPosition: { x, y } }
 ```
+
+Money is in cents. Version 1 (used through Phase 9) had `stamps` and `tips` in place of `money`, `day`, and `daysPaid`. Phase 11 upgrades a version 1 save: `tips` becomes `money`, the character and best scores stay, the stamps go, and the day starts at 1.
 
 ## Art approach (no artist yet)
 
@@ -114,7 +123,7 @@ Start with generated placeholder art so everything is playable immediately. Real
 
 ## The eight stops
 
-| id | Business | Minigame | Built in phase |
+| id | Business | Minigame (the job) | Built in phase |
 |---|---|---|---|
 | soco | SoCo Creamery | Scoop Stack | 3 |
 | gbeats | GB Eats | Breakfast Rush | 4, reworked in 9 |
@@ -125,9 +134,9 @@ Start with generated placeholder art so everything is playable immediately. Real
 | townhall | Town Hall | TBD | 8 (stub) |
 | riverwalk | Housatonic River Walk | TBD | 8 (stub) |
 
-A stub stop has a door and a shopkeeper who says the game is "coming soon." It does not award a stamp. All stamps start empty in a new game.
+A stub stop has a door and a shopkeeper who says the game is "coming soon." It pays nothing.
 
-Collecting all 8 stamps unlocks an ending where the Monument Mountain trail opens: a simple celebration screen is fine for now.
+From Phase 11, each playable stop is a job: one play is one paid shift. There is no ending; the run goes on until the player cannot pay rent. (Before Phase 12, each stop gave a passport stamp, and all 8 stamps opened the Monument Mountain trail.)
 
 ---
 
@@ -246,7 +255,9 @@ Match `Mahaiwe.dc.html`.
 
 **Done when:** it plays in sync on my phone after calibration.
 
-### Phase 6 — Passport
+### Phase 6 — Passport (dropped)
+
+Not built. The rent loop in Phases 10–12 replaced the passport on 2026-12-13. The text below stays as a record.
 
 Match `Passport.dc.html`:
 
@@ -293,6 +304,63 @@ Phases 0–5 were built at 240×160. This phase moves the game to 480×270 and r
 - **Character Select, leaderboard, joystick, and Trim the GB** must keep working; resize their screens the same way.
 
 **Done when:** every screen matches its new mockup on a phone, Breakfast Rush is playable start to finish, an old save loads without losing stamps, and `npm test` and `npm run build` pass.
+
+### Phase 10 — Player accounts
+
+The first step of the rent loop. A player makes an account with a username and a password, so their progress and their leaderboard row belong to them on any device.
+
+**Worker (`worker/`):**
+- New D1 migration: add `password_salt`, `password_digest`, and `save_json` to `players`. Add a `sessions` table (`player_id`, `token_digest`, `created_at`, `expires_at`).
+- `POST /accounts` with `{ username, password }` makes the account and answers with a session token. Username rules are the leaderboard name rules (3–10 letters, digits, and single spaces; unique; rude-word list). Password: 8–72 characters, no other rules.
+- `POST /sessions` with `{ username, password }` logs in and answers with a new session token. A wrong username and a wrong password give the same error, so the answer does not show which names exist.
+- `DELETE /sessions/me` logs out and deletes that session.
+- `GET /saves/me` and `PUT /saves/me` read and write the account's save. Check the save's shape and size on the server.
+- **Password storage.** Never store or log the password. Hash it with PBKDF2-SHA256 through the Workers Web Crypto API, with a random 16-byte salt for each account. Use the highest iteration count the Workers runtime allows; check the current Cloudflare docs for that number before building. Compare digests in constant time. No new packages.
+- **Sessions.** A random 32-byte token; the database keeps only its SHA-256 digest, as the leaderboard token does now. Sessions end after 30 days.
+- **Rate limit.** Sign-up and log-in share the write limit, and log-in also has a limit for each username (5 wrong tries, then a 15-minute wait).
+- **No email, so no password reset.** The sign-up screen says so plainly, and tells the player not to use a password from another site. To remove an account, I delete its row by hand; write the command in `worker/README.md`.
+- **Existing leaderboard players.** A device that holds a leaderboard token can claim that name: `POST /accounts` with the old Bearer token sets a password on the same row. Rows that nobody claims stay on the board.
+
+**Game:**
+- An **Account** scene, opened from the Title menu, with Sign Up, Log In, and Log Out. It replaces the Name Entry scene; reuse its on-screen keyboard for the username. The password field shows dots and has a show/hide button.
+- `src/state/account.ts` keeps the username and session token in `localStorage`. `src/net/` holds the requests.
+- At log-in, load the save from the server. If the device also has a guest save, ask which one to keep. While logged in, send the save to the server when the game saves locally; if the network is down, keep playing and try again at the next save.
+- **Guest play stays.** New Game works with no account and no network. The Title screen shows who is logged in.
+- The leaderboard needs an account from now on. Remove the token-only `POST /players` path once the claim path works.
+
+**Tests:** Worker specs for sign-up, log-in, wrong password, taken name, expired session, rate limit, save round trip, and claiming an old row (use Faker for names and passwords). Game specs for the account state and for the choice between a guest save and a server save.
+
+**Done when:** I can sign up on my laptop, log in on my phone with the same username and password, and continue the same game there; a wrong password is refused; and a guest can still play offline.
+
+### Phase 11 — Earn money each day
+
+Each minigame becomes a job. The stamps stop mattering here, and Phase 12 removes them.
+
+- **Money.** One number in the save, in cents, shown in the HUD. It replaces `tips`.
+- **Pay.** Every playable stop pays for a shift: a base amount for passing, plus a bonus from the score. A failed or quit shift pays a small amount or nothing. Breakfast Rush (or Order Up!, until Phase 9 finishes) pays its tips as it does now. Side games such as Trim the GB pay too.
+- **The day.** A day runs from 9:00 AM to 9:00 PM. A shift takes game time (start with 2 hours), so a day holds about 6 shifts. The clock still ticks slowly while the player walks. A shop refuses a new shift when there is not enough time left before 9:00 PM.
+- **All numbers in one file.** Put base pay, bonus rates, shift length, and day length in `src/data/rent.ts`, and the math in `src/logic/rent.ts`, so they are easy to tune.
+- **Save version 2.** Add `money`, `day`, and `daysPaid`; upgrade version 1 saves as the Save format section says.
+- **After a shift,** the shopkeeper says what the shift paid, and the HUD money counts up.
+
+**Logic tests:** pay for each game at several scores, shift time, the "too late for a shift" rule, and the version 1 to version 2 save upgrade.
+
+**Done when:** I can work shifts at SoCo, GB Eats, and the Mahaiwe, watch the money and the clock change after each one, and see both survive a reload and a log-in on another device.
+
+### Phase 12 — Pay the rent, and remove the passport
+
+- **Rent.** Rent is due at 9:00 PM each day. Start with $20 on day 1, plus $5 for each later day, in `src/data/rent.ts`. Tune it so day 1 needs about 2 good shifts and the rent passes what a perfect day can earn somewhere near day 15.
+- **HUD.** The clock box shows the day, the time, the money, and the rent due today. It replaces the stamp count. Remove the Passport button.
+- **Landlord.** Add a landlord NPC by the player's apartment door on the map. Talk to them to pay early and end the day, or wait: at 9:00 PM the **DayEnd** scene opens by itself.
+- **DayEnd scene.** It lists each shift's pay, the day's total, the rent, and the money left. If the player can pay: take the rent, add 1 to `daysPaid`, and start the next day at 9:00 AM outside the apartment. Money left over carries to the next day.
+- **If the player cannot pay,** the run ends. Show "EVICTED", the days paid, and the best run; then start a new run at day 1 with $0. Best scores and the character stay.
+- **Leaderboard.** Rank by most days paid in one run, then by money earned in that run, then by who got there first. Change the Worker columns and caps (`stamps` goes; add `days_paid`), the API fields, and the Leaderboard scene. Old rows start at 0 days.
+- **Remove the passport.** Delete `stamps` from the save, from `src/state/progress.ts`, from the stop data, from dialogue, and from the Worker. Drop the Monument Mountain ending. Rewrite shopkeeper lines that speak of stamps to speak of work and pay.
+- **Dialogue.** A first-day line from the landlord explains the loop in two sentences.
+
+**Logic tests:** rent for a given day, day end with enough and with too little money, carry-over, run reset, and leaderboard order.
+
+**Done when:** a new player understands the goal from the landlord without other help, a full day takes 5–8 real minutes, missing rent ends the run and starts a new one, no screen or line speaks of stamps or a passport, and `npm test` and `npm run build` pass in both the game and `worker/`.
 
 ---
 
