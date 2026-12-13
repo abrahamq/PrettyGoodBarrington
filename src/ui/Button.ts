@@ -58,6 +58,14 @@ export class Button {
         this.label.x = Math.round(this.centerX - pixelTextWidth(text) / 2);
     }
 
+    // Parts at the same depth draw in the order they were made, so the label stays on top.
+    setDepth(depth: number): this {
+        for (const part of this.parts) {
+            part.setDepth(depth);
+        }
+        return this;
+    }
+
     setVisible(visible: boolean): void {
         for (const part of this.parts) {
             part.setVisible(visible);

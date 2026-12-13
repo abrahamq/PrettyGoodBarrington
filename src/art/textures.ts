@@ -9,9 +9,8 @@ import {
     drawNpc, drawPlayerSheet, playerTextureKey, walkAnimationKey
 } from './people.ts';
 import { CHARACTER_IDS } from '../data/characters.ts';
-import type { Doneness } from '../logic/orderUp.ts';
 import type { Flavor } from '../logic/scoopStack.ts';
-import { BURGER, EXTRA_ICONS, KITCHEN_BACKGROUND, PATTIES, SMOKE } from './diner.ts';
+import { BREAKFAST_SPRITES, KITCHEN_BACKDROP, type BreakfastSpriteName } from './breakfast.ts';
 import { CLIPPERS, CLIPPERS_SIZE, LAWN_BACKGROUND } from './hedge.ts';
 import { LANE_COLORS, LANE_SHADES, SPARKLE, STAGE_BACKGROUND, STAGE_VALANCE, STAGE_VALANCE_HEIGHT, arrow } from './stage.ts';
 import { CONE, EMPTY_SCOOP_ICON, SCOOPS, SHOP_BACKGROUND, scoopIcon } from './scoopShop.ts';
@@ -31,11 +30,7 @@ export const TEXTURES = {
     socoBackground: 'soco-bg',
     cone: 'cone',
     emptyScoopIcon: 'icon-scoop-empty',
-    gbeatsBackground: 'gbeats-bg',
-    smoke: 'smoke',
-    burger: 'burger',
-    cheeseIcon: 'icon-cheese',
-    friesIcon: 'icon-fries',
+    kitchenBackground: 'br-kitchen',
     stageBackground: 'stage-bg',
     stageValance: 'stage-valance',
     targetOff: 'arrow-off',
@@ -45,16 +40,13 @@ export const TEXTURES = {
     clippers: 'clippers'
 } as const;
 
+// Breakfast Rush sprites, one texture per prototype sprite: 'br-egg_easy', 'br-plate', and so on.
+export function breakfastTexture(name: BreakfastSpriteName): string {
+    return `br-${name}`;
+}
+
 // One note color per lane: left, down, up, right.
 export const NOTE_TEXTURES = ['note-left', 'note-down', 'note-up', 'note-right'];
-
-export const PATTY_TEXTURES: Record<Doneness, string> = {
-    raw: 'patty-raw',
-    rare: 'patty-rare',
-    medium: 'patty-medium',
-    well: 'patty-well',
-    burnt: 'patty-burnt'
-};
 
 export const SCOOP_TEXTURES: Record<Flavor, string> = {
     vanilla: 'scoop-vanilla',
@@ -93,13 +85,9 @@ export function generatePlaceholderTextures(scene: Scene): void {
         makeTexture(scene, SCOOP_ICON_TEXTURES[flavor], 28, 18, (graphics) => paintArt(graphics, scoopIcon(flavor)));
     }
 
-    makeTexture(scene, TEXTURES.gbeatsBackground, 240, 160, (graphics) => paintArt(graphics, KITCHEN_BACKGROUND));
-    makeTexture(scene, TEXTURES.smoke, 10, 11, (graphics) => paintArt(graphics, SMOKE));
-    makeTexture(scene, TEXTURES.burger, 20, 16, (graphics) => paintArt(graphics, BURGER));
-    makeTexture(scene, TEXTURES.cheeseIcon, 7, 6, (graphics) => paintArt(graphics, EXTRA_ICONS.cheese));
-    makeTexture(scene, TEXTURES.friesIcon, 7, 6, (graphics) => paintArt(graphics, EXTRA_ICONS.fries));
-    for (const doneness of Object.keys(PATTIES) as Doneness[]) {
-        makeTexture(scene, PATTY_TEXTURES[doneness], 16, 10, (graphics) => paintArt(graphics, PATTIES[doneness]));
+    makeTexture(scene, TEXTURES.kitchenBackground, 480, 270, (graphics) => paintArt(graphics, KITCHEN_BACKDROP));
+    for (const [name, sprite] of Object.entries(BREAKFAST_SPRITES)) {
+        makeTexture(scene, breakfastTexture(name as BreakfastSpriteName), sprite.width, sprite.height, (graphics) => paintArt(graphics, sprite.layers));
     }
 
     makeTexture(scene, TEXTURES.stageBackground, 480, 270, (graphics) => paintArt(graphics, STAGE_BACKGROUND));

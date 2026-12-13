@@ -43,12 +43,12 @@ export const STOP_SCRIPTS: Record<StopId, StopScript> = {
     gbeats: {
         kind: 'playable',
         speaker: 'GRILL COOK',
-        intro: ["Lunch rush and I'm down a cook! Grill burgers the way folks order them and the stamp is yours."],
-        again: ['Want another shift on the grill?'],
+        intro: ["Breakfast rush and I'm down a cook! Eggs, bacon, toast and home fries, just how each ticket says."],
+        again: ['Want another shift on the line?'],
         accept: 'FIRE IT UP',
         decline: 'NOT NOW',
-        win: ['Every order just right! You earned this stamp.'],
-        lose: ['The customers are still hungry. Come back soon!']
+        win: ['Every order just right! Thanks for the shift.'],
+        lose: ['Thanks for the shift! Come back when we get slammed again.']
     },
     mahaiwe: {
         kind: 'playable',

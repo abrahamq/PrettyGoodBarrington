@@ -330,9 +330,9 @@ export const BREAKFAST_SPRITES = {
         layers: [
             { color: 'baconBurnt0', path: 'M12 2h7v1h-7z M32 2h8v1h-8z M52 2h2v1h-2z M0 3h2v1h-2z M9 3h13v1h-13z M29 3h13v1h-13z M50 3h4v1h-4z M0 4h12v1h-12z M19 4h13v1h-13z M40 4h12v1h-12z M2 5h7v1h-7z M22 5h7v1h-7z M42 5h8v1h-8z M12 7h7v1h-7z M32 7h8v1h-8z M52 7h2v1h-2z M0 8h2v1h-2z M9 8h3v1h-3z M19 8h3v1h-3z M29 8h3v1h-3z M40 8h2v1h-2z M50 8h2v1h-2z M2 9h7v1h-7z M22 9h7v1h-7z M42 9h8v1h-8z' },
             { color: 'baconBurnt1', path: 'M12 4h7v1h-7z M32 4h8v1h-8z M52 4h2v1h-2z M0 5h2v1h-2z M9 5h3v1h-3z M19 5h3v1h-3z M29 5h3v1h-3z M40 5h2v1h-2z M50 5h2v1h-2z M2 6h7v1h-7z M22 6h7v1h-7z M42 6h8v1h-8z M12 8h7v1h-7z M32 8h8v1h-8z M52 8h2v1h-2z M0 9h2v1h-2z M9 9h3v1h-3z M19 9h3v1h-3z M29 9h3v1h-3z M40 9h2v1h-2z M50 9h2v1h-2z M2 10h7v1h-7z M22 10h7v1h-7z M42 10h8v1h-8z' },
-            { color: 'baconBurnt2', path: 'M12 5h7v1h-7z M32 5h8v1h-8z M52 5h2v1h-2z M0 6h2v1h-2z M9 6h13v1h-13z M29 6h13v1h-13z M50 6h4v1h-4z M0 7h12v1h-12z M19 7h13v1h-13z M40 7h12v1h-12z M2 8h7v1h-7z M22 8h7v1h-7z M42 8h8v1h-8z' },
-            { color: 'baconBurnt3', path: 'M12 1h7v1h-7z M32 1h8v1h-8z M52 1h1v1h-1z M1 2h1v1h-1z M9 2h3v1h-3z M19 2h3v1h-3z M29 2h3v1h-3z M40 2h2v1h-2z M50 2h2v1h-2z M2 3h7v1h-7z M22 3h7v1h-7z M42 3h8v1h-8z M12 9h7v1h-7z M32 9h8v1h-8z M52 9h1v1h-1z M1 10h1v1h-1z M9 10h3v1h-3z M19 10h3v1h-3z M29 10h3v1h-3z M40 10h2v1h-2z M50 10h2v1h-2z M2 11h7v1h-7z M22 11h7v1h-7z M42 11h8v1h-8z' },
-            { color: 'baconBurnt4', path: 'M9 5h2v1h-2z M40 5h2v1h-2z M24 7h2v1h-2z' }
+            { color: 'ticketBrown', path: 'M12 5h7v1h-7z M32 5h8v1h-8z M52 5h2v1h-2z M0 6h2v1h-2z M9 6h13v1h-13z M29 6h13v1h-13z M50 6h4v1h-4z M0 7h12v1h-12z M19 7h13v1h-13z M40 7h12v1h-12z M2 8h7v1h-7z M22 8h7v1h-7z M42 8h8v1h-8z' },
+            { color: 'baconBurnt2', path: 'M12 1h7v1h-7z M32 1h8v1h-8z M52 1h1v1h-1z M1 2h1v1h-1z M9 2h3v1h-3z M19 2h3v1h-3z M29 2h3v1h-3z M40 2h2v1h-2z M50 2h2v1h-2z M2 3h7v1h-7z M22 3h7v1h-7z M42 3h8v1h-8z M12 9h7v1h-7z M32 9h8v1h-8z M52 9h1v1h-1z M1 10h1v1h-1z M9 10h3v1h-3z M19 10h3v1h-3z M29 10h3v1h-3z M40 10h2v1h-2z M50 10h2v1h-2z M2 11h7v1h-7z M22 11h7v1h-7z M42 11h8v1h-8z' },
+            { color: 'baconBurnt3', path: 'M9 5h2v1h-2z M40 5h2v1h-2z M24 7h2v1h-2z' }
         ]
     },
     baconc_burnt: {
@@ -341,9 +341,9 @@ export const BREAKFAST_SPRITES = {
         layers: [
             { color: 'baconBurnt0', path: 'M12 1h7v1h-7z M32 1h2v1h-2z M0 2h2v1h-2z M9 2h13v1h-13z M29 2h5v1h-5z M0 3h12v1h-12z M19 3h13v1h-13z M2 4h7v1h-7z M22 4h7v1h-7z M12 6h7v1h-7z M32 6h2v1h-2z M0 7h2v1h-2z M9 7h3v1h-3z M19 7h3v1h-3z M29 7h3v1h-3z M2 8h7v1h-7z M22 8h7v1h-7z' },
             { color: 'baconBurnt1', path: 'M12 3h7v1h-7z M32 3h2v1h-2z M0 4h2v1h-2z M9 4h3v1h-3z M19 4h3v1h-3z M29 4h3v1h-3z M2 5h7v1h-7z M22 5h7v1h-7z M12 7h7v1h-7z M32 7h2v1h-2z M0 8h2v1h-2z M9 8h3v1h-3z M19 8h3v1h-3z M29 8h3v1h-3z M2 9h7v1h-7z M22 9h7v1h-7z' },
-            { color: 'baconBurnt2', path: 'M12 4h7v1h-7z M32 4h2v1h-2z M0 5h2v1h-2z M9 5h13v1h-13z M29 5h5v1h-5z M0 6h12v1h-12z M19 6h13v1h-13z M2 7h7v1h-7z M22 7h7v1h-7z' },
-            { color: 'baconBurnt3', path: 'M12 0h7v1h-7z M32 0h2v1h-2z M1 1h1v1h-1z M9 1h3v1h-3z M19 1h3v1h-3z M29 1h3v1h-3z M2 2h7v1h-7z M22 2h7v1h-7z M12 8h7v1h-7z M32 8h2v1h-2z M1 9h1v1h-1z M9 9h3v1h-3z M19 9h3v1h-3z M29 9h3v1h-3z M2 10h7v1h-7z M22 10h7v1h-7z' },
-            { color: 'baconBurnt4', path: 'M9 4h2v1h-2z M24 6h2v1h-2z' }
+            { color: 'ticketBrown', path: 'M12 4h7v1h-7z M32 4h2v1h-2z M0 5h2v1h-2z M9 5h13v1h-13z M29 5h5v1h-5z M0 6h12v1h-12z M19 6h13v1h-13z M2 7h7v1h-7z M22 7h7v1h-7z' },
+            { color: 'baconBurnt2', path: 'M12 0h7v1h-7z M32 0h2v1h-2z M1 1h1v1h-1z M9 1h3v1h-3z M19 1h3v1h-3z M29 1h3v1h-3z M2 2h7v1h-7z M22 2h7v1h-7z M12 8h7v1h-7z M32 8h2v1h-2z M1 9h1v1h-1z M9 9h3v1h-3z M19 9h3v1h-3z M29 9h3v1h-3z M2 10h7v1h-7z M22 10h7v1h-7z' },
+            { color: 'baconBurnt3', path: 'M9 4h2v1h-2z M24 6h2v1h-2z' }
         ]
     },
     sausage_raw: {

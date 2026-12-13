@@ -5,7 +5,7 @@
 import { Scene, type GameObjects } from 'phaser';
 import { TEXTURES } from '../art/textures.ts';
 import { CENTER_X } from '../layout.ts';
-import { formatDollars } from '../logic/orderUp.ts';
+import { formatDollars } from '../logic/money.ts';
 import { leaderboardClient, type Board, type BoardEntry, type LeaderboardClient } from '../net/leaderboardClient.ts';
 import { errorMessage } from '../net/leaderboardMessages.ts';
 import { colorNumber } from '../palette.ts';
