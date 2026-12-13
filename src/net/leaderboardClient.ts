@@ -1,4 +1,4 @@
-// Talks to the Rails leaderboard API in server/. Every call resolves to { ok: true, value } or
+// Talks to the leaderboard API in worker/. Every call resolves to { ok: true, value } or
 // { ok: false, error } and never throws, so a scene only has to pick a message. The game does not need the server.
 import { isRecord } from '../state/storage.ts';
 
@@ -30,7 +30,7 @@ export interface Joined {
     you: BoardEntry;
 }
 
-// The first five come from the server (see PlayersController#error_code); the rest the client decides.
+// The first five come from the server (see worker/src/index.ts); the rest the client decides.
 export type LeaderboardError =
     | 'name_taken' | 'name_not_allowed' | 'name_invalid' | 'bad_score' | 'unknown_player'
     | 'busy' | 'server' | 'offline';
@@ -43,7 +43,7 @@ export type NameProblem = 'too_short' | 'too_long' | 'bad_characters';
 
 const SERVER_ERRORS: readonly LeaderboardError[] = ['name_taken', 'name_not_allowed', 'name_invalid', 'bad_score', 'unknown_player'];
 
-// Same clean-up as Player#tidy_name on the server.
+// Same clean-up as tidyName in worker/src/names.ts.
 export function tidyName(name: string): string {
     return name.trim().replace(/ +/g, ' ').toUpperCase();
 }

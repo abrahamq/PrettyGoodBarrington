@@ -23,9 +23,7 @@ You need [nvm](https://github.com/nvm-sh/nvm). This project uses Node 22.12.0, s
 | `npm run typecheck` | Checks all types with `tsc`. Vite and Vitest do not check types, so run this (or `build`) to find type errors. |
 | `npm run build` | Checks types, then builds the game into `dist/`. |
 | `npm run preview` | Serves `dist/`, so you can check the production build. |
-| `npm run server` | Starts the leaderboard server (Rails, in `server/`) at http://localhost:3030, open to your local network. See [Leaderboard server](#leaderboard-server). |
-| `npm run server:test` | Runs the Rails tests in `server/test/`. |
-| `cd worker && npm run dev` | Starts the TypeScript leaderboard server (a Cloudflare Worker, in `worker/`) at http://localhost:3030. It needs Node 24.24.0; see [Leaderboard server](#leaderboard-server). |
+| `cd worker && npm run dev` | Starts the leaderboard server (a Cloudflare Worker, in `worker/`) at http://localhost:3030, open to your local network. It needs Node 24.24.0; see [Leaderboard server](#leaderboard-server). |
 | `cd worker && npm test` | Runs the Worker's specs in `worker/test/`. |
 | `npm run build:map` | Makes `public/maps/downtown.json` and `public/maps/tiles.png` again from `src/map/`. This overwrites edits made in Tiled. |
 | `npm run wt -- <name>` | Makes a worktree at `.worktrees/<name>` on a new branch `<name>`, from your current commit. |
@@ -76,29 +74,14 @@ The map is made by code in `src/map/downtown.ts` (layout) and `src/map/tileset.t
 
 The LEADERBOARD screen shows the top 10 players and sends your stamps and tips when you tap SUBMIT. It needs a leaderboard server. The game works fully without one; the screen then says CAN'T REACH THE BOARD.
 
-The repo has two servers with the same API. Both use port 3030, so run only one.
-
-- `worker/`: a Cloudflare Worker in TypeScript with a D1 database. This is the one to host; it costs nothing at this game's size. See `worker/README.md`.
-- `server/`: the first server, in Ruby on Rails. It stays until the Worker is hosted.
-
-### The Worker (`worker/`)
+The server is a Cloudflare Worker in TypeScript with a D1 database, in `worker/`. It costs nothing to host at this game's size.
 
 1. `cd worker`
 2. `nvm use` (Node 24.24.0, set in `worker/.nvmrc`; run `nvm install` one time if nvm does not have it)
 3. `npm install` (one time only)
 4. `npm run dev`, in its own terminal, next to the game's `npm run dev`.
 
-### The Rails server (`server/`)
-
-You need Ruby 3.3.3 (set in `server/.ruby-version`; rbenv or another Ruby version manager picks it up).
-
-1. `cd server`
-2. `bundle install` (one time only)
-3. `bin/rails db:prepare` (one time only; makes the SQLite database in `server/storage/`)
-4. `cd ..`
-5. `npm run server`, in its own terminal, next to `npm run dev`.
-
-The game looks for the server on the same host as the page, on port **3030**. So a phone that opens `http://192.168.18.44:8080/` uses `http://192.168.18.44:3030/`. The port is not the usual Rails 3000, because another Rails app often uses 3000 on a developer's computer. To use a server somewhere else, set `VITE_LEADERBOARD_URL` when you build, for example `VITE_LEADERBOARD_URL=https://board.example.com npm run build`. `server/README.md` has the API and how to remove a player.
+The game looks for the server on the same host as the page, on port **3030**. So a phone that opens `http://192.168.18.44:8080/` uses `http://192.168.18.44:3030/`. To use a server somewhere else, set `VITE_LEADERBOARD_URL` when you build, for example `VITE_LEADERBOARD_URL=https://board.example.com npm run build`. `worker/README.md` has the API, how to remove a player, and how to host the Worker.
 
 ## Project layout
 
@@ -117,8 +100,7 @@ src/
 public/
   assets/         images, audio, fonts (README lists every texture key and size)
   maps/           downtown.json (Tiled format)
-server/           the leaderboard API (Ruby on Rails, SQLite); see server/README.md
-worker/           the same leaderboard API as a Cloudflare Worker (TypeScript, D1); see worker/README.md
+worker/           the leaderboard API (a Cloudflare Worker in TypeScript, with D1); see worker/README.md
 scripts/          build-map.ts (run by Node; writes the map files), worktree.sh (npm run wt)
 tests/            Vitest specs (*.test.ts)
 tsconfig.json     TypeScript settings (strict)
@@ -141,4 +123,4 @@ The deploy is **not on yet**. To turn it on:
 
 **Blank page, and the console shows `__SERVER_FORWARD_CONSOLE__ is not defined`.** An old dev server from before the Vite 8 upgrade still runs on port 8080. Stop it with Ctrl+C in its terminal. If you cannot find that terminal, run `lsof -nP -iTCP:8080 -sTCP:LISTEN` to get its PID, then `kill <PID>`. Then run `npm run dev` again.
 
-**LEADERBOARD says CAN'T REACH THE BOARD.** The leaderboard server is not running, or not on port 3030. Run `npm run dev` in `worker/` (or `npm run server` for the Rails one). To see what uses the port, run `lsof -nP -iTCP:3030 -sTCP:LISTEN`. The message can take 5 seconds to appear, because some firewalls drop the request instead of refusing it.
+**LEADERBOARD says CAN'T REACH THE BOARD.** The leaderboard server is not running, or not on port 3030. Run `npm run dev` in `worker/`. To see what uses the port, run `lsof -nP -iTCP:3030 -sTCP:LISTEN`. The message can take 5 seconds to appear, because some firewalls drop the request instead of refusing it.

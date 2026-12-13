@@ -1,6 +1,6 @@
 # Main Street Quest leaderboard (Cloudflare Worker)
 
-A Cloudflare Worker in TypeScript, with a D1 (SQLite) database, that keeps the game's leaderboard. It gives the same API as the Rails server in `server/`, so the game works with one or the other. Players pick a name; there is no login. The first submit returns a secret token, and the game keeps it in `localStorage` to update the same row later. Ranking: most stamps first, then most tips, then whoever got there first.
+A Cloudflare Worker in TypeScript, with a D1 (SQLite) database, that keeps the game's leaderboard. Players pick a name; there is no login. The first submit returns a secret token, and the game keeps it in `localStorage` to update the same row later. Ranking: most stamps first, then most tips, then whoever got there first.
 
 ## Run it
 
@@ -11,7 +11,7 @@ You need Node 24.24.0, set in `worker/.nvmrc`. Wrangler needs Node 22.19 or late
 3. `npm install` (one time only)
 4. `npm run dev`
 
-`npm run dev` makes the local database in `worker/.wrangler/`, then starts the Worker at http://localhost:3030, open to your local network. Port 3030 is where the game looks by default. The Rails server uses the same port, so run only one of them.
+`npm run dev` makes the local database in `worker/.wrangler/`, then starts the Worker at http://localhost:3030, open to your local network. Port 3030 is where the game looks by default.
 
 To empty the local database, stop the Worker and delete `worker/.wrangler/`.
 

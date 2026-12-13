@@ -1,4 +1,4 @@
-// Leaderboard screen: the top 10 players from the Rails server (rank, name, stamps, tips), this device's
+// Leaderboard screen: the top 10 players from the leaderboard server (rank, name, stamps, tips), this device's
 // rank, and SUBMIT (send this save's stamps and tips) and BACK. The first SUBMIT opens NameEntry.
 // The game does not need the server: when it is down, the board says CAN'T REACH THE BOARD.
 // Enter submits; Escape or Backspace goes back to the Title menu.
