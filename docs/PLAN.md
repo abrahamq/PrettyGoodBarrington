@@ -24,6 +24,11 @@ Mockups are in `docs/mocks/` as `.dc.html` files. They won't render on their own
 | `SoCo.dc.html` | Scoop Stack minigame |
 | `Mahaiwe.dc.html` | Curtain Call minigame |
 | `GBEats.dc.html` | Breakfast Rush minigame |
+| `GBEatsStages.dc.html` | Breakfast Rush cook stages: every food sprite state and its timing |
+| `CocosCandy.dc.html` | Coco's Candy Shop minigame (playable) |
+| `CocosCandyJars.dc.html` | Coco's Candy Shop: the 10 candy jars, customers and bag |
+| `CocosCandyRules.dc.html` | Coco's Candy Shop: how to play and level table |
+| `CocosCandyScoring.dc.html` | Coco's Candy Shop: scoring and pay |
 | `GBEatsStages.dc.html` | Breakfast Rush cook stages: every food sprite state, as a visual key |
 
 **Resolution:** internal size 480×270 (landscape, 16:9, which fits modern phones held sideways), with `pixelArt: true`, `Scale.FIT`, and `CENTER_BOTH`. Never render at fractional positions: round sprite x/y, or enable `roundPixels`. (Changed from 240×160, 3:2, on 2026-12-13; see Phase 9.)
@@ -409,6 +414,81 @@ Phases 0–5 were built at 240×160. This phase moves the game to 480×270 and r
 - **Character Select, leaderboard, joystick, and Trim the GB** must keep working; resize their screens the same way.
 
 **Done when:** every screen matches its new mockup on a phone, Breakfast Rush is playable start to finish, an old save loads without losing stamps, and `npm test` and `npm run build` pass.
+
+### Phase 10 — Coco's Candy Shop
+
+Match `CocosCandy.dc.html` for the screen, `CocosCandyJars.dc.html` for the jars, customers and bag, `CocosCandyRules.dc.html` for the level table, and `CocosCandyScoring.dc.html` for scoring. The full design, with the reasons behind each rule, is in `docs/superpowers/specs/2026-12-13-cocos-candy-shop-design.md`. The script inside `CocosCandy.dc.html` is a working prototype of every rule below.
+
+It's a memory game set in Coco's, the candy shop in Great Barrington. A customer walks in and shows an order in a speech bubble. The bubble fades. The player taps candy jars to fill a brown paper bag from memory.
+
+**The shop.**
+- **Shelves.** Two wooden shelves of 5 glass jars on the back wall. Each lid matches its candy; the Gummy cluster's lid is rainbow-striped. Jars never move, so players learn where each candy lives.
+- **Window.** On the right, looking out on a close tree and a small two-storey shop across the street. Every color in the view is desaturated 50% so the shop interior stands out. No city skyline: this is a small town.
+- **Counter.** The bag sits in the middle of the counter. The customer stands behind it, under the window, seen from the waist up.
+
+**The 10 jars.** The three gummies never sit side by side or one above another.
+
+| Shelf | Left to right |
+|---|---|
+| Top | Blueberry gumball · Sunrise gummies · Swirl lollipop · Cocoa truffle · Gummy bear |
+| Bottom | Butter toffee · Grape jelly bean · Gummy cluster · Maple leaf · Cherry licorice |
+
+Candies are 12×12 sprites. Sunrise gummies are sugared orange-slice gummies. The Gummy cluster is rainbow balls, like a Nerds cluster. There is no candy corn.
+
+**Customers.**
+- **Art.** Customers use the `person()` template in `src/art/people.ts` and colors from `src/palette.ts`. Regulars get a random skin tone (with its neck shade), hair, shirt and pants, and sometimes a cap.
+- **Faces.** Neutral while ordering, a wide smile for a perfect bag, and a frown with raised brows when they leave upset.
+- **NY visitors.** Dark jacket, dark hair, sunglasses and a tote strap. They always order one level above the player's level.
+
+**A round.**
+1. **Walk in.** The customer walks in from the right (0.9 s).
+2. **Order.** The bubble shows the order for that level's pop-up time and fades over its last 0.4 s. Matching candies sit side by side. An NY visitor's bubble has a "NY VISITOR · LEVEL n" tag. There are no timer bars.
+3. **Fill the bag.** Each tap on a jar throws one candy in an arc that drops behind the front of the bag, so the player can't see what is already inside. A small ×n count shows how many have gone in. Empty Bag clears the bag. There is no undo for a single candy.
+4. **Hand-over.** When the bag holds as many candies as were ordered, it goes to the customer by itself. Extra candies can't be added. There is no Hand Over button.
+5. **Result.** The customer reacts. A wrong bag shows WANTED and GOT rows. Then the customer walks out and the next one comes in.
+
+**Levels.** Put these numbers in one config object (`src/data/candyShop.ts`) so they're easy to tune.
+
+| Level | Candies | Pop-up time | Doubles |
+|---|---|---|---|
+| 1 | 3 | 4.0 s | No |
+| 2 | 4 | 3.5 s | No |
+| 3 | 5 | 3.0 s | Yes, up to 3 of one candy |
+| 4 | 6 | 2.6 s | Yes |
+| 5 | 7 | 2.2 s | Yes |
+| 6 | 8 | 1.8 s | Yes |
+| 7 (NY visitors only) | 10 | 1.6 s | Yes |
+
+- **Level up.** After 5 perfect bags. They don't need to be in a row, and the count resets when the level changes.
+- **Level down.** After 2 upset customers in a row. An accepted but imperfect bag breaks the row.
+- **Carry-over.** The player's level tops out at 6 and carries over to the next day (save it with the rest of the progress).
+- **HUD.** Level pips, 5 green dots for perfect bags so far, and 2 red dots for upset customers in a row.
+
+**Days.** The HUD shows the in-game weekday ("Main St · Thursday"). Next Day moves to the next weekday. Monday–Thursday shifts have 8 customers, and 1 in 10 is an NY visitor. Friday–Sunday shifts have 10 customers, and 1 in 3 is an NY visitor.
+
+**Scoring.**
+- **Fraction right.** For each candy type, take the smaller of the count in the bag and the count ordered. The sum, divided by the number ordered, is the fraction right. Order doesn't matter.
+- **Outcomes.** Under 50% right: the customer leaves upset and pays $0. 50–99%: they take it with tip ×1. 100%: perfect, tip ×1.5.
+- **Pay.** Each customer who leaves with candy pays $3 × the level of their order × the tip. A shift's pay is the sum. For example, a perfect bag at level 4 pays $18. Pay goes toward rent in the daily loop.
+- **End of shift.** Perfect, OK and Upset counts, the pay, and tomorrow's weekday and level, then [A] NEXT DAY.
+
+**HUD:** the title panel (COCO'S CANDY SHOP, Main St · weekday, level pips and dots, GUEST n/total, PAY), the bubble, the ×n bag count, and [B] EMPTY BAG.
+
+**Logic tests (`src/logic/candyShop.ts`):**
+- `makeOrder`: the right size for each level, no doubles below level 3, at most 3 of one candy.
+- Bag scoring and the 50% and 100% cutoffs.
+- The bag can't hold more than the order.
+- Level up after 5 perfect bags and down after 2 upset in a row, including the row being broken.
+- Pay for each outcome and for NY visitors.
+- Weekday versus weekend shift size and NY visitor odds.
+
+**Open questions:**
+- **Stop.** Coco's isn't one of the eight stops yet. Decide whether it's a ninth stop or takes one of the TBD slots.
+- **Empty Bag.** Keep it, or make every tap final?
+- **The ×n count.** Keep it, or hide how many candies are in the bag?
+- **Patience.** Filling the bag has no time limit yet. A visual-only patience cue (foot tapping, then a cross face) has been floated but not chosen.
+
+**Done when:** it's playable on a phone with every jar an easy tap target (at least 24 game pixels), the level carries over between days, and `npm test` and `npm run build` pass.
 
 ---
 
