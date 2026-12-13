@@ -25,6 +25,10 @@ Mockups are in `docs/mocks/` as `.dc.html` files. They won't render on their own
 | `Mahaiwe.dc.html` | Curtain Call minigame |
 | `GBEats.dc.html` | Breakfast Rush minigame |
 | `GBEatsStages.dc.html` | Breakfast Rush cook stages: every food sprite state and its timing |
+| `CocosCandy.dc.html` | Coco's Candy Shop minigame (playable) |
+| `CocosCandyJars.dc.html` | Coco's Candy Shop: the 10 candy jars, customers and bag |
+| `CocosCandyRules.dc.html` | Coco's Candy Shop: how to play and level table |
+| `CocosCandyScoring.dc.html` | Coco's Candy Shop: scoring and pay |
 
 **Resolution:** internal size 480×270 (landscape, 16:9, which fits modern phones held sideways), with `pixelArt: true`, `Scale.FIT`, and `CENTER_BOTH`. Never render at fractional positions: round sprite x/y, or enable `roundPixels`. (Changed from 240×160, 3:2, on 2026-12-13; see Phase 9.)
 
