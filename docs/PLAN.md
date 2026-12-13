@@ -1,6 +1,8 @@
 # Main Street Quest — Build Plan
 
-A retro top-down game set in downtown Great Barrington, MA. The player walks Main Street and Railroad Street, talks to shopkeepers, and plays short minigames at local businesses to collect stamps in a "Main Street Passport." The look is early Pokémon / Stardew Valley: chunky pixel art, wood-framed dialogue boxes, and a small fixed resolution scaled up.
+A retro top-down game set in downtown Great Barrington, MA. The player walks Main Street and Railroad Street, talks to shopkeepers, and works short minigame shifts at local businesses to earn money. Like Stardew Valley, each day has a clock and a weekday: you work until closing time, go home, and pay rent. As the game goes on you choose between paying more rent and moving farther away, which leaves less time each day to earn. The look is early Pokémon / Stardew Valley: chunky pixel art, wood-framed dialogue boxes, and a small fixed resolution scaled up.
+
+(Until 2026-12-13 the goal was to collect stamps in a "Main Street Passport." The daily loop in Phases 11–14 replaces it. Earlier phases still speak of stamps and the passport where they describe what was built at the time. The long-term code structure for the daily loop is in `docs/ARCHITECTURE.md`.)
 
 This plan is written for Claude Code. Work through it one phase at a time. At the end of each phase, stop, summarize what changed, and tell me how to try it before starting the next one.
 
@@ -20,7 +22,7 @@ Mockups are in `docs/mocks/` as `.dc.html` files. They won't render on their own
 |---|---|
 | `Main.dc.html` | Title screen |
 | `Overworld.dc.html` | Overworld at Main St × Railroad St |
-| `Passport.dc.html` | Passport menu |
+| `Passport.dc.html` | Passport menu (dropped on 2026-12-13; see Phase 6) |
 | `SoCo.dc.html` | Scoop Stack minigame |
 | `Mahaiwe.dc.html` | Curtain Call minigame |
 | `GBEats.dc.html` | Breakfast Rush minigame |
@@ -132,6 +134,8 @@ Start with generated placeholder art so everything is playable immediately. Real
 A stub stop has a door and a shopkeeper who says the game is "coming soon." It does not award a stamp. All stamps start empty in a new game.
 
 Collecting all 8 stamps unlocks an ending where the Monument Mountain trail opens: a simple celebration screen is fine for now.
+
+From Phase 11, each playable stop is a job instead: one play is one paid shift, and stamps and the Monument Mountain ending go away (Phase 14).
 
 ---
 
@@ -366,7 +370,9 @@ Match `Mahaiwe.dc.html`.
 
 **Done when:** it plays in sync on my phone after calibration.
 
-### Phase 6 — Passport
+### Phase 6 — Passport (dropped)
+
+Not built. The daily loop in Phases 11–14 replaced the passport on 2026-12-13. The text below stays as a record.
 
 Match `Passport.dc.html`:
 
@@ -488,6 +494,67 @@ Candies are 12×12 sprites. Sunrise gummies are sugared orange-slice gummies. Th
 - **Patience.** Filling the bag has no time limit yet. A visual-only patience cue (foot tapping, then a cross face) has been floated but not chosen.
 
 **Done when:** it's playable on a phone with every jar an easy tap target (at least 24 game pixels), the level carries over between days, and `npm test` and `npm run build` pass.
+
+### Phase 11 — The day: clock, weekdays, and going home
+
+The first step of the daily loop. See `docs/ARCHITECTURE.md` for how the code is laid out.
+
+- **Day logic in one place.** Put the calendar, opening hours, closing time, and curfew in `src/logic/day.ts` (pure, tested) and their numbers in `src/data/day.ts`. Scenes and minigames never check the weekday themselves.
+- **Clock.** The HUD clock shows the weekday and the time (it already does: `src/logic/clock.ts`). A new game starts on a Monday morning, so the first days are quiet. Speed the clock up so a whole day takes about 12–15 real minutes; today one game minute is 2 real seconds, which makes a day about 48 minutes.
+- **Shifts use clock time.** A minigame round is short in real time, so each shift moves the clock forward by a fixed amount (start with 1 game hour). A shop refuses a new shift when there isn't enough time left before closing.
+- **Opening hours.** Each stop can have its own hours in `src/data/stops.ts` (for example the Mahaiwe in the evening). Start with every stop open 9:00 AM–9:00 PM.
+- **Going home.** At closing time the HUD tells the player to go home. They walk to their home's door, or to the bus stop or parking spot at the edge of the map if they live out of town (Phase 12). Arriving ends the day.
+- **Curfew.** If the player isn't home by curfew (start with 11:00 PM), they pass out: they lose a share of the day's money (start with 25%) and wake up 2 hours late.
+- **Day end.** A **DayEnd** scene lists each shift (business, pay), the day's total, and the money now held. Then the next day starts at home.
+- **Save version 2.** Add `money` (cents), `day`, and `minuteOfDay`. Upgrade version 1 saves: `tips` becomes `money`, the character and best scores stay, the day starts at 1. Write the upgrade as its own tested function (`v1ToV2`) so later versions can chain onto it. The game saves at the start of each day and after each shift.
+
+**Logic tests:** weekday for a day number, the "too late for a shift" rule, closing and curfew, the pass-out penalty, and the version 1 to version 2 save upgrade.
+
+**Done when:** I can work shifts on Monday, watch the clock move after each one, walk home at closing time, see the DayEnd screen, and wake up on Tuesday; missing curfew costs money; and an old save loads with its tips as money.
+
+### Phase 12 — Rent and where you live
+
+- **Rent.** Rent is due at the end of each day, on the DayEnd screen. All rent numbers go in `src/data/housing.ts` and the math in `src/logic/rent.ts`.
+- **Housing.** The player lives in one of a short ladder of places. Closer costs more; farther costs less but takes commute time out of both ends of the day. Starting ladder (rents and minutes to be tuned):
+
+| Place | Rent | Commute each way |
+|---|---|---|
+| Room above a Main Street shop | highest | none |
+| Apartment elsewhere in Great Barrington | high | a short walk |
+| Housatonic | medium | short drive or bus |
+| Sheffield or Lee | low | longer drive |
+| Pittsfield | lowest | long drive |
+
+- **Places on the map.** Town names are plain text, like the business names. Each place has a spawn point in the map's `interactables` layer. Commute is game minutes taken off the clock on arrival and when leaving; there is no second map.
+- **The choice.** Every 7 days the landlord raises the rent. The player chooses: pay the new rent and stay, or move one step farther for less rent and a shorter day. A choice screen shows both options with their rent and the hours left for work.
+- **Can't pay?** The player has to move to the next cheaper place. If they're already in the cheapest place, the run ends ("EVICTED"), showing the days survived; then a new run starts at day 1 with $0. Best scores and the character stay.
+- **Landlord.** A landlord NPC explains the loop in two sentences on day 1.
+- **Save:** add `housing`, `rentDueToday`, `nextRentRiseDay`, and `daysPaid`.
+
+**Logic tests:** rent for each place and day, a rent rise every 7 days, commute minutes taken from the day, can't-pay moves you down a step, eviction at the bottom step, and the run reset.
+
+**Done when:** a new player understands the goal from the landlord without help, the rent screen offers "pay more or move farther" on day 8, moving farther visibly shortens the working day, and missing rent at the cheapest place ends the run.
+
+### Phase 13 — Busy weekends and New York visitors
+
+- **Weekday profiles.** Each weekday gets a profile in `src/data/days.ts`: Monday–Thursday quiet, Friday busy, Saturday and Sunday the busiest. A profile sets a difficulty level and the share of customers who are New Yorkers.
+- **Shift conditions.** When a shift starts, `src/logic/day.ts` builds its conditions from the profile: the difficulty and the list of customers. Every minigame reads these instead of the calendar. Each game maps difficulty to its own knobs (for example a faster slide in Scoop Stack, denser notes in Curtain Call, less time in Trim the GB).
+- **New Yorkers.** A customer type with less time on their task and a bigger tip. They show up mostly on weekends and look different (for example a tote bag and a phone in hand), so players see them coming.
+- **Games that already have rules for this keep them.** Breakfast Rush (Phase 4) and Coco's Candy Shop (Phase 10) already define their own New Yorker and weekday rules. Don't change those games' rules here; only feed them the weekday and customer list from the shift conditions, so the odds come from one place.
+
+**Logic tests:** the profile for each weekday, shift conditions for a quiet and a busy day, and each game's difficulty mapping.
+
+**Done when:** a Saturday shift is clearly harder and better paid than a Tuesday shift in every playable game, and New Yorkers appear more often on weekends.
+
+### Phase 14 — Remove the passport
+
+- Delete `stamps` from the save (save version 2 already drops them), from `src/state/progress.ts`, from the stop data, and from dialogue. Rewrite shopkeeper lines that talk about stamps to talk about work and pay.
+- **HUD.** The clock box shows the weekday, the time, the money, and today's rent. It replaces the stamp count. Remove the Passport button and the P key.
+- Drop the Monument Mountain ending.
+- **Leaderboard.** The Worker in `worker/` ranks by stamps. Rank instead by most days paid in one run, then money earned in that run, then who got there first. Change the D1 columns (`stamps` goes; add `days_paid`), the API fields, and the Leaderboard scene. Old rows start at 0 days.
+- Where a minigame's "Done when" says it stamps the passport (including Phases 3, 4, and 9), read that as "pays for the shift."
+
+**Done when:** no screen or line talks about stamps or a passport, the leaderboard ranks by days paid, and `npm test` and `npm run build` pass in both the game and `worker/`.
 
 ---
 

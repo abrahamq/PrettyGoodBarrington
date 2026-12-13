@@ -2,6 +2,8 @@
 
 Dec 13, 2026 · Meghan. Living version: Claude Doc "Main Street Quest: long-term architecture plan". Diagrams below are Mermaid redraws of the doc's figures.
 
+> **Note (2026-12-13).** This was written against commit `b99f56d`. Since then `main` has moved to 480×270 and replaced the Rails leaderboard with a Cloudflare Worker (`worker/`), so "The game today" and the Rails mentions are out of date. `docs/PLAN.md` Phases 11–14 are the build steps for the daily loop. Where the two differ, PLAN.md wins: rent there is due every day, with a rent rise every 7 days, not weekly as proposed below.
+
 ## Summary
 
 Main Street Quest becomes a Stardew-style money game. Each day you work Main Street's minigames for cash, get home before the day ends, and pay rent. The Passport and stamps go away. The code is a good base for this: rules already live apart from rendering in `src/logic/`, there are 222 tests, the clock already counts weekdays, and Order Up! already saves tips in cents. What's missing is a day-and-money layer, plus the scaling work that 8 stops and a 480×270 screen need.
