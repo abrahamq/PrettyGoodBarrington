@@ -26,6 +26,7 @@ You need [nvm](https://github.com/nvm-sh/nvm). This project uses Node 22.12.0, s
 | `cd worker && npm run dev` | Starts the leaderboard server (a Cloudflare Worker, in `worker/`) at http://localhost:3030, open to your local network. It needs Node 24.24.0; see [Leaderboard server](#leaderboard-server). |
 | `cd worker && npm test` | Runs the Worker's specs in `worker/test/`. |
 | `npm run build:map` | Makes `public/maps/downtown.json` and `public/maps/tiles.png` again from `src/map/`. This overwrites edits made in Tiled. |
+| `npm run build:favicon` | Draws the page icon again from `scripts/build-favicon.ts` and writes `favicon.svg`, `favicon-32.png`, and `apple-touch-icon.png` to `public/`. |
 | `npm run wt -- <name>` | Makes a worktree at `.worktrees/<name>` on a new branch `<name>`, from your current commit. |
 | `npm run wt:rm -- <name>` | Removes that worktree. Git refuses if it has uncommitted changes. The branch is deleted only if it is merged. |
 | `npm run wt:ls` | Lists all worktrees. |
@@ -81,7 +82,7 @@ The server is a Cloudflare Worker in TypeScript with a D1 database, in `worker/`
 3. `npm install` (one time only)
 4. `npm run dev`, in its own terminal, next to the game's `npm run dev`.
 
-The game looks for the server on the same host as the page, on port **3030**. So a phone that opens `http://192.168.18.44:8080/` uses `http://192.168.18.44:3030/`. To use a server somewhere else, set `VITE_LEADERBOARD_URL` when you build, for example `VITE_LEADERBOARD_URL=https://board.example.com npm run build`. `worker/README.md` has the API, how to remove a player, and how to host the Worker.
+The game looks for the server on the same host as the page, on port **3030**. So a phone that opens `http://192.168.18.44:8080/` uses `http://192.168.18.44:3030/api`. A build for hosting (`npm run build`) uses `/api` on its own origin. To use a server somewhere else, set `VITE_LEADERBOARD_URL` when you build, for example `VITE_LEADERBOARD_URL=https://board.example.com npm run build`. `worker/README.md` has the API, how to remove a player, and how to host the Worker.
 
 ## Project layout
 
@@ -101,7 +102,7 @@ public/
   assets/         images, audio, fonts (README lists every texture key and size)
   maps/           downtown.json (Tiled format)
 worker/           the leaderboard API (a Cloudflare Worker in TypeScript, with D1); see worker/README.md
-scripts/          build-map.ts (run by Node; writes the map files), worktree.sh (npm run wt)
+scripts/          build-map.ts (run by Node; writes the map files), build-favicon.ts (writes the page icon), worktree.sh (npm run wt)
 tests/            Vitest specs (*.test.ts)
 tsconfig.json     TypeScript settings (strict)
 docs/PLAN.md      the build plan, phase by phase
@@ -109,15 +110,17 @@ docs/mocks/       screen mockups (.dc.html); their SVGs use game pixels
 DECISIONS.md      choices the plan does not cover
 ```
 
-## Deploy to GitHub Pages
+## Hosting
 
-`.github/workflows/deploy.yml` runs on each push to `main`. It runs the tests, builds the game, and publishes `dist/` to GitHub Pages.
+The game is live at https://prettygoodbarrington.app. One Cloudflare Worker serves the game's files and the leaderboard API (under `/api`). A push to `main` publishes it: `.github/workflows/deploy-cloudflare.yml` runs the game's tests and the Worker's tests, applies new database migrations, builds the game, and uploads both. It needs the repo secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`; `worker/README.md` says how to make the token.
 
-The deploy is **not on yet**. To turn it on:
+To publish by hand:
 
-1. Make sure Pages is available. A private repo needs GitHub Pro. A public repo works on the free plan.
-2. In the repo on GitHub, go to Settings > Pages and set Source to "GitHub Actions".
-3. Push to `main`.
+1. `cd worker`
+2. `nvm use`
+3. `npm run deploy`
+
+A second copy is on GitHub Pages at https://abrahamq.github.io/PrettyGoodBarrington/. `.github/workflows/deploy.yml` runs the tests, builds the game, and publishes that copy on each push to `main`. Its build gets the API's address from the repo variable `LEADERBOARD_URL`.
 
 ## Troubleshooting
 

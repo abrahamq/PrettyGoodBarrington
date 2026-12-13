@@ -9,10 +9,10 @@ interface Route {
 }
 
 const ROUTES: Record<string, Route> = {
-    'GET /up': { handler: up, limited: false },
-    'GET /leaderboard': { handler: showLeaderboard, limited: false },
-    'POST /players': { handler: createPlayer, limited: true },
-    'PATCH /players/me': { handler: updatePlayer, limited: true }
+    'GET /api/up': { handler: up, limited: false },
+    'GET /api/leaderboard': { handler: showLeaderboard, limited: false },
+    'POST /api/players': { handler: createPlayer, limited: true },
+    'PATCH /api/players/me': { handler: updatePlayer, limited: true }
 };
 
 export default {

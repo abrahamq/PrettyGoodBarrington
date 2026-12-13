@@ -3,6 +3,16 @@
     "name": "main-street-quest-leaderboard",
     "main": "src/index.ts",
     "compatibility_date": "2026-12-01",
+    // The built game. `npm run deploy` runs the game's build first, so this folder exists.
+    "assets": {
+        "directory": "../dist",
+        // Only the API runs the Worker's code. Every other path is a file of the game.
+        "run_worker_first": ["/api/*"]
+    },
+    "routes": [
+        { "pattern": "prettygoodbarrington.app", "custom_domain": true }
+    ],
+    "workers_dev": false,
     "d1_databases": [
         {
             "binding": "DB",
