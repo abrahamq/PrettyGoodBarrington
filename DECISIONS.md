@@ -179,3 +179,13 @@ Choices that `docs/PLAN.md` does not cover. Each entry says what we chose and wh
 13. **Only the hosted game can call the hosted Worker.** `ALLOWED_ORIGINS` is `https://abrahamq.github.io`. A local game cannot use the hosted board; it uses the local Worker on port 3030.
 14. **Deploys are by hand.** `npm run deploy` in `worker/`. A deploy from GitHub Actions needs a Cloudflare API token as a repo secret, and is not set up.
 15. **The game gets the address from a repo variable.** `deploy.yml` passes `vars.LEADERBOARD_URL` to the build as `VITE_LEADERBOARD_URL`. With no variable, the build looks for port 3030 on the page's host, as before.
+
+## Breakfast Rush redesign (2026-12-13)
+
+1. **Read the food, not a meter.** All cook bars, patience bars, and the round's tip line are gone. Doneness shows only in the sprites; toast that is down shows only as smoke.
+2. **A bigger menu.** Bacon or sausage; three breads (rye, sourdough, white), each not toasted, toasted, or burnt; eggs over easy, over medium, or over hard (raw is bluish white); and home fries from a two-basket fryer. One egg per plate.
+3. **Three plates, served by dragging.** The SERVE button is gone. A finished plate is dragged into the serve pass along the bottom edge. The trash chute sits next to QUIT.
+4. **Scoring.** Perfect: $3 tip. Wrong doneness: $1 tip. Anything burnt or one wrong item: no tip. Two wrong items: no pay. Nothing is sent back. A shift's result is plates served plus bonus tips. Undercooked non-egg items (raw meat or fries, wrong toast level) count like a poorly cooked egg; this is a guess, not settled.
+5. **New Yorkers.** TO GO tickets with a taxi tape that ticks down over 35 s, then three red flashes and a walk-out. They tip $5 or $2. These numbers are first guesses; difficulty still needs tuning.
+6. **Open question: the passport stamp.** The old rule was "serve 5 plates in 2 minutes". The new design has no plate target yet. Pick one before building the stamp.
+7. **The mockup is a working prototype.** `docs/mocks/GBEats.dc.html` runs in the Design canvas's Play mode. Its script is a reference for the rules, not code to copy: the game's version belongs in `src/logic/breakfast.ts` with tests.
