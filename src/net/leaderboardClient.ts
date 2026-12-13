@@ -6,6 +6,7 @@ export const NAME_MIN_LENGTH = 3;
 export const NAME_MAX_LENGTH = 10;
 export const REQUEST_TIMEOUT_MS = 5000;
 const SERVER_PORT = 3030;
+const API_PATH = '/api';
 const NAME_FORMAT = /^[A-Z0-9]+( [A-Z0-9]+)*$/;
 
 export interface BoardEntry {
@@ -63,10 +64,14 @@ export function nameProblem(name: string): NameProblem | null {
     return null;
 }
 
-// Without a configured address, assume the server runs on the same computer as the game's dev server,
-// so a phone that opened the game by LAN address finds the server too.
-export function leaderboardBaseUrl(location: Pick<Location, 'protocol' | 'hostname'>, configured: string | undefined): string {
-    const base = configured?.trim() || `${location.protocol}//${location.hostname}:${SERVER_PORT}`;
+// The hosted game and its API share one origin: the Worker in worker/ serves both, with the API under /api.
+// In development, the Worker runs on port 3030 of the computer that runs the dev server, so a phone that
+// opened the game by LAN address finds it too.
+export function leaderboardBaseUrl(
+    location: Pick<Location, 'protocol' | 'hostname' | 'origin'>, configured: string | undefined, dev: boolean
+): string {
+    const devBase = `${location.protocol}//${location.hostname}:${SERVER_PORT}${API_PATH}`;
+    const base = configured?.trim() || (dev ? devBase : `${location.origin}${API_PATH}`);
     return base.replace(/\/+$/, '');
 }
 
@@ -131,7 +136,7 @@ export class LeaderboardClient {
 }
 
 export function leaderboardClient(): LeaderboardClient {
-    return new LeaderboardClient(leaderboardBaseUrl(window.location, import.meta.env.VITE_LEADERBOARD_URL));
+    return new LeaderboardClient(leaderboardBaseUrl(window.location, import.meta.env.VITE_LEADERBOARD_URL, import.meta.env.DEV));
 }
 
 function errorFor(status: number, body: unknown): LeaderboardError {

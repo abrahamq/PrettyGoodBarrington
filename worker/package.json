@@ -7,13 +7,14 @@
     "node": ">=22.19.0"
   },
   "scripts": {
-    "dev": "wrangler d1 migrations apply DB --local && wrangler dev --ip 0.0.0.0 --port 3030 --var DEV_ORIGINS:true",
+    "dev": "mkdir -p ../dist && wrangler d1 migrations apply DB --local && wrangler dev --ip 0.0.0.0 --port 3030 --var DEV_ORIGINS:true",
     "test": "vitest run",
     "test:watch": "vitest",
     "types": "wrangler types",
     "typecheck": "wrangler types && tsc",
     "migrate": "wrangler d1 migrations apply DB --remote",
-    "deploy": "wrangler deploy"
+    "build:game": "VITE_LEADERBOARD_URL= npm --prefix .. run build",
+    "deploy": "npm run build:game && wrangler deploy"
   },
   "devDependencies": {
     "@cloudflare/vitest-plugin": "^1.11.3",

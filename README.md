@@ -81,7 +81,7 @@ The server is a Cloudflare Worker in TypeScript with a D1 database, in `worker/`
 3. `npm install` (one time only)
 4. `npm run dev`, in its own terminal, next to the game's `npm run dev`.
 
-The game looks for the server on the same host as the page, on port **3030**. So a phone that opens `http://192.168.18.44:8080/` uses `http://192.168.18.44:3030/`. To use a server somewhere else, set `VITE_LEADERBOARD_URL` when you build, for example `VITE_LEADERBOARD_URL=https://board.example.com npm run build`. `worker/README.md` has the API, how to remove a player, and how to host the Worker.
+The game looks for the server on the same host as the page, on port **3030**. So a phone that opens `http://192.168.18.44:8080/` uses `http://192.168.18.44:3030/api`. A build for hosting (`npm run build`) uses `/api` on its own origin. To use a server somewhere else, set `VITE_LEADERBOARD_URL` when you build, for example `VITE_LEADERBOARD_URL=https://board.example.com npm run build`. `worker/README.md` has the API, how to remove a player, and how to host the Worker.
 
 ## Project layout
 
@@ -109,15 +109,17 @@ docs/mocks/       screen mockups (.dc.html); their SVGs use game pixels
 DECISIONS.md      choices the plan does not cover
 ```
 
-## Deploy to GitHub Pages
+## Hosting
 
-`.github/workflows/deploy.yml` runs on each push to `main`. It runs the tests, builds the game, and publishes `dist/` to GitHub Pages.
+The game is live at https://prettygoodbarrington.app. One Cloudflare Worker serves the game's files and the leaderboard API (under `/api`). To publish a change:
 
-The deploy is **not on yet**. To turn it on:
+1. `cd worker`
+2. `nvm use`
+3. `npm run deploy`
 
-1. Make sure Pages is available. A private repo needs GitHub Pro. A public repo works on the free plan.
-2. In the repo on GitHub, go to Settings > Pages and set Source to "GitHub Actions".
-3. Push to `main`.
+`worker/README.md` has the details. A push to `main` does not publish to this address.
+
+A second copy is on GitHub Pages at https://abrahamq.github.io/PrettyGoodBarrington/. `.github/workflows/deploy.yml` runs the tests, builds the game, and publishes that copy on each push to `main`. Its build gets the API's address from the repo variable `LEADERBOARD_URL`.
 
 ## Troubleshooting
 

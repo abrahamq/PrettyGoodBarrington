@@ -33,7 +33,7 @@ function call(path: string, { method = 'GET', body, token, headers = {} }: Call 
 }
 
 async function join(name: string, stamps = 0, tipsCents = 0): Promise<string> {
-    const response = await call('/players', { method: 'POST', body: { name, stamps, tipsCents } });
+    const response = await call('/api/players', { method: 'POST', body: { name, stamps, tipsCents } });
     const { token } = await response.json<{ token: string }>();
     return token;
 }
@@ -46,7 +46,7 @@ beforeEach(async () => {
 
 describe('GET /up', () => {
     it('answers 200', async () => {
-        expect((await call('/up')).status).toBe(200);
+        expect((await call('/api/up')).status).toBe(200);
     });
 });
 
@@ -56,7 +56,7 @@ describe('GET /leaderboard', () => {
             await issuePlayer(env.DB, { name: `P${String(i).padStart(2, '0')}`, stamps: i % 9, tipsCents: i * 100 });
         }
 
-        const response = await call('/leaderboard');
+        const response = await call('/api/leaderboard');
         const board = await response.json<{ players: { rank: number }[]; you: unknown }>();
 
         expect(response.status).toBe(200);
@@ -70,13 +70,13 @@ describe('GET /leaderboard', () => {
         const name = playerName();
         const token = await join(name, 1, 250);
 
-        const board = await (await call('/leaderboard', { token })).json<{ you: unknown }>();
+        const board = await (await call('/api/leaderboard', { token })).json<{ you: unknown }>();
 
         expect(board.you).toEqual({ rank: 1, name, stamps: 1, tipsCents: 250 });
     });
 
     it('leaves you out when the token is unknown', async () => {
-        const response = await call('/leaderboard', { token: faker.string.alphanumeric(32) });
+        const response = await call('/api/leaderboard', { token: faker.string.alphanumeric(32) });
 
         expect(response.status).toBe(200);
         expect((await response.json<{ you: unknown }>()).you).toBeNull();
@@ -85,7 +85,7 @@ describe('GET /leaderboard', () => {
 
 describe('POST /players', () => {
     it('creates a player and returns the token', async () => {
-        const response = await call('/players', { method: 'POST', body: { name: 'abe', stamps: 2, tipsCents: 1250 } });
+        const response = await call('/api/players', { method: 'POST', body: { name: 'abe', stamps: 2, tipsCents: 1250 } });
         const joined = await response.json<{ token: string; you: unknown }>();
 
         expect(response.status).toBe(201);
@@ -102,14 +102,14 @@ describe('POST /players', () => {
     ])('answers 422 for %s', async (_case, body, error) => {
         await join('TAKEN');
 
-        const response = await call('/players', { method: 'POST', body });
+        const response = await call('/api/players', { method: 'POST', body });
 
         expect(response.status).toBe(422);
         expect(await response.json()).toEqual({ error });
     });
 
     it('answers 422 for a body that is not JSON', async () => {
-        const response = await exports.default.fetch(`${BASE}/players`, {
+        const response = await exports.default.fetch(`${BASE}/api/players`, {
             method: 'POST',
             headers: { 'CF-Connecting-IP': address, 'Content-Type': 'application/json' },
             body: '{not json'
@@ -125,7 +125,7 @@ describe('PATCH /players/me', () => {
         const name = playerName();
         const token = await join(name, 2, 500);
 
-        const response = await call('/players/me', { method: 'PATCH', token, body: { stamps: 3, tipsCents: 100 } });
+        const response = await call('/api/players/me', { method: 'PATCH', token, body: { stamps: 3, tipsCents: 100 } });
 
         expect(response.status).toBe(200);
         expect(await response.json()).toEqual({ you: { rank: 1, name, stamps: 3, tipsCents: 500 } });
@@ -134,7 +134,7 @@ describe('PATCH /players/me', () => {
     it('answers 422 for a bad score', async () => {
         const token = await join(playerName());
 
-        const response = await call('/players/me', { method: 'PATCH', token, body: { stamps: 99, tipsCents: 0 } });
+        const response = await call('/api/players/me', { method: 'PATCH', token, body: { stamps: 99, tipsCents: 0 } });
 
         expect(response.status).toBe(422);
         expect(await response.json()).toEqual({ error: 'bad_score' });
@@ -144,7 +144,7 @@ describe('PATCH /players/me', () => {
         ['no token', undefined],
         ['an unknown token', faker.string.alphanumeric(32)]
     ])('answers 401 with %s', async (_case, token) => {
-        const response = await call('/players/me', { method: 'PATCH', token, body: { stamps: 3, tipsCents: 0 } });
+        const response = await call('/api/players/me', { method: 'PATCH', token, body: { stamps: 3, tipsCents: 0 } });
 
         expect(response.status).toBe(401);
         expect(await response.json()).toEqual({ error: 'unknown_player' });
@@ -157,11 +157,11 @@ describe('rate limit', () => {
             await join(`RATE${i}`);
         }
 
-        const blocked = await call('/players', { method: 'POST', body: { name: playerName(), stamps: 0, tipsCents: 0 }, headers: { Origin: DEV_ORIGIN } });
+        const blocked = await call('/api/players', { method: 'POST', body: { name: playerName(), stamps: 0, tipsCents: 0 }, headers: { Origin: DEV_ORIGIN } });
 
         expect(blocked.status).toBe(429);
         expect(blocked.headers.get('Access-Control-Allow-Origin')).toBe(DEV_ORIGIN);
-        expect((await call('/leaderboard')).status).toBe(200);
+        expect((await call('/api/leaderboard')).status).toBe(200);
     });
 
     it('counts each address on its own', async () => {
@@ -170,7 +170,7 @@ describe('rate limit', () => {
         }
         address = faker.internet.ipv4();
 
-        const response = await call('/players', { method: 'POST', body: { name: playerName(), stamps: 0, tipsCents: 0 } });
+        const response = await call('/api/players', { method: 'POST', body: { name: playerName(), stamps: 0, tipsCents: 0 } });
 
         expect(response.status).toBe(201);
     });
@@ -178,7 +178,7 @@ describe('rate limit', () => {
 
 describe('CORS', () => {
     function preflight(origin: string): Promise<Response> {
-        return call('/players', {
+        return call('/api/players', {
             method: 'OPTIONS',
             headers: { Origin: origin, 'Access-Control-Request-Method': 'POST', 'Access-Control-Request-Headers': 'content-type, authorization' }
         });
@@ -210,7 +210,7 @@ describe('CORS', () => {
     });
 
     it('adds the origin to a normal answer too', async () => {
-        const response = await call('/leaderboard', { headers: { Origin: DEV_ORIGIN } });
+        const response = await call('/api/leaderboard', { headers: { Origin: DEV_ORIGIN } });
 
         expect(response.headers.get('Access-Control-Allow-Origin')).toBe(DEV_ORIGIN);
         expect(response.headers.get('Vary')).toBe('Origin');
@@ -219,7 +219,12 @@ describe('CORS', () => {
 
 describe('unknown routes', () => {
     it('answers 404', async () => {
-        expect((await call(`/${faker.word.noun()}`)).status).toBe(404);
-        expect((await call('/players', { method: 'DELETE' })).status).toBe(404);
+        expect((await call(`/api/${faker.word.noun()}`)).status).toBe(404);
+        expect((await call('/api/players', { method: 'DELETE' })).status).toBe(404);
+    });
+
+    it('answers 404 for an API path with no /api prefix', async () => {
+        expect((await call('/leaderboard')).status).toBe(404);
+        expect((await call('/up')).status).toBe(404);
     });
 });

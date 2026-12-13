@@ -28,12 +28,21 @@ describe('names', () => {
 });
 
 describe('leaderboardBaseUrl', () => {
+    const hosted = { protocol: 'https:', hostname: 'game.example', origin: 'https://game.example' };
+    const onWifi = { protocol: 'http:', hostname: '192.168.18.44', origin: 'http://192.168.18.44:8080' };
+
     it('uses the configured address when there is one', () => {
-        expect(leaderboardBaseUrl({ protocol: 'https:', hostname: 'game.example' }, 'https://api.example/')).toBe('https://api.example');
+        expect(leaderboardBaseUrl(hosted, 'https://api.example/api/', false)).toBe('https://api.example/api');
+        expect(leaderboardBaseUrl(onWifi, 'https://api.example/api', true)).toBe('https://api.example/api');
     });
 
-    it('otherwise uses port 3030 on the same host as the game, so phones on Wi-Fi work', () => {
-        expect(leaderboardBaseUrl({ protocol: 'http:', hostname: '192.168.18.44' }, undefined)).toBe('http://192.168.18.44:3030');
+    it('uses /api on its own origin when it is built for hosting', () => {
+        expect(leaderboardBaseUrl(hosted, undefined, false)).toBe('https://game.example/api');
+        expect(leaderboardBaseUrl(hosted, '  ', false)).toBe('https://game.example/api');
+    });
+
+    it('uses port 3030 on the same host as the dev server, so phones on Wi-Fi work', () => {
+        expect(leaderboardBaseUrl(onWifi, undefined, true)).toBe('http://192.168.18.44:3030/api');
     });
 });
 

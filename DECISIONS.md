@@ -179,3 +179,15 @@ Choices that `docs/PLAN.md` does not cover. Each entry says what we chose and wh
 13. **Only the hosted game can call the hosted Worker.** `ALLOWED_ORIGINS` is `https://abrahamq.github.io`. A local game cannot use the hosted board; it uses the local Worker on port 3030.
 14. **Deploys are by hand.** `npm run deploy` in `worker/`. A deploy from GitHub Actions needs a Cloudflare API token as a repo secret, and is not set up.
 15. **The game gets the address from a repo variable.** `deploy.yml` passes `vars.LEADERBOARD_URL` to the build as `VITE_LEADERBOARD_URL`. With no variable, the build looks for port 3030 on the page's host, as before.
+
+## One Worker on prettygoodbarrington.app (2026-12-13)
+
+1. **One Worker serves the game and the API.** You asked for the frontend and the Worker on `prettygoodbarrington.app`, then picked one Worker over two hosts. The Worker's static assets are the built game (`dist/`), and only `/api/*` runs code. Requests for the game's files are free and are not counted.
+2. **The API moved under `/api`.** `/api/leaderboard`, `/api/players`, `/api/players/me`, `/api/up`. The game's files own every other path, so the two cannot collide.
+3. **Same origin, no setting.** A hosted build calls `/api` on its own origin. The dev server calls port 3030 on its own host, as before, now with `/api`. `VITE_LEADERBOARD_URL` still overrides both. Vite's `import.meta.env.DEV` tells the two cases apart (`leaderboardBaseUrl` in `src/net/leaderboardClient.ts`).
+4. **Cloudflare made the DNS records and the certificate.** The `routes` entry with `custom_domain: true` does this on deploy. `www.prettygoodbarrington.app` is not set up.
+5. **No `workers.dev` address.** `workers_dev` is `false`. Items 11 and 13 of the section above no longer apply: the old address answers 404.
+6. **One deploy command, by hand.** `npm run deploy` in `worker/` builds the game, then uploads both. A push to `main` does not publish to the domain. A deploy from GitHub Actions needs a Cloudflare API token as a repo secret, and is not set up.
+7. **The GitHub Pages copy stays for now.** It still builds on each push to `main`. Its `LEADERBOARD_URL` variable is `https://prettygoodbarrington.app/api`, and `ALLOWED_ORIGINS` still lists `https://abrahamq.github.io`, so its leaderboard works.
+8. **`npm run dev` makes an empty `dist/` when there is none.** Wrangler refuses to start when the assets folder does not exist. The specs do not need the folder.
+
