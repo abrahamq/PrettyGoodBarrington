@@ -14,6 +14,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "build:map": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/build-map.ts",
+    "build:favicon": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/build-favicon.ts",
     "export:sprites": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/export-sprites.ts",
     "wt": "sh scripts/worktree.sh add",
     "wt:rm": "sh scripts/worktree.sh remove",
