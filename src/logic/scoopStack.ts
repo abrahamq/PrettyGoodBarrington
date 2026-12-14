@@ -5,13 +5,15 @@
 // within `tolerance` pixels of the top scoop's current position; otherwise it spills and the run is lost.
 // Each landing adds the size of its offset to the wobble. The stack sways more with more wobble and more
 // scoops, and the wobble slowly settles over time. Too much wobble topples the stack.
-// Stack five scoops within 30 seconds to win.
+// A customer orders five flavors, from the bottom scoop up. The player picks a flavor before each drop.
+// A scoop of the wrong flavor that lands also loses the run.
+// Stack the five scoops of the order within 30 seconds to win.
 //
 // Positions are in game pixels. x is measured from the middle of the cone; y grows downward, and a
 // scoop's y is its bottom edge.
 
 export type Flavor = 'vanilla' | 'darkChoc' | 'strawberry' | 'mintChip';
-export type LossReason = 'spill' | 'topple' | 'time';
+export type LossReason = 'spill' | 'topple' | 'time' | 'wrongFlavor';
 export type WobbleLevel = 'safe' | 'warn' | 'danger';
 
 // The pixel numbers are 1.75 times the ones tuned at 240x160, because the scoop is 28 pixels wide instead of 16.
@@ -50,29 +52,64 @@ export interface ScoopStackState {
     elapsedMs: number;
     slideX: number;
     slideDirection: 1 | -1;
-    falling: { x: number; y: number } | null;
+    // What the customer wants, from the bottom scoop up.
+    order: Flavor[];
+    // The flavor the next drop uses. A scoop that is already falling keeps its own.
+    selected: Flavor;
+    falling: { x: number; y: number; flavor: Flavor } | null;
     stack: Scoop[];
     wobble: number;
-    // Where the last scoop missed, so the scene can show it falling off.
-    spilledX: number | null;
+    // The scoop that missed, so the scene can show it falling off.
+    spilled: { x: number; flavor: Flavor } | null;
 }
 
-export function newScoopStack(): ScoopStackState {
+export function newScoopStack(order: Flavor[]): ScoopStackState {
     return {
         status: 'playing',
         lossReason: null,
         elapsedMs: 0,
         slideX: -SCOOP_STACK.slideRange,
         slideDirection: 1,
+        order,
+        selected: SCOOP_STACK.flavors[0],
         falling: null,
         stack: [],
         wobble: 0,
-        spilledX: null
+        spilled: null
     };
 }
 
-export function currentFlavor(state: ScoopStackState): Flavor {
-    return SCOOP_STACK.flavors[state.stack.length % SCOOP_STACK.flavors.length];
+// One flavor per scoop. No flavor comes twice in a row, so the player has to pick again before every drop.
+export function randomOrder(random: () => number = Math.random): Flavor[] {
+    const order: Flavor[] = [];
+
+    for (let i = 0; i < SCOOP_STACK.goal; i++) {
+        const choices = SCOOP_STACK.flavors.filter((flavor) => flavor !== order[i - 1]);
+        order.push(choices[Math.floor(random() * choices.length)]);
+    }
+
+    return order;
+}
+
+// The flavor the customer wants on top of the stack next, or null when the order is full.
+export function wantedFlavor(state: ScoopStackState): Flavor | null {
+    return state.order[state.stack.length] ?? null;
+}
+
+export function selectFlavor(state: ScoopStackState, flavor: Flavor): ScoopStackState {
+    if (state.status !== 'playing') {
+        return state;
+    }
+
+    return { ...state, selected: flavor };
+}
+
+// Picks the flavor `step` rows down the board (or up, for -1), going around at the ends.
+export function stepFlavor(state: ScoopStackState, step: 1 | -1): ScoopStackState {
+    const flavors = SCOOP_STACK.flavors;
+    const index = flavors.indexOf(state.selected) + step;
+
+    return selectFlavor(state, flavors[(index + flavors.length) % flavors.length]);
 }
 
 export function dropScoop(state: ScoopStackState): ScoopStackState {
@@ -80,7 +117,7 @@ export function dropScoop(state: ScoopStackState): ScoopStackState {
         return state;
     }
 
-    return { ...state, falling: { x: state.slideX, y: SCOOP_STACK.slideY } };
+    return { ...state, falling: { x: state.slideX, y: SCOOP_STACK.slideY, flavor: state.selected } };
 }
 
 export function updateScoopStack(state: ScoopStackState, deltaMs: number): ScoopStackState {
@@ -98,7 +135,7 @@ export function updateScoopStack(state: ScoopStackState, deltaMs: number): Scoop
 
     if (next.falling) {
         const y = next.falling.y + SCOOP_STACK.fallSpeed * seconds;
-        next = y >= landingY(next) ? land(next, next.falling.x) : { ...next, falling: { x: next.falling.x, y } };
+        next = y >= landingY(next) ? land(next, next.falling.x, next.falling.flavor) : { ...next, falling: { ...next.falling, y } };
     }
 
     if (next.status === 'playing' && next.elapsedMs >= SCOOP_STACK.timeLimitMs) {
@@ -109,18 +146,21 @@ export function updateScoopStack(state: ScoopStackState, deltaMs: number): Scoop
 }
 
 // Resolves a scoop arriving on top of the stack at `dropX`.
-export function land(state: ScoopStackState, dropX: number): ScoopStackState {
+export function land(state: ScoopStackState, dropX: number, flavor: Flavor = state.selected): ScoopStackState {
     const offset = dropX - topX(state);
 
     if (Math.abs(offset) > SCOOP_STACK.tolerance) {
-        return { ...state, status: 'lost', lossReason: 'spill', falling: null, spilledX: dropX };
+        return { ...state, status: 'lost', lossReason: 'spill', falling: null, spilled: { x: dropX, flavor } };
     }
 
     const restX = dropX - swayOffset(state);
-    const stack = [...state.stack, { flavor: currentFlavor(state), x: state.stack.length === 0 ? dropX : restX }];
+    const stack = [...state.stack, { flavor, x: state.stack.length === 0 ? dropX : restX }];
     const wobble = state.wobble + Math.abs(offset);
     const landed = { ...state, stack, wobble, falling: null };
 
+    if (flavor !== wantedFlavor(state)) {
+        return { ...landed, status: 'lost', lossReason: 'wrongFlavor' };
+    }
     if (wobble >= SCOOP_STACK.toppleWobble) {
         return { ...landed, status: 'lost', lossReason: 'topple' };
     }
@@ -171,10 +211,11 @@ export function timeLeftMs(state: ScoopStackState): number {
     return Math.max(0, SCOOP_STACK.timeLimitMs - state.elapsedMs);
 }
 
-// 100 points per scoop on the cone, plus 10 points per whole second left if you win.
+// 100 points per scoop on the cone that matches the order, plus 10 points per whole second left if you win.
 export function scoreFor(state: ScoopStackState): number {
     const timeBonus = state.status === 'won' ? Math.floor(timeLeftMs(state) / 1000) * 10 : 0;
-    return state.stack.length * 100 + timeBonus;
+    const matching = state.stack.filter((scoop, i) => scoop.flavor === state.order[i]).length;
+    return matching * 100 + timeBonus;
 }
 
 function topX(state: ScoopStackState): number {

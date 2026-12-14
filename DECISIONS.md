@@ -227,3 +227,12 @@ Choices that `docs/PLAN.md` does not cover. Each entry says what we chose and wh
 6. **No previews for forks.** GitHub gives a fork's pull request no secrets.
 7. **A second small config file.** `wrangler d1 migrations apply` does not read the `previews` block, so `worker/wrangler.preview-db.jsonc` names the test database for `npm run migrate:preview`. The id is in two files.
 
+## Scoop Stack orders (2026-12-13, issue #20)
+
+1. **One customer per round, one order of five flavors.** The order is random and reads from the bottom scoop up. No flavor comes twice in a row, so the player picks again before every drop. `randomOrder` in `src/logic/scoopStack.ts` takes the random function, so tests give it a fixed one.
+2. **The player picks the flavor.** A tap on a row of the flavor board picks it; so do Up/Down, W/S, and 1-4. The chalk box now goes around the whole row of the picked flavor. The first flavor on the board is picked at the start, and the pick stays after a drop.
+3. **A wrong flavor that lands loses the run** (WRONG FLAVOR!), as a spill does. A scoop that is wrong and also misses counts as a spill. The wrong scoop earns no points.
+4. **A falling scoop keeps its flavor.** A pick during the fall is for the next scoop, so a fast player can pick ahead.
+5. **The STACK panel is now ORDER, and it shows the finished cone.** The panel is taller (160 pixels) and holds a picture of the cone as the customer wants it, at the size of the real one, so the player compares the two. A red arrow and the flavor's name sit beside the scoop that is wanted next, and move up as the stack grows. The tip panel reads "WANTS: <flavor>", and says PICK IT ON THE BOARD while another flavor is picked. The HUD scoop icons and three of their colors are gone; the picture uses the real scoop sprites.
+6. **The display case is gone.** Its five tubs were boxes of flavor colors under the flavor board, and they looked like something to tap.
+7. **Not done here:** a customer to look at, and more than one customer per round. Customers and New Yorkers come with the shift conditions of Phase 13.
