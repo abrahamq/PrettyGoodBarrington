@@ -58,9 +58,11 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
           PREVIEW_URL: ${{ steps.preview.outputs.url }}
+          # GITHUB_SHA is a merge commit that GitHub makes for the run; this is the branch's own commit.
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           gh pr comment "${{ github.event.pull_request.number }}" --edit-last --create-if-none \
-            --body "Preview of \`${GITHUB_SHA::7}\`: $PREVIEW_URL (test database, not the live board)"
+            --body "Preview of \`${HEAD_SHA::7}\`: $PREVIEW_URL (test database, not the live board)"
 
   cleanup:
     if: github.event.action == 'closed' && github.event.pull_request.head.repo.full_name == github.repository
