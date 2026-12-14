@@ -1,5 +1,6 @@
 // Draws the page icon (a 16x16 sunset over Main Street, from the title screen) and writes it to public/:
-// favicon.svg for browsers that take SVG, favicon-32.png for the rest, and apple-touch-icon.png for phone home screens.
+// favicon.svg for browsers that take SVG, favicon-32.png for the rest, and apple-touch-icon.png and icon-512.png for
+// phone home screens (public/manifest.webmanifest lists both).
 import { writeFileSync } from 'node:fs';
 import { drawLayers, type Layer } from '../src/art/paint.ts';
 import { createPixelBuffer, pixelBufferTarget, type PixelBuffer } from '../src/art/pixelBuffer.ts';
@@ -37,7 +38,8 @@ const files: [string, string | Uint8Array][] = [
     ['public/favicon.svg', toSvg(icon)],
     ['public/favicon-32.png', encodePng(scaleUp(icon, 2))],
     // A phone draws its own rounded mask, and shows clear pixels as black, so this one has square corners.
-    ['public/apple-touch-icon.png', encodePng(scaleUp(draw(false), 12))]
+    ['public/apple-touch-icon.png', encodePng(scaleUp(draw(false), 12))],
+    ['public/icon-512.png', encodePng(scaleUp(draw(false), 32))]
 ];
 
 for (const [path, contents] of files) {
