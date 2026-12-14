@@ -98,6 +98,17 @@ export const SCENERY = {
     counterSteel: '#7e7c8a',
     chalkboard: '#2f4a3a',
 
+    // Coco's (pink and white) and SoCo (tan, black and white) on the overworld
+    candyPinkDeep: '#c8507a',
+    shinglePink: '#e8849c',
+    shinglePinkLine: '#cf6a84',
+    roofPinkEdge: '#9e3f60',
+    shingleBlack: '#3a3440',
+    shingleBlackLine: '#2b2230',
+    roofBlackEdge: '#1c1620',
+    facadeTan: '#d9c095',
+    facadeTanEdge: '#bfa274',
+
     // Overworld plants and props
     leaf: '#4e8a36',
     leafLight: '#6fae4f',

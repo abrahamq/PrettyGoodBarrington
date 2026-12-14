@@ -218,13 +218,17 @@ function layBuildings(map: MapBuilder): void {
     addStopDoor(map, 'mahaiwe', 'npc-usher', 5, 12, 3);
     addNameplate(map, 'mahaiwe', 'red', mahaiwe, 10);
 
-    const townHall: Building = { col: 13, row: 8, width: 7, height: 5, roof: 'roofSlate', wall: 'wallWhite' };
-    addBuilding(map, townHall);
-    addDecorRow(map, 10, [14, 15, 17, 18], 'window');
-    addDecorRow(map, 12, [14, 18], 'window');
-    map.set('decor', 16, 12, 'door');
-    addStopDoor(map, 'townhall', 'npc-clerk', 16, 12);
-    addNameplate(map, 'townhall', 'ink', townHall, 9);
+    // Coco's, the candy shop: pink with white trim, on the old Town Hall lot.
+    const cocos: Building = {
+        col: 13, row: 8, width: 7, height: 5, roof: 'roofPink', wall: 'wallPink', wallEdges: ['wallPinkTrimWest', 'wallPinkTrimEast']
+    };
+    addBuilding(map, cocos);
+    addDecorRow(map, 10, [14, 18], 'windowPink');
+    addDecorRow(map, 11, [13, 14, 15, 16, 17, 18, 19], 'awningPink');
+    addDecorRow(map, 12, [14, 15, 17, 18], 'windowPink');
+    map.set('decor', 16, 12, 'doorWhite');
+    addStopDoor(map, 'cocos', 'npc-confectioner', 16, 12);
+    addNameplate(map, 'cocos', 'pink', cocos, 9);
 
     const baba: Building = { col: 22, row: 8, width: 7, height: 5, roof: 'roofRed', wall: 'wallBrick' };
     addBuilding(map, baba);
@@ -246,15 +250,15 @@ function layBuildings(map: MapBuilder): void {
     addNameplate(map, 'triplex', 'red', triplex, 3);
 
     const soco: Building = {
-        col: 35, row: 2, width: 6, height: 4, roof: 'roofTeal', wall: 'wallPink', wallEdges: ['wallPinkWest', 'wallPinkEast']
+        col: 35, row: 2, width: 6, height: 4, roof: 'roofBlack', wall: 'wallTan', wallEdges: ['wallTanWest', 'wallTanEast']
     };
     addBuilding(map, soco);
-    addDecorRow(map, 4, [35, 36, 37, 38, 39, 40], 'awningMint');
+    addDecorRow(map, 4, [35, 36, 37, 38, 39, 40], 'awningBlack');
     addDecorRun(map, 36, 5, ['shopSocoLeft', 'shopSocoRight']);
-    map.set('decor', 38, 5, 'doorPlum');
+    map.set('decor', 38, 5, 'doorBlack');
     map.set('buildings', 41, 6, 'sandwichBoard');
     addStopDoor(map, 'soco', 'npc-scooper', 38, 5);
-    addNameplate(map, 'soco', 'cream', soco, 3);
+    addNameplate(map, 'soco', 'ink', soco, 3);
 
     const gbEats: Building = { col: 36, row: 9, width: 7, height: 4, roof: 'roofSlate', wall: 'wallTeal' };
     addBuilding(map, gbEats);

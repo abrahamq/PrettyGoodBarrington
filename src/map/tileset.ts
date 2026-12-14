@@ -165,8 +165,8 @@ const BABA_WINDOW = shopWindow(48, 'ovenGlow', [
     { color: 'red', path: 'M30 9h2v1h-2z M35 10h2v1h-2z M39 9h1v1h-1z' }
 ]);
 const SOCO_WINDOW = shopWindow(32, 'glassLight', [
-    { color: 'pink', path: 'M4 8h7v5h-7z M22 3h4v2h-4z' },
-    { color: 'mintLight', path: 'M12 8h7v5h-7z' },
+    { color: 'whiteCream', path: 'M4 8h7v5h-7z M22 3h4v2h-4z' },
+    { color: 'facadeTan', path: 'M12 8h7v5h-7z' },
     { color: 'bark', path: 'M20 8h7v5h-7z' },
     { color: 'ochre', path: 'M23 5h2v2h-2z' }
 ]);
@@ -466,7 +466,29 @@ export const TILE_ART = {
     shopSocoRight: { blocks: false, layers: piece(SOCO_WINDOW, 1) },
     shopGbEatsLeft: { blocks: false, layers: piece(GB_EATS_WINDOW, 0) },
     shopGbEatsMiddle: { blocks: false, layers: piece(GB_EATS_WINDOW, 1) },
-    shopGbEatsRight: { blocks: false, layers: piece(GB_EATS_WINDOW, 2) }
+    shopGbEatsRight: { blocks: false, layers: piece(GB_EATS_WINDOW, 2) },
+
+    // Coco's: pink and white. SoCo: tan, black and white. Added at the end, so every tile above keeps its id.
+    roofPink: roof('shinglePink', 'shinglePinkLine', 'roofPinkEdge'),
+    wallPinkTrimWest: wall('facadePink', { color: 'whiteCream', path: 'M0 0h3v16h-3z' }),
+    wallPinkTrimEast: wall('facadePink', { color: 'whiteCream', path: 'M13 0h3v16h-3z' }),
+    awningPink: awning('candyPinkDeep', 'whiteCream'),
+    windowPink: {
+        blocks: false,
+        layers: [
+            { color: 'whiteCream', path: 'M0 2h3v12h-3z M13 2h3v12h-3z' },
+            { color: 'ink', path: 'M3 2h10v12h-10z' },
+            { color: 'gold', path: 'M4 3h8v10h-8z' },
+            { color: 'whiteCream', path: 'M7 3h1v10h-1z M4 7h8v1h-8z' }
+        ]
+    },
+    doorWhite: door('whiteCream', 'glassLight'),
+    roofBlack: roof('shingleBlack', 'shingleBlackLine', 'roofBlackEdge'),
+    wallTan: wall('facadeTan'),
+    wallTanWest: wall('facadeTan', { color: 'facadeTanEdge', path: 'M0 0h3v16h-3z' }),
+    wallTanEast: wall('facadeTan', { color: 'facadeTanEdge', path: 'M13 0h3v16h-3z' }),
+    awningBlack: awning('ink', 'whiteCream'),
+    doorBlack: door('shingleBlack', 'glassLight')
 } satisfies Record<string, TileArt>;
 
 export type TileName = keyof typeof TILE_ART;

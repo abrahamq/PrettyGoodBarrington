@@ -41,7 +41,7 @@ All sizes are in game pixels. The game draws at 480x270 and scales up with neare
 | `candy-bag` | 46x50 | The brown paper bag. Thrown candies drop behind it, so its top edge hides what is inside. | Coco's Candy Shop |
 | `candy-gumball`, `candy-sunrise`, `candy-lollipop`, `candy-truffle`, `candy-gummy`, `candy-toffee`, `candy-jellybean`, `candy-gummycluster`, `candy-maple`, `candy-licorice` | 12x12 each | One candy, for the order bubble, the throw, and the result rows. | Coco's Candy Shop |
 | `npc-jack` | 20x44 | `sprites/jack_sprite.png`, painted only (no code placeholder): two 20x22 frames stacked top to bottom. The game shows only the top frame. Feet on the bottom row of each frame. | Overworld |
-| `npc-scooper`, `npc-grillcook`, `npc-usher`, `npc-pizzaiolo`, `npc-projectionist`, `npc-grocer`, `npc-clerk`, `npc-ranger`, `npc-local`, `npc-dog` | 16x24 each | One standing frame, facing down (the local faces up). Feet on the bottom row. | Overworld |
+| `npc-scooper`, `npc-grillcook`, `npc-usher`, `npc-pizzaiolo`, `npc-projectionist`, `npc-grocer`, `npc-confectioner`, `npc-ranger`, `npc-local`, `npc-dog` | 16x24 each | One standing frame, facing down (the local faces up). Feet on the bottom row. | Overworld |
 
 ## Map
 
