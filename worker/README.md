@@ -26,6 +26,8 @@ To empty the local database, stop the Worker and delete `worker/.wrangler/`.
 | `npm run migrate` | Applies the migrations to the hosted database. |
 | `npm run build:game` | Builds the game into `dist/` in the repo root, set to call `/api` on its own origin. |
 | `npm run deploy` | Builds the game, then publishes the game's files and the Worker to Cloudflare. |
+| `npm run migrate:preview` | Applies the migrations to the test database that all previews share. |
+| `npm run preview` | Builds the game, then makes or updates a preview named after the git branch. |
 
 ## API
 
@@ -94,5 +96,18 @@ Settings in `wrangler.jsonc`:
 - `database_id` is the hosted database. Local runs and tests ignore it.
 - `ALLOWED_ORIGINS` lists other origins that can call the API (comma-separated). It holds the GitHub Pages copy of the game.
 - `DEV_ORIGINS` stays `"false"`. `npm run dev` turns it on for local runs only.
+
+## Previews
+
+Each pull request from a branch of this repo gets its own copy of the site. `.github/workflows/preview.yml` runs the tests, builds the game, runs `wrangler preview --name pr-<number>`, and comments the address on the pull request. The address looks like `https://pr-16-main-street-quest-leaderboard.main-street-quest-leaderboard.workers.dev`. A new push updates the same preview, and the workflow deletes it when the pull request closes.
+
+- All previews share one test database, `main-street-quest-preview`. The live board is not touched.
+- A preview address is public, but it sends `X-Robots-Tag: noindex`, so search engines skip it.
+- A pull request from a fork gets no preview, because GitHub gives it no secrets.
+- A pull request with a new file in `migrations/` applies it to the shared test database at once.
+
+To make a preview by hand from your own branch: `npm run migrate:preview`, then `npm run preview`. The name is the git branch. To remove it: `npx wrangler preview delete`.
+
+The `previews` block in `wrangler.jsonc` holds a preview's settings. A preview takes nothing from the top-level settings, so the bindings are listed there again. `wrangler.preview-db.jsonc` names the test database a second time, because `wrangler d1 migrations apply` does not read the `previews` block. `preview_urls` gives previews their `workers.dev` addresses.
 
 The Workers Free plan allows 100,000 requests per day. D1 on that plan allows 5 million rows read and 100,000 rows written per day, and 5 GB. Over a limit, requests fail until 00:00 UTC, and the game says CAN'T REACH THE BOARD. No bill arrives.

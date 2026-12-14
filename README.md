@@ -114,6 +114,8 @@ DECISIONS.md      choices the plan does not cover
 
 The game is live at https://prettygoodbarrington.app. One Cloudflare Worker serves the game's files and the leaderboard API (under `/api`). A push to `main` publishes it: `.github/workflows/deploy-cloudflare.yml` runs the game's tests and the Worker's tests, applies new database migrations, builds the game, and uploads both. It needs the repo secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`; `worker/README.md` says how to make the token.
 
+Each pull request also gets its own preview copy, with a test database; a comment on the pull request gives the address. See `worker/README.md`.
+
 To publish by hand:
 
 1. `cd worker`

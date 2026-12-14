@@ -1,0 +1,14 @@
+// Only for `npm run migrate:preview`. `wrangler d1 migrations apply` does not read the `previews` block of
+// wrangler.jsonc, so the test database that all previews share is named here too. Keep the two ids the same.
+{
+    "$schema": "node_modules/wrangler/config-schema.json",
+    "name": "main-street-quest-leaderboard",
+    "d1_databases": [
+        {
+            "binding": "DB",
+            "database_name": "main-street-quest-preview",
+            "database_id": "3f2d7aae-a126-4f62-b15a-ea1aeb0b42d6",
+            "migrations_dir": "migrations"
+        }
+    ]
+}
