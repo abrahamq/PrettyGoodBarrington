@@ -11,6 +11,8 @@ body {
 }
 
 #game-container {
+    /* The account form is placed over the canvas from here. */
+    position: relative;
     width: 100vw;
     height: 100vh;
     height: 100dvh;

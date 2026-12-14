@@ -1,6 +1,7 @@
 // The username and password boxes of the Account screen. They are real HTML inputs laid over the canvas, not
 // canvas art, so a phone shows its own keyboard, a password manager can fill them, and the password shows as dots.
-// Positions are in game pixels; the form follows the canvas when the window changes size.
+// Positions are in game pixels. The form sits beside the canvas in the same parent, so the two move as one when
+// the window changes size or a phone keyboard scrolls the page.
 import type { Scene } from 'phaser';
 import { GAME_HEIGHT, GAME_WIDTH } from '../layout.ts';
 import { NAME_MAX_LENGTH } from '../net/leaderboardClient.ts';
@@ -22,6 +23,13 @@ export interface CredentialsFormOptions {
     onCancel: () => void;
 }
 
+// The form is laid out at twice the game's size and scaled to the canvas, so its text is always 16 CSS pixels:
+// an iPhone zooms the page when a focused input has smaller text.
+const FORM_SCALE = 2;
+const FORM_WIDTH = GAME_WIDTH * FORM_SCALE;
+const FORM_HEIGHT = GAME_HEIGHT * FORM_SCALE;
+const FORM_FONT_SIZE = 8 * FORM_SCALE;
+
 export class CredentialsForm {
     private readonly canvas: HTMLCanvasElement;
     private readonly form: HTMLFormElement;
@@ -32,7 +40,16 @@ export class CredentialsForm {
         this.canvas = scene.game.canvas;
         this.form = document.createElement('form');
         this.form.autocomplete = 'on';
-        Object.assign(this.form.style, { position: 'fixed', margin: '0', pointerEvents: 'none', fontFamily: FONTS.pixel });
+        Object.assign(this.form.style, {
+            position: 'absolute',
+            width: `${FORM_WIDTH}px`,
+            height: `${FORM_HEIGHT}px`,
+            margin: '0',
+            transformOrigin: '0 0',
+            pointerEvents: 'none',
+            fontFamily: FONTS.pixel,
+            fontSize: `${FORM_FONT_SIZE}px`
+        });
         this.form.addEventListener('submit', (event) => event.preventDefault());
 
         this.usernameInput = this.addInput(options.username, options);
@@ -44,7 +61,7 @@ export class CredentialsForm {
         Object.assign(this.passwordInput, { type: 'password', name: 'password', autocomplete: 'current-password', maxLength: PASSWORD_MAX_LENGTH });
         this.passwordInput.autocapitalize = 'off';
 
-        document.body.appendChild(this.form);
+        (this.canvas.parentElement ?? document.body).appendChild(this.form);
         this.layout();
         window.addEventListener('resize', this.layout);
         scene.scale.on('resize', this.layout);
@@ -120,14 +137,10 @@ export class CredentialsForm {
     }
 
     private readonly layout = (): void => {
-        const bounds = this.canvas.getBoundingClientRect();
-
         Object.assign(this.form.style, {
-            left: `${bounds.left}px`,
-            top: `${bounds.top}px`,
-            width: `${bounds.width}px`,
-            height: `${bounds.height}px`,
-            fontSize: `${(bounds.width / GAME_WIDTH) * 8}px`
+            left: `${this.canvas.offsetLeft}px`,
+            top: `${this.canvas.offsetTop}px`,
+            transform: `scale(${this.canvas.getBoundingClientRect().width / FORM_WIDTH})`
         });
     };
 }
