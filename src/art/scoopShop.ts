@@ -1,8 +1,8 @@
 // Art for Scoop Stack, copied from docs/mocks/SoCo.dc.html: the creamery backdrop (480x270),
 // the waffle cone on its stand, the four scoop flavors, and the scoop icons for the HUD.
 // The mockup's cone, scoops, and flavor names are left out of the backdrop: the scene draws them.
-// The flavor board is 8 pixels wider than the mockup's (it lines up with the display case below),
-// so the names fit at this game's 8px text size.
+// The flavor board is 8 pixels wider than the mockup's, so the names fit at this game's 8px text size.
+// The mockup's display case of tubs is left out: its color boxes looked like something to tap.
 import type { Flavor } from '../logic/scoopStack.ts';
 import type { ColorName } from '../palette.ts';
 import { patternFill, type Layer, type Pattern } from './paint.ts';
@@ -64,13 +64,6 @@ function lamp(cordX: number): Layer[] {
     ];
 }
 
-function tub(x: number, base: ColorName, top: ColorName): Layer[] {
-    return [
-        { color: base, path: rectPath(x, 178, 19, 14) },
-        { color: top, path: rectPath(x, 178, 19, 3) }
-    ];
-}
-
 export const SHOP_BACKGROUND: Layer[] = [
     // Pink striped wall, mint plank wainscot. The mockup's wainscot stops 12 pixels above the counter;
     // here it goes down to the counter, so no strip of wall shows under it.
@@ -101,16 +94,6 @@ export const SHOP_BACKGROUND: Layer[] = [
     ...swatch('darkChoc', 'bark', 'chocShade'),
     ...swatch('strawberry', 'pink', 'strawberryShade'),
     ...swatch('mintChip', 'mintLight', 'mintTrimDark'),
-
-    // Display case with five tubs
-    { color: 'ink', path: rectPath(356, 160, 116, 36) },
-    { color: 'caseGlass', path: rectPath(358, 162, 112, 32) },
-    ...tub(361, 'vanillaIce', 'white'),
-    ...tub(383, 'bark', 'chocShine'),
-    ...tub(405, 'pink', 'strawberryShine'),
-    ...tub(427, 'mintLight', 'mintShine'),
-    ...tub(449, 'vanillaIce', 'white'),
-    { color: 'white', path: rectPath(358, 162, 112, 2) },
 
     // Counter: white top, mint trim, wood front
     { color: 'whiteCream', path: rectPath(0, 194, 480, 6) },
@@ -155,10 +138,3 @@ export const SCOOPS: Record<Flavor, Layer[]> = {
     strawberry: [...PLAIN_SCOOPS.strawberry, { color: 'strawberrySeed', path: 'M11 5h1v1h-1z M18 8h1v1h-1z M8 10h1v1h-1z' }],
     mintChip: [...PLAIN_SCOOPS.mintChip, { color: 'ink', path: 'M9 6h1v1h-1z M16 4h1v1h-1z M20 9h1v1h-1z M12 10h1v1h-1z M5 11h1v1h-1z' }]
 };
-
-// 28x18 HUD icons: a plain scoop for each stacked flavor, and a faded one for scoops still to go.
-export function scoopIcon(flavor: Flavor): Layer[] {
-    return PLAIN_SCOOPS[flavor];
-}
-
-export const EMPTY_SCOOP_ICON: Layer[] = scoop('scoopOutline', 'emptyScoop', 'parchment', 'emptyScoopShade');

@@ -52,7 +52,8 @@ Claude Code can make worktrees too: `claude -w my-feature` puts one in `.claude/
 | Talk, read a sign, next page | Space, Enter, or Z (face the person first) | Tap the person or sign; tap anywhere for the next page |
 | Enter a shop | Walk into its door | Tap the shopkeeper in the doorway |
 | Passport | P | Tap `[P] PASSPORT` |
-| Drop a scoop (Scoop Stack) | Space, Enter, Z, or A | Tap anywhere, or tap `[A] DROP` |
+| Pick a flavor (Scoop Stack) | Up/Down or W/S, or 1-4 | Tap the flavor on the board |
+| Drop a scoop (Scoop Stack) | Space, Enter, Z, or A | Tap anywhere else, or tap `[A] DROP` |
 | Grill a patty (Order Up!) | Left/Right to pick a spot, then Space, Enter, Z, or A; or 1-4 | Tap a grill spot: add, flip, serve, or toss |
 | Hit a note (Curtain Call) | Left, Down, Up, Right, or D, F, J, K | Tap the lane (outer lanes reach the screen edges) |
 | Trim the hedge (Trim the GB, from Jack) | Drag the mouse along the edges of the letters; or steer the clippers with Arrow keys or WASD | Drag a finger along the edges of the letters |
