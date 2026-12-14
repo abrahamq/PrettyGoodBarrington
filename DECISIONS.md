@@ -211,3 +211,9 @@ Choices that `docs/PLAN.md` does not cover. Each entry says what we chose and wh
 6. **You make the API token and both secrets.** The token is a credential for your Cloudflare account, so it goes from the Cloudflare dashboard to GitHub by your hand only.
 7. **The GitHub Pages workflow stays.** It still publishes the second copy on each push.
 
+## Title menu first (2026-12-13)
+
+1. **No PRESS START.** You asked to drop it. The title screen opens with the menu (NEW GAME, CONTINUE, LEADERBOARD, OPTIONS). Item 6 of the first Title decision above no longer applies.
+2. **Audio unlock is now the first menu pick.** Phaser unlocks Web Audio on the first touch, click, or key press on the page. That was PRESS START; it is now the tap or key that picks a menu row. Curtain Call still plays on the page clock if Web Audio is not running.
+3. **`onFirstInput` is removed.** Only PRESS START used it, so `src/ui/input.ts` is gone.
+

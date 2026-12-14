@@ -127,7 +127,7 @@ export class CharacterSelect extends Scene {
     }
 
     private back(): void {
-        this.scene.start('Title', { showMenu: true });
+        this.scene.start('Title');
     }
 }
 

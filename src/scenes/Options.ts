@@ -68,7 +68,7 @@ export class Options extends Scene {
     }
 
     private back(): void {
-        this.scene.start('Title', { showMenu: true });
+        this.scene.start('Title');
     }
 }
 

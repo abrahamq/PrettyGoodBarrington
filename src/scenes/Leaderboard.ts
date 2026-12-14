@@ -75,7 +75,7 @@ export class Leaderboard extends Scene {
     }
 
     private addButtons(): void {
-        const back = () => this.scene.start('Title', { showMenu: true });
+        const back = () => this.scene.start('Title');
 
         if (!hasSave()) {
             new Button(this, CENTER_X - BUTTON_WIDTH / 2, BUTTON_Y, BUTTON_WIDTH, BUTTON_HEIGHT, 'BACK', 'secondary', back);
@@ -98,7 +98,7 @@ export class Leaderboard extends Scene {
                 break;
             case 'Escape':
             case 'Backspace':
-                this.scene.start('Title', { showMenu: true });
+                this.scene.start('Title');
                 break;
         }
     };
