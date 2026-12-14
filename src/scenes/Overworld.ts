@@ -19,7 +19,8 @@ import { interactableAt, readMap, zoneLabelAt, type Interactable, type MapInfo, 
 import { TILESET_NAME } from '../map/tileset.ts';
 import { colorHex, colorNumber, type ColorName } from '../palette.ts';
 import {
-    applyResult, applySideGameResult, isMinigameResult, isSideGameResult, type MinigameResult, type SideGameResult
+    applyCandyShopResult, applyResult, applySideGameResult, isCandyShopResult, isMinigameResult, isSideGameResult,
+    type CandyShopResult, type MinigameResult, type SideGameResult
 } from '../state/progress.ts';
 import { writeSave, type SaveData } from '../state/save.ts';
 import { currentSave, startSession } from '../state/session.ts';
@@ -29,6 +30,7 @@ import type { UI } from './UI.ts';
 interface OverworldData {
     result?: unknown;
     sideGameResult?: unknown;
+    candyShopResult?: unknown;
 }
 
 const STEP_MS = 200;
@@ -83,7 +85,11 @@ export class Overworld extends Scene {
         if (sideGameResult) {
             this.save = applySideGameResult(this.save, sideGameResult);
         }
-        if (result || sideGameResult) {
+        const candyShopResult = isCandyShopResult(data?.candyShopResult) ? data.candyShopResult : undefined;
+        if (candyShopResult) {
+            this.save = applyCandyShopResult(this.save, candyShopResult);
+        }
+        if (result || sideGameResult || candyShopResult) {
             startSession(this, this.save);
             writeSave(this.save);
         }
@@ -113,6 +119,9 @@ export class Overworld extends Scene {
             }
             if (sideGameResult) {
                 this.showSideGameResultLine(sideGameResult);
+            }
+            if (candyShopResult) {
+                this.showCandyShopResultLine(candyShopResult);
             }
         });
     }
@@ -365,6 +374,16 @@ export class Overworld extends Scene {
         }
     }
 
+    // Quitting gets no line. Coco's pays but never stamps, so its line names the pay.
+    private showCandyShopResultLine(result: CandyShopResult): void {
+        const script = STOP_SCRIPTS.cocos;
+
+        if (result.finished && script.kind === 'playable') {
+            const pay = `$${(result.payCents / 100).toFixed(2)}`;
+            this.ui.showDialogue({ speaker: script.speaker, paragraphs: script.win.map((line) => fillNames(line).replace('{pay}', pay)) });
+        }
+    }
+
     // Quitting (a score of 0) gets no line.
     private showSideGameResultLine(result: SideGameResult): void {
         if (result.score === 0) {
@@ -387,7 +406,8 @@ export class Overworld extends Scene {
         }
 
         this.leave();
-        this.scene.start(sceneKey, { stopId });
+        // Coco's starts at the player's saved level; the other games ignore it.
+        this.scene.start(sceneKey, { stopId, level: this.save.candyLevel });
     }
 
     private backToTitle(): void {
