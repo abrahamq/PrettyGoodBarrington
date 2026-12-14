@@ -14,6 +14,7 @@ import { OrderUp } from './scenes/minigames/OrderUp.ts';
 import { ScoopStack } from './scenes/minigames/ScoopStack.ts';
 import { Options } from './scenes/Options.ts';
 import { Overworld } from './scenes/Overworld.ts';
+import { PlayerName } from './scenes/PlayerName.ts';
 import { Title } from './scenes/Title.ts';
 import { UI } from './scenes/UI.ts';
 
@@ -42,7 +43,8 @@ const config: Phaser.Types.Core.GameConfig = {
         ScoopStack,
         OrderUp,
         CurtainCall,
-        HedgeTrim
+        HedgeTrim,
+        PlayerName
     ]
 };
 

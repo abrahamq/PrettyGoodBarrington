@@ -17,7 +17,6 @@ const PLACE = 'GREAT BARRINGTON, MA';
 const TAGLINE = 'A downtown adventure in the Berkshires';
 const TAGLINE_PADDING = { x: 7, y: 3 };
 const PLACE_Y = 12;
-const PLAYER_NAME = { x: 6, y: 6 };
 const LOGO_Y = [26, 56];
 const LOGO_SIZE = 24;
 const TAGLINE_Y = 94;
@@ -44,7 +43,6 @@ export class Title extends Scene {
         this.visit += 1;
         this.add.image(0, 0, TEXTURES.titleBackground).setOrigin(0);
         addHeading(this);
-        addPlayerName(this);
         this.openMenu();
         if (!data.saveChecked) {
             this.checkAccountSave();
@@ -133,13 +131,6 @@ function addHeading(scene: Scene): void {
     addLogoLine(scene, 'MAIN STREET', LOGO_Y[0]);
     addLogoLine(scene, 'QUEST', LOGO_Y[1]);
     addTagline(scene, TAGLINE_Y);
-}
-
-function addPlayerName(scene: Scene): void {
-    const account = loadAccount();
-    if (account) {
-        addShadowedText(scene, PLAYER_NAME.x, PLAYER_NAME.y, account.username, 'cream', [{ color: 'ink', offset: 1 }]);
-    }
 }
 
 function addLogoLine(scene: Scene, text: string, y: number): void {
