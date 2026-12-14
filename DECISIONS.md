@@ -217,3 +217,13 @@ Choices that `docs/PLAN.md` does not cover. Each entry says what we chose and wh
 2. **Audio unlock is now the first menu pick.** Phaser unlocks Web Audio on the first touch, click, or key press on the page. That was PRESS START; it is now the tap or key that picks a menu row. Curtain Call still plays on the page clock if Web Audio is not running.
 3. **`onFirstInput` is removed.** Only PRESS START used it, so `src/ui/input.ts` is gone.
 
+## Pull request previews (2026-12-14)
+
+1. **Cloudflare Workers Previews.** You asked for an environment for each branch. `wrangler preview` makes a named copy of the Worker with the game's files and the API on one address, so it matches the live setup. The feature is in open beta.
+2. **One preview for each pull request, named `pr-<number>`.** `.github/workflows/preview.yml` makes or updates it on each push, edits one comment with the address, and deletes the preview when the pull request closes.
+3. **One shared test database.** `main-street-quest-preview`, in eastern North America. A preview cannot write to the live board. A database for each pull request was more setup than this game needs.
+4. **Addresses on `workers.dev`.** `preview_urls` is `true`. The live site's own `workers.dev` address stays off. These addresses are public and send `noindex`. A preview on the game's own domain needs a wildcard DNS name and has no `noindex`, so it is not used.
+5. **Its own rate limit counter.** The preview's `WRITE_LIMITER` uses namespace `1002`, so test writes do not use up the live site's limit (namespace `1001`).
+6. **No previews for forks.** GitHub gives a fork's pull request no secrets.
+7. **A second small config file.** `wrangler d1 migrations apply` does not read the `previews` block, so `worker/wrangler.preview-db.jsonc` names the test database for `npm run migrate:preview`. The id is in two files.
+
