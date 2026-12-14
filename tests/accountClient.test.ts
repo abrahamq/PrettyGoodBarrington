@@ -27,13 +27,13 @@ function fakeFetch(status: number, body: unknown): FetchLike & { calls: Recorded
 const session = { token: 'session-token', username: 'ABE' };
 
 describe('passwordProblem', () => {
-    it('accepts 8 to 72 characters', () => {
-        expect(passwordProblem('x'.repeat(8))).toBeNull();
+    it('accepts 5 to 72 characters', () => {
+        expect(passwordProblem('x'.repeat(5))).toBeNull();
         expect(passwordProblem('x'.repeat(72))).toBeNull();
     });
 
     it('names a password that is too short or too long', () => {
-        expect(passwordProblem('x'.repeat(7))).toBe('password_too_short');
+        expect(passwordProblem('x'.repeat(4))).toBe('password_too_short');
         expect(passwordProblem('x'.repeat(73))).toBe('password_too_long');
     });
 });
