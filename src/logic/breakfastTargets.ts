@@ -38,11 +38,11 @@ export function basketBox(index: number): Box {
 }
 
 export function slotBox(index: number): Box {
-    return { x: KITCHEN.slotX[index] - 1, y: 106, width: 28, height: 22 };
+    return { x: KITCHEN.slotX[index] - 1, y: 126, width: 28, height: 22 };
 }
 
 export function leverBox(index: number): Box {
-    return { x: KITCHEN.slotX[index] + 6, y: 146, width: 14, height: 32 };
+    return { x: KITCHEN.slotX[index] + 6, y: 156, width: 14, height: 28 };
 }
 
 export function plateBox(index: number): Box {

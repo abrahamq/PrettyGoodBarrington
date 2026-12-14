@@ -13,7 +13,7 @@ import { playKitchenSound } from '../../audio/kitchenSounds.ts';
 import { BREAKFAST, KITCHEN } from '../../data/breakfast.ts';
 import type { StopId } from '../../data/stops.ts';
 import {
-    drop, dropTargets, eggStage, flashOn, friesStage, meatStage, newBreakfast, newYorkerChanceFor, pickUp, shiftPay, smokeFor, start, tap, taxiMarks, timeLeft, update,
+    drop, dropTargets, eggStage, flashOn, friesStage, meatStage, newBreakfast, newYorkerChanceFor, pickUp, shiftPay, sizzleFrame, smokeFor, start, tap, taxiMarks, timeLeft, update,
     type BreakfastEvent, type BreakfastState, type Held, type Meat, type Plate, type PlateResult, type Target, type Ticket
 } from '../../logic/breakfast.ts';
 import { dropBox, dropCandidates, pickTarget, pressCandidates, type Box } from '../../logic/breakfastTargets.ts';
@@ -106,7 +106,7 @@ export class BreakfastRush extends Scene {
         this.pointerId = null;
 
         this.add.image(0, 0, TEXTURES.kitchenBackground).setOrigin(0);
-        addPixelText(this, centeredX('TOAST-O 4', 408), 133, 'TOAST-O 4', 'red');
+        addPixelText(this, centeredX('TOAST-O 4', 408), 150, 'TOAST-O 4', 'red');
 
         this.glows = this.add.graphics().setDepth(DEPTH.smoke);
         this.frame = this.add.graphics().setDepth(DEPTH.plate);
@@ -282,6 +282,11 @@ export class BreakfastRush extends Scene {
             if (meat) {
                 const [x, y] = KITCHEN.meatRows[i];
                 this.sprite(meatSprite({ kind: meat.kind, stage: meatStage(meat.kind, state.time - meat.born) }, false), x, y, DEPTH.food);
+                // Oil flecks spray past the strip, so they draw above every row.
+                const fleck = sizzleFrame(meat.kind, state.time - meat.born);
+                if (fleck >= 0) {
+                    this.sprite(`sizzle_${meat.kind}_${fleck}`, x - 10, y - (meat.kind === 'bacon' ? 16 : 14), DEPTH.food + 0.5);
+                }
             }
         });
         state.baskets.forEach((basket, i) => {
@@ -289,23 +294,27 @@ export class BreakfastRush extends Scene {
             this.sprite(basket ? `basket_${friesStage(state.time - basket.born)}` : 'basket_empty', x, KITCHEN.basketY, DEPTH.basket);
             if (basket) {
                 this.sprite(`bubbles_${frame}`, x, KITCHEN.basketY, DEPTH.basket + 0.5);
+                const fleck = sizzleFrame('fries', state.time - basket.born);
+                if (fleck >= 0) {
+                    this.sprite(`sizzle_fries_${fleck}`, x - 10, KITCHEN.basketY - 16, DEPTH.basket + 0.6);
+                }
             }
         });
         state.slots.forEach((slot, i) => {
             const x = KITCHEN.slotX[i];
             if (slot && !slot.down) {
                 const width = BREAKFAST_SLICE_WIDTH[slot.bread];
-                this.sprite(`peek_${slot.bread}_${slot.level}`, x + Math.floor((26 - width) / 2), 110, DEPTH.food);
+                this.sprite(`peek_${slot.bread}_${slot.level}`, x + Math.floor((26 - width) / 2), 130, DEPTH.food);
             }
             if (slot && slot.down) {
-                this.glows.fillStyle(colorNumber('toasterGlow'), 0.35).fillRect(x - 1, 119, 28, 5);
-                this.glows.fillStyle(colorNumber('toasterGlow'), 1).fillRect(x + 1, 122, 24, 1);
+                this.glows.fillStyle(colorNumber('toasterGlow'), 0.35).fillRect(x - 1, 139, 28, 5);
+                this.glows.fillStyle(colorNumber('toasterGlow'), 1).fillRect(x + 1, 142, 24, 1);
                 const smoke = smokeFor(state.time - slot.born);
                 if (smoke !== 'none') {
-                    this.sprite(`smoke_${SMOKE_SPRITES[smoke]}_${frame}`, x, 98, DEPTH.smoke);
+                    this.sprite(`smoke_${SMOKE_SPRITES[smoke]}_${frame}`, x - 1, 102, DEPTH.smoke);
                 }
             }
-            this.sprite('knob', x + 8, slot && slot.down ? 172 : 148, DEPTH.food);
+            this.sprite('knob', x + 8, slot && slot.down ? 176 : 158, DEPTH.food);
         });
 
         const heldPlate = state.held?.cat === 'plate' ? state.held.index : -1;
@@ -546,7 +555,7 @@ function heldSprite(state: BreakfastState, held: Exclude<Held, { cat: 'plate' }>
 function outlineBox(target: Target): Box {
     switch (target.kind) {
         case 'slot':
-            return { x: KITCHEN.slotX[target.index] - 4, y: 116, width: 34, height: 14 };
+            return { x: KITCHEN.slotX[target.index] - 4, y: 136, width: 34, height: 14 };
         case 'basket':
             return { x: KITCHEN.basketX[target.index] - 2, y: 130, width: 48, height: 62 };
         case 'plate':

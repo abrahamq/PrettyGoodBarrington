@@ -13,6 +13,9 @@ export const BREAKFAST = {
     sausage: { browned: 10, burnt: 22 },
     toast: { toasted: 8, burnt: 20 },
     fries: { golden: 10, burnt: 30 },
+    // Oil flecks on bacon, sausage and home fries once they are ready: slow at first, speeding up until they
+    // burn, then staying at the fast speed. Frames a second, over a loop of 4 frames.
+    sizzle: { slowFps: 3, fastFps: 16, frames: 4 },
     // Smoke from a slot whose slice is down: a white wisp once toasted, grey smoke for the 4 s before it burns,
     // then black smoke.
     smoke: { white: 8, grey: 16, black: 20 },

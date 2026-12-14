@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { BREAKFAST } from '../src/data/breakfast.ts';
 import {
     EMPTY_PLATE, canDrop, drop, eggStage, flashOn, friesStage, meatStage, newBreakfast, newYorkerChanceFor, payFor, pickUp,
-    putBack, scorePlate, shiftPay, slotLevel, smokeFor, start, tap, taxiMarks, toastLevel, update,
+    putBack, scorePlate, shiftPay, sizzleFrame, slotLevel, smokeFor, start, tap, taxiMarks, toastLevel, update,
     type BreakfastState, type Plate, type Target, type Ticket
 } from '../src/logic/breakfast.ts';
 import { grow, pickTarget, pressCandidates } from '../src/logic/breakfastTargets.ts';
@@ -47,6 +47,31 @@ describe('cook stages', () => {
 
     it('smokes white once toasted, grey for the 4 s before burning, and black when burnt', () => {
         expect([7.9, 8, 15.9, 16, 19.9, 20].map(smokeFor)).toEqual(['none', 'white', 'white', 'grey', 'grey', 'black']);
+    });
+});
+
+describe('oil flecks', () => {
+    // How many times the frame changes in one second starting at `from`, sampled at 60 frames a second.
+    function changesPerSecond(kind: 'bacon' | 'sausage' | 'fries', from: number): number {
+        let changes = 0;
+        for (let i = 1; i <= 60; i++) {
+            if (sizzleFrame(kind, from + i / 60) !== sizzleFrame(kind, from + (i - 1) / 60)) {
+                changes++;
+            }
+        }
+        return changes;
+    }
+
+    it('starts only when the food is ready', () => {
+        expect([sizzleFrame('bacon', 7.9), sizzleFrame('sausage', 9.9), sizzleFrame('fries', 9.9)]).toEqual([-1, -1, -1]);
+        expect(sizzleFrame('bacon', 8)).toBe(0);
+    });
+
+    it('speeds up from about 3 a second when ready to about 16 just before burning, then stays at 16', () => {
+        expect(changesPerSecond('bacon', 8)).toBeLessThanOrEqual(4);
+        expect(changesPerSecond('bacon', 19)).toBeGreaterThanOrEqual(14);
+        expect(changesPerSecond('bacon', 40)).toBe(16);
+        expect(changesPerSecond('fries', 60)).toBe(16);
     });
 });
 

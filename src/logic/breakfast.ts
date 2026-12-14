@@ -195,6 +195,25 @@ export function smokeFor(seconds: number): Smoke {
     return seconds < white ? 'none' : seconds < grey ? 'white' : seconds < black ? 'grey' : 'black';
 }
 
+// Which oil-fleck frame to show on meat or fries cooked `seconds`, or -1 before they are ready. The speed rises
+// steadily from slowFps when ready to fastFps when burnt, then stays there. The frame is the total of that speed
+// over time, so it needs no state and never jumps backward.
+export function sizzleFrame(kind: MeatKind | 'fries', seconds: number): number {
+    const [ready, burnt] = kind === 'bacon'
+        ? [BREAKFAST.bacon.crispy, BREAKFAST.bacon.burnt]
+        : kind === 'sausage'
+            ? [BREAKFAST.sausage.browned, BREAKFAST.sausage.burnt]
+            : [BREAKFAST.fries.golden, BREAKFAST.fries.burnt];
+    if (seconds < ready) {
+        return -1;
+    }
+    const { slowFps, fastFps, frames } = BREAKFAST.sizzle;
+    const span = burnt - ready;
+    const t = Math.min(seconds - ready, span);
+    const phase = slowFps * t + ((fastFps - slowFps) * t * t) / (2 * span) + fastFps * Math.max(0, seconds - burnt);
+    return Math.floor(phase) % frames;
+}
+
 // How many seconds of toasting a level stands for, so a slice pushed back down picks up where it left off.
 function toastSeconds(level: ToastLevel): number {
     return level === 'plain' ? 0 : level === 'toasted' ? BREAKFAST.toast.toasted : BREAKFAST.toast.burnt;

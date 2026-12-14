@@ -214,7 +214,7 @@ Match `GBEats.dc.html` for the layout and `GBEatsStages.dc.html` for the sprite 
 
 **Moving things.** Everything moves by drag and drop, or by tap to pick up then tap where it goes. While the player holds something, the places it can go get a dashed gold outline.
 
-**Doneness.** Each item cooks on its own clock and changes sprite at each stage. Pulling an item off the heat (onto a plate) freezes its stage.
+**Doneness.** Each item cooks on its own clock and changes sprite at each stage. Pulling an item off the heat (onto a plate) freezes its stage. (Playtesting on 2026-12-13 slowed every stage and lengthened the shift to 3 minutes; `src/data/breakfast.ts` has the numbers now in use, and they win over the tables below.)
 
 | Item | Stages (seconds since it started cooking) | Look |
 |---|---|---|
