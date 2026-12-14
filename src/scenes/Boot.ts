@@ -37,6 +37,8 @@ export class Boot extends Scene {
         this.sound.mute = !loadSettings().sound;
         const shortcut = devShortcut();
 
+        this.scene.launch('PlayerName');
+
         if (shortcut) {
             startSession(this, loadSave() ?? newSave());
             this.scene.start(shortcut.scene, shortcut.data);

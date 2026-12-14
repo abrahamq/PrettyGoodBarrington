@@ -9,7 +9,7 @@ const ERROR_MESSAGES: Record<LeaderboardError, string> = {
     name_taken: 'THAT NAME IS TAKEN',
     name_not_allowed: 'PLEASE PICK A NICER NAME',
     name_invalid: 'LETTERS AND NUMBERS ONLY',
-    password_invalid: 'PASSWORD: 8 TO 72 CHARACTERS',
+    password_invalid: 'PASSWORD: 5 TO 72 CHARACTERS',
     bad_login: 'WRONG NAME OR PASSWORD',
     too_many_tries: 'TOO MANY TRIES. WAIT 15 MINUTES.',
     bad_save: 'THE SERVER REFUSED THE SAVE',
@@ -28,7 +28,7 @@ const NAME_PROBLEM_MESSAGES: Record<NameProblem, string> = {
 };
 
 const PASSWORD_PROBLEM_MESSAGES: Record<PasswordProblem, string> = {
-    password_too_short: 'PASSWORD: AT LEAST 8 CHARACTERS',
+    password_too_short: 'PASSWORD: AT LEAST 5 CHARACTERS',
     password_too_long: 'PASSWORD: AT MOST 72 CHARACTERS'
 };
 
