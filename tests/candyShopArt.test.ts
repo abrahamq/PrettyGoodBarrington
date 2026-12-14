@@ -2,7 +2,7 @@
 // and customer looks and faces.
 import { describe, expect, it } from 'vitest';
 import {
-    BAG_HEIGHT, BAG_WIDTH, CANDY_ART, CANDY_BAG, CANDY_SIZE, CUSTOMER_CROP_HEIGHT, JAR_AREAS, JAR_HEIGHT, JAR_WIDTH, pickCustomerLook
+    BAG_HEIGHT, BAG_WIDTH, CANDY_ART, CANDY_BAG, CANDY_SIZE, CUSTOMER_CROP_HEIGHT, JAR_AREAS, JAR_HEIGHT, JAR_WIDTH, jarAt, pickCustomerLook
 } from '../src/art/candyShop.ts';
 import type { Layer } from '../src/art/paint.ts';
 import { CHARACTER_HEIGHT, NPC_ART, customerLayers } from '../src/art/people.ts';
@@ -38,6 +38,12 @@ describe('jars', () => {
             expect(jar.x + JAR_WIDTH).toBeLessThanOrEqual(GAME_WIDTH);
             expect(jar.y + JAR_HEIGHT).toBeLessThanOrEqual(GAME_HEIGHT);
         }
+    });
+
+    it('finds the jar under a tap, or none', () => {
+        expect(jarAt(JAR_AREAS[0].x + 1, JAR_AREAS[0].y + 1)).toBe(0);
+        expect(jarAt(JAR_AREAS[7].x + JAR_WIDTH - 1, JAR_AREAS[7].y + JAR_HEIGHT - 1)).toBe(7);
+        expect(jarAt(400, 250)).toBeNull();
     });
 
     it('keeps the tap areas from overlapping', () => {

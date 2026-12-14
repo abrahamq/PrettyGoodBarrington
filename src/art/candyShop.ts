@@ -62,6 +62,12 @@ export function pickCustomerLook(nyVisitor: boolean, seed: number): [CustomerLoo
     return [{ skin, neck, hair: pick(HAIRS), shirt: pick(SHIRTS), pants: pick(PANTS), hat: pick(HATS), nyVisitor: false }, next];
 }
 
+// The jar under a tap at (x, y), in shelf order, or null when the tap misses every jar.
+export function jarAt(x: number, y: number): number | null {
+    const index = JAR_AREAS.findIndex((jar) => x >= jar.x && x < jar.x + JAR_WIDTH && y >= jar.y && y < jar.y + JAR_HEIGHT);
+    return index === -1 ? null : index;
+}
+
 export const CANDY_ART: Record<CandyId, Layer[]> = {
     gumball: [
         { color: 'ink', path: 'M4 0h4v1h-4z M2 1h2v1h-2z M8 1h2v1h-2z M1 2h1v1h-1z M10 2h1v1h-1z M1 3h1v1h-1z M10 3h1v1h-1z M0 4h1v1h-1z M11 4h1v1h-1z M0 5h1v1h-1z M11 5h1v1h-1z M0 6h1v1h-1z M11 6h1v1h-1z M0 7h1v1h-1z M11 7h1v1h-1z M1 8h1v1h-1z M10 8h1v1h-1z M1 9h1v1h-1z M10 9h1v1h-1z M2 10h2v1h-2z M8 10h2v1h-2z M4 11h4v1h-4z' },
