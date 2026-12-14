@@ -227,3 +227,15 @@ Choices that `docs/PLAN.md` does not cover. Each entry says what we chose and wh
 6. **No previews for forks.** GitHub gives a fork's pull request no secrets.
 7. **A second small config file.** `wrangler d1 migrations apply` does not read the `previews` block, so `worker/wrangler.preview-db.jsonc` names the test database for `npm run migrate:preview`. The id is in two files.
 
+## Coco's Candy Shop (2026-12-13)
+
+1. **Coco's replaces Town Hall.** It stands on Town Hall's lot on Main St, pink with white trim, and takes `townhall`'s place in `stops.ts`, so there are still 8 stops. Nothing else on the map moves. In the same change, SoCo becomes tan, black and white.
+2. **No passport stamp.** A shift never stamps. Stamps go away in Phase 14 anyway.
+3. **Pay is worked out and shown, and goes nowhere.** Nothing banks it until money and days are in the save (Phases 11–12). It is in cents: $3 × the order's level, ×1.5 for a perfect bag, $0 when upset.
+4. **No days yet.** The HUD always says Monday, so every shift is a weekday shift: 8 customers, 1 in 10 an NY visitor. There is no NEXT DAY; the end screen goes back to the map. The weekend numbers (10 customers, 1 in 3) wait for Phase 13.
+5. **Levels still move.** 5 perfect bags up, 2 upset in a row down, 1–6 for the player, 7 for NY visitors only. The level is saved between visits.
+6. **Every jar tap is final.** There is no Empty Bag button. This answers the spec's open question.
+7. **The ×n count stays.** A small count by the bag shows how many candies have gone in.
+8. **No patience cue for now.** Filling the bag has no time limit.
+9. **Keyboard: a cursor over the jars.** Arrow keys move a highlight over the 2×5 jars and A drops a candy. There are no number-key shortcuts.
+10. **Rules first.** `src/data/candyShop.ts` holds every number, `src/logic/candyShop.ts` the rules, with tests in `tests/candyShop.test.ts`. Time is passed in (`updateCandyShop(state, deltaMs)`), so tests play a whole shift without a clock. Orders and NY visitors come from a seeded generator, now shared in `src/logic/random.ts` (moved out of `orderUp.ts`).

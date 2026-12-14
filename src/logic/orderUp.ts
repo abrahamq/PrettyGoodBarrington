@@ -6,6 +6,7 @@
 // so medium and well patties need their flip at the right moment. Burnt patties can only be tossed.
 // The right doneness earns a tip scaled by the patience left on the ticket; the wrong one earns nothing.
 // The round lasts 90 seconds; $10 in tips wins. Money is counted in cents to avoid rounding errors.
+import { random } from './random.ts';
 
 export type Doneness = 'raw' | 'rare' | 'medium' | 'well' | 'burnt';
 export type OrderDoneness = 'rare' | 'medium' | 'well';
@@ -255,12 +256,4 @@ function addTicket(state: OrderUpState): OrderUpState {
         seed: seed3,
         events: [...state.events, { kind: 'newTicket', ticketId: ticket.id }]
     };
-}
-
-// "Mulberry32", a small, fast random-number generator. Returns a number in [0, 1) and the next seed.
-function random(seed: number): [number, number] {
-    const next = (seed + 0x6d2b79f5) | 0;
-    let r = Math.imul(next ^ (next >>> 15), 1 | next);
-    r = (r + Math.imul(r ^ (r >>> 7), 61 | r)) ^ r;
-    return [((r ^ (r >>> 14)) >>> 0) / 4294967296, next];
 }
