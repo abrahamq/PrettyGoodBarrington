@@ -1,5 +1,6 @@
 // The shared way to call the server in worker/. Every call resolves to { ok: true, value } or
-// { ok: false, error } and never throws, so a scene only has to pick a message. The game does not need the server.
+// { ok: false, error } and never throws, so a scene only has to pick a message. The game needs the server to sign up
+// and to log in; after that it plays with no network.
 import { isRecord } from '../state/storage.ts';
 
 export const REQUEST_TIMEOUT_MS = 5000;

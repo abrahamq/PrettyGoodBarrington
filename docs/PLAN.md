@@ -11,7 +11,7 @@ This plan is written for Claude Code. Work through it one phase at a time. At th
 - **Mobile-first, no app stores.** The game runs in a phone browser and installs as a PWA ("Add to Home Screen"). It must also work on desktop with a keyboard.
 - **Engine:** Phaser 4, TypeScript, bundled with Vite. Scaffold with `npm create @phaserjs/game@latest` and pick Web Bundler → Vite → TypeScript. (Changed from JavaScript on 2026-09-27; see `DECISIONS.md`.)
 - **Allowed dependencies:** `phaser`, `vite`, `vitest`, `vite-plugin-pwa`, and `typescript`. Ask before adding anything else.
-- **A small server for accounts.** The Cloudflare Worker in `worker/` (added for the leaderboard on 2026-09-30; it replaced a Rails API on 2026-12-13) also holds player accounts and their saves from Phase 10A. The game must still start and play as a guest with no network, with all state in `localStorage`; a guest has no leaderboard row and no save on the server. See `DECISIONS.md`.
+- **A small server for accounts.** The Cloudflare Worker in `worker/` (added for the leaderboard on 2026-09-30; it replaced a Rails API on 2026-12-13) also holds player accounts and their saves from Phase 10A. An account is mandatory: the first run on a device needs the network to sign up or log in. After that the game must start and play with no network, with all state in `localStorage`. (Changed on 2026-12-13; the first version of this rule kept guest play. See `DECISIONS.md`.)
 - **I'm newer to JavaScript** (my background is Ruby). Keep code plain and readable, and prefer small, well-named functions over clever abstractions. Add a short comment at the top of each file explaining what it does.
 
 ## Visual spec
@@ -515,14 +515,14 @@ Build this before Phase 11. A player makes an account with a username and a pass
 **Game:**
 - **Account scene.** Opened from the Title menu, with Sign Up, Log In, and Log Out. It replaces the Name Entry scene. The username and password boxes are real HTML inputs laid over the canvas, so a phone shows its own keyboard and a password manager can fill them. The password shows as dots and has a show/hide button. (Changed on 2026-12-13 from the letter grid; see `DECISIONS.md`.)
 - **Code.** `src/state/account.ts` keeps the username and session token in `localStorage`. The requests go in `src/net/`. Only those two places know about accounts.
-- **At log-in,** load the save from the server. If the device also has a guest save, ask which one to keep.
+- **At log-in,** load the save from the server. If the device also has a save (from before accounts, or from a session that ended), ask which one to keep.
 - **While logged in,** send the save to the server each time the game saves locally. If the network is down, keep playing and try again at the next save. The game never waits on the server.
-- **Guest play stays.** New Game works with no account and no network. The Title screen shows who is logged in.
+- **An account is mandatory.** With no account on the device, the Title screen opens the Account scene in place of its menu. A logged-in player can play with no network. The Title menu shows who is logged in. (Changed on 2026-12-13 from "guest play stays".)
 - **Leaderboard.** It needs an account from now on. Remove the token-only `POST /players` path once the claim path works.
 
 **Tests:** Worker specs for sign-up, log-in, a wrong password, a taken name, an expired session, the rate limit, a save round trip, a save that is too big, and claiming an old row (use Faker for names and passwords). Game specs for the account state and for the choice between a guest save and a server save.
 
-**Done when:** I can sign up on my laptop, log in on my phone with the same username and password, and continue the same game there; a wrong password is refused; and a guest can still play offline.
+**Done when:** I can sign up on my laptop, log in on my phone with the same username and password, and continue the same game there; a wrong password is refused; nobody can reach the menu with no account; and a logged-in player can still play offline.
 
 ### Phase 11 — The day: clock, weekdays, and going home
 

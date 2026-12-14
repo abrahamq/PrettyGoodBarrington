@@ -80,7 +80,8 @@ export async function uploadSave(save: SaveData, storeSave: StoreSave, store: Ke
     } else if (result.error === 'save_conflict') {
         saveAccount({ ...account, saveConflict: true }, store);
     } else if (result.error === 'unknown_player') {
-        // The server no longer knows this session (it ended, or the account is gone), so the device is a guest again.
+        // The server no longer knows this session (it ended, or the account is gone). The save stays on the device,
+        // and the Title screen asks for a log-in the next time it opens.
         forgetAccount(store);
     }
 }
