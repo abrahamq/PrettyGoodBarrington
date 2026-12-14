@@ -3,7 +3,8 @@
 // pointer presses and drags into rule actions.
 // Touch and mouse: press on food or a source and drag it where it goes, or tap it once and tap where it goes.
 // Tap the carton, bacon pack or sausage tray to start cooking; tap a toaster lever to pop a slice up or push it
-// down; drag a finished plate into the serve pass along the bottom.
+// down; drag a finished plate into the serve pass along the bottom. It goes to the ticket it matches best, which
+// lights up gold while the plate is held.
 // Keyboard: Escape, Backspace, X, or B quits. On the end box, Space, Enter, Z, or A plays again.
 // The shift's pay is shown but goes nowhere yet: the result hands back plates served as the score, and no stamp.
 import { Scene, type GameObjects, type Input } from 'phaser';
@@ -13,7 +14,7 @@ import { playKitchenSound } from '../../audio/kitchenSounds.ts';
 import { BREAKFAST, KITCHEN } from '../../data/breakfast.ts';
 import type { StopId } from '../../data/stops.ts';
 import {
-    drop, dropTargets, eggStage, flashOn, friesStage, meatStage, newBreakfast, newYorkerChanceFor, pickUp, shiftPay, sizzleFrame, smokeFor, start, tap, taxiMarks, timeLeft, update,
+    drop, dropTargets, eggStage, flashOn, friesStage, meatStage, matchTicket, newBreakfast, newYorkerChanceFor, pickUp, shiftPay, sizzleFrame, smokeFor, start, tap, taxiMarks, timeLeft, update,
     type BreakfastEvent, type BreakfastState, type Held, type Meat, type Plate, type PlateResult, type Target, type Ticket
 } from '../../logic/breakfast.ts';
 import { dropBox, dropCandidates, pickTarget, pressCandidates, type Box } from '../../logic/breakfastTargets.ts';
@@ -61,8 +62,6 @@ interface TicketView {
     number: GameObjects.Text;
     where: GameObjects.Text;
     icons: GameObjects.Image[];
-    tab: GameObjects.Rectangle;
-    tabText: GameObjects.Text;
     veil: GameObjects.Rectangle;
     stampBox: GameObjects.Rectangle;
     stampWord: GameObjects.Text;
@@ -79,7 +78,6 @@ export class BreakfastRush extends Scene {
     private glows!: GameObjects.Graphics;
     private outlines!: GameObjects.Graphics;
     private frame!: GameObjects.Graphics;
-    private tags: { box: GameObjects.Rectangle; text: GameObjects.Text }[] = [];
     private payText!: GameObjects.Text;
     private servedText!: GameObjects.Text;
     private timeBar!: ProgressBar;
@@ -102,7 +100,6 @@ export class BreakfastRush extends Scene {
         this.ended = false;
         this.sprites = [];
         this.tickets = [];
-        this.tags = [];
         this.pointerId = null;
 
         this.add.image(0, 0, TEXTURES.kitchenBackground).setOrigin(0);
@@ -111,11 +108,6 @@ export class BreakfastRush extends Scene {
         this.glows = this.add.graphics().setDepth(DEPTH.smoke);
         this.frame = this.add.graphics().setDepth(DEPTH.plate);
         this.outlines = this.add.graphics().setDepth(DEPTH.outline);
-        KITCHEN.plateX.forEach((x) => {
-            const box = this.add.rectangle(x + 35, 234, 26, 10, colorNumber('ticketBrown')).setOrigin(0).setDepth(DEPTH.plate);
-            const text = addPixelText(this, x + 36, 235, '', 'whiteCream').setDepth(DEPTH.plate);
-            this.tags.push({ box, text });
-        });
         for (let i = 0; i < 3; i++) {
             this.tickets.push(this.addTicket(i));
         }
@@ -322,8 +314,6 @@ export class BreakfastRush extends Scene {
             if (i !== heldPlate) {
                 this.drawPlate(plate, KITCHEN.plateX[i], KITCHEN.plateY, DEPTH.plate);
             }
-            this.tags[i].text.setText(`#${state.tickets[i].number}`);
-            this.tags[i].box.setFillStyle(colorNumber(i === state.active ? 'ink' : 'ticketBrown'));
         });
         this.frame.clear().lineStyle(1, colorNumber('ink')).strokeRect(KITCHEN.plateX[state.active] - 4.5, 198.5, 105, 35);
         this.frame.lineStyle(2, colorNumber('gold')).strokeRect(KITCHEN.plateX[state.active] - 3, 200, 102, 32);
@@ -391,11 +381,21 @@ export class BreakfastRush extends Scene {
 
     private drawOutlines(): void {
         this.outlines.clear();
-        if (!this.state.held) {
+        const held = this.state.held;
+        if (!held) {
             return;
         }
         for (const target of dropTargets(this.state)) {
             dashedBox(this.outlines, outlineBox(target));
+        }
+        // While a plate is held, the ticket it would go to lights up gold.
+        if (held.cat === 'plate') {
+            const match = matchTicket(this.state, this.state.plates[held.index]);
+            if (match) {
+                const view = this.tickets[match.ticket];
+                this.outlines.lineStyle(1, colorNumber('ink')).strokeRect(view.x - 3.5, view.y - 3.5, TICKET.width + 7, TICKET.height + 7);
+                this.outlines.lineStyle(2, colorNumber('gold')).strokeRect(view.x - 2, view.y - 2, TICKET.width + 4, TICKET.height + 4);
+            }
         }
     }
 
@@ -403,10 +403,9 @@ export class BreakfastRush extends Scene {
         const state = this.state;
         const stamp = state.stamps[index];
         const flashing = flashOn(ticket, state.time);
-        const active = index === state.active;
         const marks = taxiMarks(ticket, state.time);
 
-        view.border.setFillStyle(colorNumber(flashing ? 'ticketFlash' : active ? 'brick' : 'ink'));
+        view.border.setFillStyle(colorNumber(flashing ? 'ticketFlash' : 'ink'));
         view.tape.forEach((cell, k) => {
             cell.setVisible(ticket.newYorker);
             cell.setFillStyle(colorNumber(k % 2 === 1 && (k - 1) / 2 < marks ? 'ink' : 'taxiYellow'));
@@ -422,9 +421,6 @@ export class BreakfastRush extends Scene {
         meat.setTexture(breakfastTexture(meatSprite(ticket.meat, true) as BreakfastSpriteName));
         meat.setY(view.y + 46 + Math.round((12 - meat.height) / 2));
         fries.setTexture(breakfastTexture('fries_golden'));
-
-        view.tab.setVisible(active && !stamp);
-        view.tabText.setVisible(active && !stamp);
 
         const showStamp = stamp !== null;
         [view.veil, view.stampBox, view.stampWord, view.stampPay].forEach((part) => part.setVisible(showStamp));
@@ -463,14 +459,12 @@ export class BreakfastRush extends Scene {
             this.add.image(x + 6, y + 46, breakfastTexture('baconc_crispy')),
             this.add.image(x + 50, y + 46, breakfastTexture('fries_golden'))
         ].map((image) => image.setOrigin(0).setDepth(d));
-        const tab = rect(x + TICKET.width - 70, y - 6, 72, 10, 'brick');
-        const tabText = addPixelText(this, x + TICKET.width - 68, y - 5, 'ON PLATE', 'whiteCream').setDepth(d);
         const veil = rect(x + 1, y + 1, TICKET.width - 2, TICKET.height - 2, 'whiteCream', 0.82);
         const stampBox = rect(x, y, 10, 10, 'teal');
         const stampWord = addPixelText(this, x, y, '', 'whiteCream').setDepth(d);
         const stampPay = addPixelText(this, x, y, '', 'whiteCream').setDepth(d);
 
-        return { x, y, shadow, border, paper, tape, number, where, icons, tab, tabText, veil, stampBox, stampWord, stampPay };
+        return { x, y, shadow, border, paper, tape, number, where, icons, veil, stampBox, stampWord, stampPay };
     }
 
     private addTitlePanel(): void {

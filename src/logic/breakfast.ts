@@ -6,9 +6,9 @@
 // is held; it stops only when it lands on a plate. A toaster slice stops when popped up and picks up where it left
 // off when pushed back down.
 //
-// Three plates sit on the counter, plate i for ticket i. A plate holds one egg, one meat, one slice and one serving
-// of home fries. Dragging a plate into the serve pass scores it against its ticket and pays $3 times a multiplier
-// (New Yorkers pay double). The next order replaces the ticket after its stamp shows. New Yorker tickets walk out
+// Three plates sit on the counter, not tied to any ticket. A plate holds one egg, one meat, one slice and one serving
+// of home fries. Dragging a plate into the serve pass gives it to the ticket it matches best (see matchTicket) and
+// pays $3 times a multiplier (New Yorkers pay double). The next order replaces the ticket after its stamp shows. New Yorker tickets walk out
 // after 35 s. The shift lasts 3 minutes and starts on the first press. Numbers are in src/data/breakfast.ts.
 import { BREAKFAST } from '../data/breakfast.ts';
 import { random } from './random.ts';
@@ -98,7 +98,7 @@ export type BreakfastEvent =
     | { kind: 'sizzle' }
     | { kind: 'toasterDown' }
     | { kind: 'pop' }
-    | { kind: 'served'; plate: number; result: PlateResult; cents: number }
+    | { kind: 'served'; plate: number; ticket: number; result: PlateResult; cents: number }
     | { kind: 'walkOut'; ticket: number }
     | { kind: 'trash' }
     | { kind: 'over' };
@@ -302,8 +302,42 @@ export function plateIsEmpty(plate: Plate): boolean {
 }
 
 // A ticket that shows a stamp, or whose New Yorker is leaving, can't take a plate.
-export function canServe(state: BreakfastState, index: number): boolean {
-    return !plateIsEmpty(state.plates[index]) && state.stamps[index] === null && state.tickets[index].leaving === null;
+export function ticketIsOpen(state: BreakfastState, index: number): boolean {
+    return state.stamps[index] === null && state.tickets[index].leaving === null;
+}
+
+const RESULT_RANK: Record<PlateResult, number> = { perfect: 3, small: 2, noTip: 1, noPay: 0 };
+
+// The open ticket a plate goes to: the best result first, then a New Yorker (double pay, and on a clock), then the
+// order that has waited longest. A plate that fits nothing still goes somewhere, as no pay, to the order that has
+// waited longest (never a New Yorker ahead of it, which would waste them). Null when no ticket is open.
+export function matchTicket(state: BreakfastState, plate: Plate): { ticket: number; result: PlateResult } | null {
+    let best: { ticket: number; result: PlateResult } | null = null;
+
+    state.tickets.forEach((ticket, index) => {
+        if (!ticketIsOpen(state, index)) {
+            return;
+        }
+        const result = scorePlate(plate, ticket);
+        if (!best) {
+            best = { ticket: index, result };
+            return;
+        }
+        const other = state.tickets[best.ticket];
+        const better = RESULT_RANK[result] - RESULT_RANK[best.result]
+            || (result === 'noPay' ? 0 : Number(ticket.newYorker) - Number(other.newYorker))
+            || other.born - ticket.born
+            || other.number - ticket.number;
+        if (better > 0) {
+            best = { ticket: index, result };
+        }
+    });
+
+    return best;
+}
+
+export function canServe(state: BreakfastState, plateIndex: number): boolean {
+    return !plateIsEmpty(state.plates[plateIndex]) && matchTicket(state, state.plates[plateIndex]) !== null;
 }
 
 // The clock
@@ -537,21 +571,26 @@ function addToPlate(state: BreakfastState, plate: Plate, held: Held): Plate {
     return { ...plate, ...heldAsPlateItem(state, held) };
 }
 
-function serve(state: BreakfastState, index: number): BreakfastState {
+function serve(state: BreakfastState, plateIndex: number): BreakfastState {
+    const match = matchTicket(state, state.plates[plateIndex]);
+    if (!match) {
+        return state;
+    }
+    const index = match.ticket;
     const ticket = state.tickets[index];
-    const result = scorePlate(state.plates[index], ticket);
+    const result = match.result;
     const cents = payFor(result, ticket.newYorker);
     const paid = result !== 'noPay';
 
     return {
         ...state,
-        plates: setAt(state.plates, index, EMPTY_PLATE),
+        plates: setAt(state.plates, plateIndex, EMPTY_PLATE),
         stamps: setAt(state.stamps, index, { result, cents, until: state.time + BREAKFAST.stampSec }),
         served: state.served + (paid ? 1 : 0),
         unpaid: state.unpaid + (paid ? 0 : 1),
         payCents: state.payCents + cents,
-        active: index,
-        events: [{ kind: 'served', plate: index, result, cents }]
+        active: plateIndex,
+        events: [{ kind: 'served', plate: plateIndex, ticket: index, result, cents }]
     };
 }
 

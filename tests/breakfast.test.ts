@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { BREAKFAST } from '../src/data/breakfast.ts';
 import {
-    EMPTY_PLATE, canDrop, drop, eggStage, flashOn, friesStage, meatStage, newBreakfast, newYorkerChanceFor, payFor, pickUp,
+    EMPTY_PLATE, canDrop, drop, matchTicket, eggStage, flashOn, friesStage, meatStage, newBreakfast, newYorkerChanceFor, payFor, pickUp,
     putBack, scorePlate, shiftPay, sizzleFrame, slotLevel, smokeFor, start, tap, taxiMarks, toastLevel, update,
     type BreakfastState, type Plate, type Target, type Ticket
 } from '../src/logic/breakfast.ts';
@@ -248,7 +248,7 @@ describe('pay', () => {
         state = { ...state, tickets: [ticket({ number: 7 }), state.tickets[1], state.tickets[2]], plates: [perfectPlate, EMPTY_PLATE, EMPTY_PLATE] };
         state = drop(pickUp(state, t({ kind: 'plate', index: 0 })), t({ kind: 'pass' }));
 
-        expect(state.events).toEqual([{ kind: 'served', plate: 0, result: 'perfect', cents: 450 }]);
+        expect(state.events).toEqual([{ kind: 'served', plate: 0, ticket: 0, result: 'perfect', cents: 450 }]);
         expect(state.served).toBe(1);
         expect(shiftPay(state)).toBe(450);
         expect(state.plates[0]).toEqual(EMPTY_PLATE);
@@ -256,18 +256,47 @@ describe('pay', () => {
         expect(wait(state, 1.7).tickets[0].number).toBe(BREAKFAST.firstTicketNumber);
     });
 
-    it("can't serve a plate while its ticket still shows a stamp", () => {
-        let state = { ...running(), plates: [perfectPlate, EMPTY_PLATE, EMPTY_PLATE] };
+    it('skips a ticket that shows a stamp', () => {
+        let state = running();
+        state = { ...state, tickets: [ticket({ number: 7 }), state.tickets[1], state.tickets[2]], plates: [perfectPlate, perfectPlate, EMPTY_PLATE] };
         state = drop(pickUp(state, t({ kind: 'plate', index: 0 })), t({ kind: 'pass' }));
-        state = drop(pickUp(state, t({ kind: 'loaf', bread: 'rye' })), t({ kind: 'plate', index: 0 }));
-        state = pickUp(state, t({ kind: 'plate', index: 0 }));
-        expect(canDrop(state, t({ kind: 'pass' }))).toBe(false);
+        state = drop(pickUp(state, t({ kind: 'plate', index: 1 })), t({ kind: 'pass' }));
+        expect(state.events[0]).toMatchObject({ plate: 1 });
+        expect(state.events[0]).not.toMatchObject({ ticket: 0 });
     });
 
     it('counts a no-pay plate as unpaid, not served', () => {
         let state = { ...running(), plates: [{ ...EMPTY_PLATE, egg: 'medium' as const }, EMPTY_PLATE, EMPTY_PLATE] };
         state = drop(pickUp(state, t({ kind: 'plate', index: 0 })), t({ kind: 'pass' }));
         expect([state.served, state.unpaid, state.payCents]).toEqual([0, 1, 0]);
+    });
+});
+
+describe('matchTicket', () => {
+    const at = (tickets: Ticket[]): BreakfastState => ({ ...running(), tickets });
+
+    it('gives a plate to the ticket it fits best, wherever the plate sits', () => {
+        const state = at([ticket({ number: 1, egg: 'hard' }), ticket({ number: 2 }), ticket({ number: 3, egg: 'easy' })]);
+        expect(matchTicket(state, perfectPlate)).toEqual({ ticket: 1, result: 'perfect' });
+    });
+
+    it('breaks a tie in favor of a New Yorker, then the order that has waited longest', () => {
+        expect(matchTicket(at([ticket({ born: 0 }), ticket({ born: 5, newYorker: true }), ticket({ born: 9 })]), perfectPlate)?.ticket).toBe(1);
+        expect(matchTicket(at([ticket({ born: 9 }), ticket({ born: 2 }), ticket({ born: 5 })]), perfectPlate)?.ticket).toBe(1);
+    });
+
+    it('still serves a plate that fits nothing, as no pay to the oldest open ticket', () => {
+        const junk: Plate = { ...EMPTY_PLATE, egg: 'raw' };
+        expect(matchTicket(at([ticket({ born: 4 }), ticket({ born: 1 }), ticket({ born: 8 })]), junk)).toEqual({ ticket: 1, result: 'noPay' });
+        expect(matchTicket(at([ticket({ born: 4, newYorker: true }), ticket({ born: 1 }), ticket({ born: 8 })]), junk)?.ticket).toBe(1);
+    });
+
+    it('has nowhere to send a plate while every ticket is stamped or leaving', () => {
+        let state = { ...running(), plates: [perfectPlate, EMPTY_PLATE, EMPTY_PLATE] };
+        const stamp = { result: 'noPay' as const, cents: 0, until: 99 };
+        state = { ...state, stamps: [stamp, stamp, null], tickets: [state.tickets[0], state.tickets[1], { ...state.tickets[2], leaving: 0 }] };
+        expect(matchTicket(state, perfectPlate)).toBeNull();
+        expect(canDrop(pickUp(state, t({ kind: 'plate', index: 0 })), t({ kind: 'pass' }))).toBe(false);
     });
 });
 
@@ -300,8 +329,9 @@ describe('New Yorkers', () => {
         for (let i = 0; i < 2000; i++) {
             state = { ...state, plates: [{ ...EMPTY_PLATE, egg: 'easy' }, EMPTY_PLATE, EMPTY_PLATE], over: false, time: 0 };
             state = drop(pickUp(state, t({ kind: 'plate', index: 0 })), t({ kind: 'pass' }));
+            const served = state.events[0] as { ticket: number };
             state = update(state, 2000);
-            seen.push(state.tickets[0]);
+            seen.push(state.tickets[served.ticket]);
         }
         const newYorkers = seen.filter((tk) => tk.newYorker);
         expect(newYorkers.length / seen.length).toBeGreaterThan(0.25);
