@@ -1,6 +1,7 @@
 // Title screen, matching docs/mocks/Main.dc.html: the sunset backdrop, the logo, and the main menu
 // (New Game, Continue, Leaderboard, Account, Options).
 // New Game opens Character Select; the old save stays until the player picks a boy there.
+// The menu is for a logged-in player only: with no account on this device, the Account screen opens in its place.
 import { Scene } from 'phaser';
 import { TEXTURES } from '../art/textures.ts';
 import { CENTER_X } from '../layout.ts';
@@ -21,6 +22,7 @@ const LOGO_SIZE = 24;
 const TAGLINE_Y = 94;
 const MENU_TOP = 122;
 const CONFIRM_TOP = 140;
+const LOG_IN_FIRST = 'LOG IN OR SIGN UP TO PLAY';
 
 interface TitleData {
     // The Account screen sets this when it sends the player back, so the two screens cannot send each other in a loop.
@@ -49,13 +51,17 @@ export class Title extends Scene {
 
     private openMenu(): void {
         const account = loadAccount();
+        if (!account) {
+            this.scene.start('Account', { message: LOG_IN_FIRST });
+            return;
+        }
 
         this.menu?.destroy();
         this.menu = new Menu(this, CENTER_X, MENU_TOP, [
             { label: 'NEW GAME', onSelect: () => this.newGame() },
             { label: 'CONTINUE', enabled: hasSave(), onSelect: () => this.continueGame() },
             { label: 'LEADERBOARD', onSelect: () => this.scene.start('Leaderboard', {}) },
-            { label: account ? `ACCOUNT: ${account.username}` : 'LOG IN', onSelect: () => this.scene.start('Account', {}) },
+            { label: `ACCOUNT: ${account.username}`, onSelect: () => this.scene.start('Account', {}) },
             { label: 'OPTIONS', onSelect: () => this.scene.start('Options') }
         ]);
     }

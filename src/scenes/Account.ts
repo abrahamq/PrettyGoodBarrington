@@ -1,6 +1,7 @@
 // Account screen: sign up or log in with a username and a password, or log out.
 // An account keeps the save on the server (worker/), so the player can continue on another device, and it owns
-// the player's leaderboard row. A guest can still play with no account. At log-in, if this device and the account
+// the player's leaderboard row. The game needs an account: the Title screen opens this screen in place of its menu
+// until someone logs in, so the log-in form has no BACK. A logged-in player can then play with no network. At log-in, if this device and the account
 // both have a save and they differ, the player picks one. The same question comes when another device stored a newer
 // save. Log out sends the save first, then removes it from this device.
 import { Scene } from 'phaser';
@@ -138,8 +139,7 @@ export class Account extends Scene {
         });
         this.addButtons([
             ['LOG IN', 'primary', () => this.logIn()],
-            ['SIGN UP', 'primary', () => this.signUp()],
-            ['BACK', 'secondary', () => this.leave()]
+            ['SIGN UP', 'primary', () => this.signUp()]
         ]);
 
         if (old) {
@@ -175,7 +175,8 @@ export class Account extends Scene {
     };
 
     private leave(message?: string): void {
-        if (this.busy) {
+        // With nobody logged in there is no screen to go back to: the Title screen would open this one again.
+        if (this.busy || !loadAccount()) {
             return;
         }
         if (this.returnTo === 'Leaderboard') {
