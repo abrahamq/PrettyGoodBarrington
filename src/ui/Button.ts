@@ -58,6 +58,14 @@ export class Button {
         this.label.x = Math.round(this.centerX - pixelTextWidth(text) / 2);
     }
 
+    // Draws the button above other objects with a lower depth, such as a panel it sits on.
+    setDepth(depth: number): this {
+        for (const part of this.parts) {
+            part.setDepth(depth);
+        }
+        return this;
+    }
+
     setVisible(visible: boolean): void {
         for (const part of this.parts) {
             part.setVisible(visible);
