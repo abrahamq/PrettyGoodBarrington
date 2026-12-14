@@ -1,6 +1,6 @@
 import { fromHex, toHex } from './tokens.ts';
 
-export const PASSWORD_MIN_LENGTH = 8;
+export const PASSWORD_MIN_LENGTH = 5;
 export const PASSWORD_MAX_LENGTH = 72;
 // Each hash costs CPU time, and the Workers Free plan allows little of it. See DECISIONS.md before raising this.
 export const ITERATIONS = 100_000;
