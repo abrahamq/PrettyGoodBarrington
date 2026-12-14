@@ -9,8 +9,10 @@ import {
     drawNpc, drawPlayerSheet, playerTextureKey, walkAnimationKey
 } from './people.ts';
 import { CHARACTER_IDS } from '../data/characters.ts';
+import type { CandyId } from '../data/candyShop.ts';
 import type { Doneness } from '../logic/orderUp.ts';
 import type { Flavor } from '../logic/scoopStack.ts';
+import { BAG_HEIGHT, BAG_WIDTH, CANDY_ART, CANDY_BAG, CANDY_SHOP_BACKGROUND, CANDY_SIZE } from './candyShop.ts';
 import { BURGER, EXTRA_ICONS, KITCHEN_BACKGROUND, PATTIES, SMOKE } from './diner.ts';
 import { CLIPPERS, CLIPPERS_SIZE, LAWN_BACKGROUND } from './hedge.ts';
 import { LANE_COLORS, LANE_SHADES, SPARKLE, STAGE_BACKGROUND, STAGE_VALANCE, STAGE_VALANCE_HEIGHT, arrow } from './stage.ts';
@@ -42,8 +44,15 @@ export const TEXTURES = {
     targetLit: 'arrow-lit',
     sparkle: 'sparkle',
     lawnBackground: 'lawn-bg',
-    clippers: 'clippers'
+    clippers: 'clippers',
+    candyShopBackground: 'cocos-bg',
+    candyBag: 'candy-bag'
 } as const;
+
+// One 12x12 sprite per candy, for the order bubble, the throw into the bag, and the result rows.
+export const CANDY_TEXTURES = Object.fromEntries(
+    Object.keys(CANDY_ART).map((id) => [id, `candy-${id}`])
+) as Record<CandyId, string>;
 
 // One note color per lane: left, down, up, right.
 export const NOTE_TEXTURES = ['note-left', 'note-down', 'note-up', 'note-right'];
@@ -113,6 +122,12 @@ export function generatePlaceholderTextures(scene: Scene): void {
 
     makeTexture(scene, TEXTURES.lawnBackground, 480, 270, (graphics) => paintArt(graphics, LAWN_BACKGROUND));
     makeTexture(scene, TEXTURES.clippers, CLIPPERS_SIZE, CLIPPERS_SIZE, (graphics) => paintArt(graphics, CLIPPERS));
+
+    makeTexture(scene, TEXTURES.candyShopBackground, 480, 270, (graphics) => paintArt(graphics, CANDY_SHOP_BACKGROUND));
+    makeTexture(scene, TEXTURES.candyBag, BAG_WIDTH, BAG_HEIGHT, (graphics) => paintArt(graphics, CANDY_BAG));
+    for (const id of Object.keys(CANDY_ART) as CandyId[]) {
+        makeTexture(scene, CANDY_TEXTURES[id], CANDY_SIZE, CANDY_SIZE, (graphics) => paintArt(graphics, CANDY_ART[id]));
+    }
 
     for (const character of CHARACTER_IDS) {
         const key = playerTextureKey(character);

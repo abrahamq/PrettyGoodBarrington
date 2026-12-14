@@ -37,6 +37,9 @@ All sizes are in game pixels. The game draws at 480x270 and scales up with neare
 | `sparkle` | 30x30 | Bright bits around a target on a Great hit; the target's center is at (15, 17). | Curtain Call |
 | `lawn-bg` | 480x270 | Jack's lawn: sky, clouds, treeline, flagpole and flag, mowed stripes, the mulch bed. The hedge is drawn over it at run time. | Trim the GB |
 | `clippers` | 13x13 | The hedge clippers; the blades meet at (6, 6), the cutting point. | Trim the GB |
+| `cocos-bg` | 480x270 | Coco's: pink wall, two shelves of 5 jars (each filled with its candy), the window onto the street, the counter. Jar tap areas are `JAR_AREAS` in `src/art/candyShop.ts`. | Coco's Candy Shop |
+| `candy-bag` | 46x50 | The brown paper bag. Thrown candies drop behind it, so its top edge hides what is inside. | Coco's Candy Shop |
+| `candy-gumball`, `candy-sunrise`, `candy-lollipop`, `candy-truffle`, `candy-gummy`, `candy-toffee`, `candy-jellybean`, `candy-gummycluster`, `candy-maple`, `candy-licorice` | 12x12 each | One candy, for the order bubble, the throw, and the result rows. | Coco's Candy Shop |
 | `npc-jack` | 20x44 | `sprites/jack_sprite.png`, painted only (no code placeholder): two 20x22 frames stacked top to bottom. The game shows only the top frame. Feet on the bottom row of each frame. | Overworld |
 | `npc-scooper`, `npc-grillcook`, `npc-usher`, `npc-pizzaiolo`, `npc-projectionist`, `npc-grocer`, `npc-confectioner`, `npc-ranger`, `npc-local`, `npc-dog` | 16x24 each | One standing frame, facing down (the local faces up). Feet on the bottom row. | Overworld |
 
