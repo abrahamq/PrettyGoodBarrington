@@ -4,6 +4,7 @@
 // from Order Up!, which add to the saved total whether the round was won or not.
 import { isSideGameId, type SideGameId } from '../data/sideGames.ts';
 import { STOPS, type StopId } from '../data/stops.ts';
+import { playerLevel } from '../logic/candyShop.ts';
 import type { Progress } from '../net/leaderboardClient.ts';
 import type { SaveData } from './save.ts';
 import { isRecord } from './storage.ts';
@@ -46,6 +47,26 @@ export function isSideGameResult(value: unknown): value is SideGameResult {
         && isSideGameId(value.sideGameId)
         && typeof value.passed === 'boolean'
         && typeof value.score === 'number';
+}
+
+// Coco's Candy Shop hands back { level, payCents, finished }. It never stamps the passport, and the pay goes
+// nowhere until the day loop; only the level is kept, for the next visit.
+export interface CandyShopResult {
+    level: number;
+    payCents: number;
+    // False when the player quit before the end of the shift.
+    finished: boolean;
+}
+
+export function applyCandyShopResult(save: SaveData, result: CandyShopResult): SaveData {
+    return { ...save, candyLevel: playerLevel(result.level) };
+}
+
+export function isCandyShopResult(value: unknown): value is CandyShopResult {
+    return isRecord(value)
+        && typeof value.level === 'number'
+        && typeof value.payCents === 'number'
+        && typeof value.finished === 'boolean';
 }
 
 export function stampCount(save: SaveData): number {

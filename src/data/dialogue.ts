@@ -63,7 +63,18 @@ export const STOP_SCRIPTS: Record<StopId, StopScript> = {
     baba: { kind: 'stub', speaker: 'PIZZA MAKER', text: ['Our dough toss contest is still rising. Come back soon!'] },
     triplex: { kind: 'stub', speaker: 'PROJECTIONIST', text: ["Popcorn Panic isn't showing yet. Check back soon!"] },
     coop: { kind: 'stub', speaker: 'GROCER', text: ["We're still stocking this aisle. Come back soon!"] },
-    cocos: { kind: 'stub', speaker: 'CANDY MAKER', text: ["The jars are still being filled. Come back soon!"] },
+    // Coco's never stamps the passport. After a full shift the candy maker says `win`, with {pay} filled in;
+    // quitting gets no line.
+    cocos: {
+        kind: 'playable',
+        speaker: 'CANDY MAKER',
+        intro: ["Welcome to {cocos}! Each customer shows their order once, then it's gone. Fill their bag from memory."],
+        again: ['Ready for another shift behind the counter?'],
+        accept: 'START SHIFT',
+        decline: 'NOT NOW',
+        win: ['Nice shift! The customers paid {pay}.'],
+        lose: ['Come back for another shift any time.']
+    },
     riverwalk: { kind: 'stub', speaker: 'RANGER', text: ['The trail crew is still building this stop. Come back soon!'] }
 };
 

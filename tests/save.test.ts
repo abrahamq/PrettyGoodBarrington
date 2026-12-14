@@ -17,6 +17,7 @@ describe('newSave', () => {
             sideBests: {},
             tips: 0,
             dayMinutes: 840,
+            candyLevel: 1,
             lastPosition: null
         });
     });
@@ -96,6 +97,19 @@ describe('writeSave and loadSave', () => {
         store.data.set(SAVE_KEY, JSON.stringify(oldSave));
 
         expect(loadSave(store)?.sideBests).toEqual({});
+    });
+
+    it('starts an older save without a Coco\'s level at level 1, and keeps a saved level in range', () => {
+        const store = memoryStore();
+        const { candyLevel: _candyLevel, ...oldSave } = newSave();
+        store.data.set(SAVE_KEY, JSON.stringify(oldSave));
+        expect(loadSave(store)?.candyLevel).toBe(1);
+
+        store.data.set(SAVE_KEY, JSON.stringify({ ...newSave(), candyLevel: 4 }));
+        expect(loadSave(store)?.candyLevel).toBe(4);
+
+        store.data.set(SAVE_KEY, JSON.stringify({ ...newSave(), candyLevel: 12 }));
+        expect(loadSave(store)?.candyLevel).toBe(6);
     });
 
     it('replaces broken values with the new-game defaults', () => {

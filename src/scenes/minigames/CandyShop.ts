@@ -3,7 +3,7 @@
 // Fill the bag: tap a jar; or move the cursor with the arrow keys and press A, Space, Enter, or Z.
 // Quit: tap [B] QUIT, or press Escape, Backspace, X, or B.
 // There are no days yet (DECISIONS.md, "Coco's Candy Shop"): every shift is a Monday shift, and the pay is shown
-// but not kept. The level the player ends on is handed back to the Overworld, so a later step can save it.
+// but not kept. The level the player ends on goes back to the Overworld, which saves it for the next visit.
 import { Scene, type GameObjects, type Input } from 'phaser';
 import {
     BAG_DROP, BAG_POSITION, BAG_WIDTH, CANDY_SIZE, CUSTOMER_CROP_HEIGHT, JAR_AREAS, JAR_HEIGHT, JAR_WIDTH, jarAt,
@@ -19,6 +19,7 @@ import {
     type Outcome
 } from '../../logic/candyShop.ts';
 import { colorNumber, type ColorName } from '../../palette.ts';
+import type { CandyShopResult } from '../../state/progress.ts';
 import { Button } from '../../ui/Button.ts';
 import { Panel } from '../../ui/Panel.ts';
 import { addPixelText, centeredX, pixelTextWidth } from '../../ui/text.ts';
@@ -171,7 +172,7 @@ export class CandyShop extends Scene {
         }
         if (this.shiftOver) {
             if (DROP_KEYS.includes(event.code) || QUIT_KEYS.includes(event.code)) {
-                this.finish();
+                this.finish(true);
             }
             return;
         }
@@ -211,10 +212,10 @@ export class CandyShop extends Scene {
 
     private quit(): void {
         if (this.shiftOver) {
-            this.finish();
+            this.finish(true);
         } else if (!this.ended) {
             this.ended = true;
-            this.finish();
+            this.finish(false);
         }
     }
 
@@ -486,17 +487,18 @@ export class CandyShop extends Scene {
         new Panel(this, left, top, width, height, { shadow: true }).setDepth(DEPTH.end);
         addPixelText(this, centeredX('SHIFT OVER', centerX), top + 9, 'SHIFT OVER', 'brick').setDepth(DEPTH.end);
         lines.forEach((line, i) => addPixelText(this, centeredX(line, centerX), top + 25 + i * 12, line, 'ink').setDepth(DEPTH.end));
-        new Button(this, centerX - 40, top + height - 30, 80, 24, '[A] DONE', 'primary', () => this.finish()).setDepth(DEPTH.end);
+        new Button(this, centerX - 40, top + height - 30, 80, 24, '[A] DONE', 'primary', () => this.finish(true)).setDepth(DEPTH.end);
         this.shiftOver = true;
     }
 
-    // Back to the map. Coco's pays no stamp and nothing keeps the pay yet; the level goes back for a later
-    // step to save.
-    private finish(): void {
+    // Back to the map with the level to save and the pay for the candy maker to mention. Coco's gives no stamp.
+    private finish(finished: boolean): void {
         if (this.leaving) {
             return;
         }
         this.leaving = true;
-        this.scene.start('Overworld', { candyShopLevel: this.state.progress.level });
+
+        const result: CandyShopResult = { level: this.state.progress.level, payCents: this.state.payCents, finished };
+        this.scene.start('Overworld', { candyShopResult: result });
     }
 }

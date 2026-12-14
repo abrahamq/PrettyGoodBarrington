@@ -3,6 +3,7 @@
 import { DEFAULT_CHARACTER, isCharacterId, type CharacterId } from '../data/characters.ts';
 import { SIDE_GAME_IDS, type SideGameId } from '../data/sideGames.ts';
 import { STOPS, type StopId } from '../data/stops.ts';
+import { playerLevel } from '../logic/candyShop.ts';
 import { browserStore, isRecord, readJson, removeKey, writeJson, type KeyValueStore } from './storage.ts';
 
 export const SAVE_KEY = 'msq-save';
@@ -24,6 +25,8 @@ export interface SaveData {
     // Total tips earned in Order Up!, in cents.
     tips: number;
     dayMinutes: number;
+    // The player's level at Coco's Candy Shop (1-6), kept between visits.
+    candyLevel: number;
     // null means "start at the map's start point".
     lastPosition: Position | null;
 }
@@ -37,6 +40,7 @@ export function newSave(character: CharacterId = DEFAULT_CHARACTER): SaveData {
         sideBests: {},
         tips: 0,
         dayMinutes: START_DAY_MINUTES,
+        candyLevel: 1,
         lastPosition: null
     };
 }
@@ -102,6 +106,10 @@ function readVersion1(stored: Record<string, unknown>): SaveData {
 
     if (typeof stored.dayMinutes === 'number') {
         save.dayMinutes = stored.dayMinutes;
+    }
+
+    if (typeof stored.candyLevel === 'number') {
+        save.candyLevel = playerLevel(stored.candyLevel);
     }
 
     if (isPosition(stored.lastPosition)) {
