@@ -26,7 +26,7 @@ You need [nvm](https://github.com/nvm-sh/nvm). This project uses Node 22.12.0, s
 | `cd worker && npm run dev` | Starts the leaderboard server (a Cloudflare Worker, in `worker/`) at http://localhost:3030, open to your local network. It needs Node 24.24.0; see [Leaderboard server](#leaderboard-server). |
 | `cd worker && npm test` | Runs the Worker's specs in `worker/test/`. |
 | `npm run build:map` | Makes `public/maps/downtown.json` and `public/maps/tiles.png` again from `src/map/`. This overwrites edits made in Tiled. |
-| `npm run build:favicon` | Draws the page icon again from `scripts/build-favicon.ts` and writes `favicon.svg`, `favicon-32.png`, and `apple-touch-icon.png` to `public/`. |
+| `npm run build:favicon` | Draws the page icon again from `scripts/build-favicon.ts` and writes `favicon.svg`, `favicon-32.png`, `apple-touch-icon.png`, and `icon-512.png` to `public/`. |
 | `npm run wt -- <name>` | Makes a worktree at `.worktrees/<name>` on a new branch `<name>`, from your current commit. |
 | `npm run wt:rm -- <name>` | Removes that worktree. Git refuses if it has uncommitted changes. The branch is deleted only if it is merged. |
 | `npm run wt:ls` | Lists all worktrees. |
