@@ -3,24 +3,25 @@
 // on the 480x270 screen, the same numbers the prototype uses.
 
 export const BREAKFAST = {
-    roundSec: 120,
+    roundSec: 180,
     // The time bar turns red for the last part of the shift.
-    hurrySec: 20,
+    hurrySec: 30,
 
     // Cook stages: the second at which each stage starts.
-    egg: { easy: 4, medium: 8, hard: 12 },
-    bacon: { crispy: 6, burnt: 12 },
-    sausage: { browned: 7, burnt: 14 },
-    toast: { toasted: 4, burnt: 9 },
-    fries: { golden: 6, burnt: 14 },
-    // Smoke from a slot whose slice is down: a white wisp, grey smoke, then black smoke.
-    smoke: { white: 4, grey: 7, black: 9 },
+    egg: { easy: 10, medium: 20, hard: 30 },
+    bacon: { crispy: 8, burnt: 20 },
+    sausage: { browned: 10, burnt: 22 },
+    toast: { toasted: 8, burnt: 20 },
+    fries: { golden: 10, burnt: 30 },
+    // Smoke from a slot whose slice is down: a white wisp once toasted, grey smoke for the 4 s before it burns,
+    // then black smoke.
+    smoke: { white: 8, grey: 16, black: 20 },
 
     // New Yorkers (TO GO tickets): the same odds as Coco's Candy Shop, by in-game weekday.
     newYorkerChance: { quiet: 0.1, busy: 1 / 3 },
     newYorkerPatienceSec: 35,
     taxiMarks: 10,
-    walkOutFlashSec: 1.5,
+    walkOutFlashSec: 5,
     flashStepSec: 0.25,
 
     // How long a served ticket shows its stamp before the next order replaces it.

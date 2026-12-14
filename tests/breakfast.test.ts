@@ -31,22 +31,22 @@ function ticket(overrides: Partial<Ticket> = {}): Ticket {
 const perfectPlate: Plate = { egg: 'medium', meat: { kind: 'bacon', stage: 'crispy' }, bread: { kind: 'rye', level: 'toasted' }, fries: 'golden' };
 
 describe('cook stages', () => {
-    it('cooks eggs from raw to over easy, medium and hard, and never burns them', () => {
-        expect([0, 3.9, 4, 7.9, 8, 11.9, 12, 99].map(eggStage)).toEqual(['raw', 'raw', 'easy', 'easy', 'medium', 'medium', 'hard', 'hard']);
+    it('cooks eggs from raw to over easy, medium and hard, 10 s each, and never burns them', () => {
+        expect([0, 9.9, 10, 19.9, 20, 29.9, 30, 999].map(eggStage)).toEqual(['raw', 'raw', 'easy', 'easy', 'medium', 'medium', 'hard', 'hard']);
     });
 
-    it('crisps bacon at 6 s and burns it at 12 s; browns sausage at 7 s and burns it at 14 s', () => {
-        expect([5.9, 6, 11.9, 12].map((a) => meatStage('bacon', a))).toEqual(['raw', 'crispy', 'crispy', 'burnt']);
-        expect([6.9, 7, 13.9, 14].map((a) => meatStage('sausage', a))).toEqual(['raw', 'browned', 'browned', 'burnt']);
+    it('crisps bacon at 8 s and burns it at 20 s; browns sausage at 10 s and burns it at 22 s', () => {
+        expect([7.9, 8, 19.9, 20].map((a) => meatStage('bacon', a))).toEqual(['raw', 'crispy', 'crispy', 'burnt']);
+        expect([9.9, 10, 21.9, 22].map((a) => meatStage('sausage', a))).toEqual(['raw', 'browned', 'browned', 'burnt']);
     });
 
-    it('toasts at 4 s and burns at 9 s; fries go golden at 6 s and burn at 14 s', () => {
-        expect([3.9, 4, 8.9, 9].map(toastLevel)).toEqual(['plain', 'toasted', 'toasted', 'burnt']);
-        expect([5.9, 6, 13.9, 14].map(friesStage)).toEqual(['raw', 'golden', 'golden', 'burnt']);
+    it('toasts at 8 s and burns at 20 s; fries go golden at 10 s and burn at 30 s', () => {
+        expect([7.9, 8, 19.9, 20].map(toastLevel)).toEqual(['plain', 'toasted', 'toasted', 'burnt']);
+        expect([9.9, 10, 29.9, 30].map(friesStage)).toEqual(['raw', 'golden', 'golden', 'burnt']);
     });
 
-    it('smokes white at 4 s, grey at 7 s, and black at 9 s', () => {
-        expect([3.9, 4, 6.9, 7, 8.9, 9].map(smokeFor)).toEqual(['none', 'white', 'white', 'grey', 'grey', 'black']);
+    it('smokes white once toasted, grey for the 4 s before burning, and black when burnt', () => {
+        expect([7.9, 8, 15.9, 16, 19.9, 20].map(smokeFor)).toEqual(['none', 'white', 'white', 'grey', 'grey', 'black']);
     });
 });
 
@@ -56,8 +56,8 @@ describe('the clock', () => {
         expect(wait(running(), 5).time).toBeCloseTo(5);
     });
 
-    it('ends the shift at 120 s and ignores every action after that', () => {
-        const over = wait(running(), 121);
+    it('ends the shift at 180 s and ignores every action after that', () => {
+        const over = wait(running(), 181);
         expect(over.over).toBe(true);
         expect(over.time).toBe(BREAKFAST.roundSec);
         expect(pickUp(over, t({ kind: 'carton' }))).toBe(over);
@@ -66,7 +66,7 @@ describe('the clock', () => {
 
     it('lets go of anything held when time runs out', () => {
         const holding = pickUp(running(), t({ kind: 'potatoes' }));
-        expect(wait(holding, 120).held).toBeNull();
+        expect(wait(holding, BREAKFAST.roundSec).held).toBeNull();
     });
 });
 
@@ -100,9 +100,9 @@ describe('sources', () => {
 describe('cooking and plates', () => {
     it('keeps food cooking in the hand and freezes it on a plate', () => {
         let state = pickUp(running(), t({ kind: 'carton' }));
-        state = wait(state, 3);
+        state = wait(state, 6);
         state = pickUp(state, t({ kind: 'egg', index: 0 }));
-        state = wait(state, 2);
+        state = wait(state, 6);
         state = drop(state, t({ kind: 'plate', index: 1 }));
         expect(state.plates[1].egg).toBe('easy');
         expect(wait(state, 20).plates[1].egg).toBe('easy');
@@ -128,7 +128,7 @@ describe('cooking and plates', () => {
 
     it('fries potatoes into home fries, and lifted fries go onto a plate at their stage', () => {
         let state = drop(pickUp(running(), t({ kind: 'potatoes' })), t({ kind: 'basket', index: 1 }));
-        state = wait(state, 7);
+        state = wait(state, 12);
         state = drop(pickUp(state, t({ kind: 'basket', index: 1 })), t({ kind: 'plate', index: 2 }));
         expect(state.plates[2].fries).toBe('golden');
         expect(state.baskets[1]).toBeNull();
@@ -161,24 +161,24 @@ describe('the toaster', () => {
     }
 
     it('toasts a slice that is down, and a slice that is down cannot be taken', () => {
-        const state = wait(toasting(), 5);
+        const state = wait(toasting(), 10);
         expect(slotLevel(state, state.slots[2]!)).toBe('toasted');
         expect(pickUp(state, t({ kind: 'slot', index: 2 })).held).toBeNull();
     });
 
     it('freezes the level when popped up and resumes from it when pushed back down', () => {
-        let state = tap(wait(toasting(), 5), t({ kind: 'lever', index: 2 }));
+        let state = tap(wait(toasting(), 10), t({ kind: 'lever', index: 2 }));
         expect(state.slots[2]).toEqual({ bread: 'rye', down: false, level: 'toasted' });
         state = wait(state, 30);
         expect(slotLevel(state, state.slots[2]!)).toBe('toasted');
         state = tap(state, t({ kind: 'lever', index: 2 }));
         expect(slotLevel(state, state.slots[2]!)).toBe('toasted');
-        state = wait(state, 5);
+        state = wait(state, 12);
         expect(slotLevel(state, state.slots[2]!)).toBe('burnt');
     });
 
     it('lets a popped slice go onto a plate and puts it back up in its slot after a missed drop', () => {
-        let state = tap(wait(toasting(), 5), t({ kind: 'lever', index: 2 }));
+        let state = tap(wait(toasting(), 10), t({ kind: 'lever', index: 2 }));
         state = putBack(pickUp(state, t({ kind: 'slot', index: 2 })));
         expect(state.slots[2]).toEqual({ bread: 'rye', down: false, level: 'toasted' });
         state = drop(pickUp(state, t({ kind: 'slot', index: 2 })), t({ kind: 'plate', index: 0 }));
@@ -253,11 +253,13 @@ describe('New Yorkers', () => {
         expect(taxiMarks(ticket(), 10)).toBe(0);
     });
 
-    it('flashes for 1.5 s at 35 s, then walks out as an unpaid plate and a new order arrives', () => {
+    it('flashes for 5 s at 35 s, then walks out as an unpaid plate and a new order arrives', () => {
         let state = wait(running(), 35.05);
         expect(state.tickets[2].leaving).not.toBeNull();
         expect(flashOn(state.tickets[2], state.time)).toBe(true);
-        state = wait(state, 1.5);
+        state = wait(state, 4.7);
+        expect(state.unpaid).toBe(0);
+        state = wait(state, 0.3);
         expect(state.unpaid).toBe(1);
         expect(state.tickets[2].number).toBe(BREAKFAST.firstTicketNumber);
     });
@@ -309,7 +311,7 @@ describe('hit testing', () => {
 
 describe('a good player', () => {
     // Cooks every plate to order with perfect timing and serves it as soon as it is ready, one plate at a time.
-    it('earns a plausible amount in a 120 s shift', () => {
+    it('earns a plausible amount in a 3-minute shift', () => {
         let state = start(newBreakfast(7, 0.1));
         let plateIndex = 0;
 
@@ -320,18 +322,18 @@ describe('a good player', () => {
                 state = wait(state, 0.1);
                 continue;
             }
-            const eggSec = { easy: 5, medium: 9, hard: 13 }[ticketNow.egg];
-            const meatSec = ticketNow.meat.kind === 'bacon' ? 8 : 9;
+            const eggSec = { easy: 12, medium: 22, hard: 32 }[ticketNow.egg];
+            const meatSec = ticketNow.meat.kind === 'bacon' ? 10 : 12;
             state = pickUp(state, t({ kind: 'carton' }));
             state = pickUp(state, t({ kind: ticketNow.meat.kind === 'bacon' ? 'baconPack' : 'sausageTray' }));
             state = drop(pickUp(state, t({ kind: 'potatoes' })), t({ kind: 'basket', index: 0 }));
             state = drop(pickUp(state, t({ kind: 'loaf', bread: ticketNow.bread.kind })), ticketNow.bread.level === 'toasted' ? t({ kind: 'slot', index: 0 }) : t({ kind: 'plate', index: plateIndex }));
-            for (let second = 1; second <= 14 && !state.over; second++) {
+            for (let second = 1; second <= 32 && !state.over; second++) {
                 state = wait(state, 1);
-                if (second === 5 && state.slots[0]) {
+                if (second === 10 && state.slots[0]) {
                     state = drop(pickUp(tap(state, t({ kind: 'lever', index: 0 })), t({ kind: 'slot', index: 0 })), t({ kind: 'plate', index: plateIndex }));
                 }
-                if (second === 7 && state.baskets[0]) {
+                if (second === 12 && state.baskets[0]) {
                     state = drop(pickUp(state, t({ kind: 'basket', index: 0 })), t({ kind: 'plate', index: plateIndex }));
                 }
                 if (second === meatSec) {
@@ -347,8 +349,8 @@ describe('a good player', () => {
             }
         }
 
-        // One plate at a time takes about 14 s, so about 8 plates in 120 s, mostly perfect: roughly $30-40.
-        expect(state.served).toBeGreaterThanOrEqual(6);
-        expect(shiftPay(state)).toBeGreaterThan(2500);
+        // One plate at a time takes up to 32 s (an over-hard egg), so this slow, careful player serves about 6.
+        expect(state.served).toBeGreaterThanOrEqual(4);
+        expect(shiftPay(state)).toBeGreaterThan(1500);
     });
 });

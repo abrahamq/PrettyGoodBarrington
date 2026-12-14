@@ -9,7 +9,7 @@
 // Three plates sit on the counter, plate i for ticket i. A plate holds one egg, one meat, one slice and one serving
 // of home fries. Dragging a plate into the serve pass scores it against its ticket and pays $3 times a multiplier
 // (New Yorkers pay double). The next order replaces the ticket after its stamp shows. New Yorker tickets walk out
-// after 35 s. The shift lasts 120 s and starts on the first press. Numbers are in src/data/breakfast.ts.
+// after 35 s. The shift lasts 3 minutes and starts on the first press. Numbers are in src/data/breakfast.ts.
 import { BREAKFAST } from '../data/breakfast.ts';
 import { random } from './random.ts';
 
@@ -298,7 +298,7 @@ export function update(state: BreakfastState, deltaMs: number): BreakfastState {
         return state.events.length ? { ...state, events: [] } : state;
     }
 
-    // Kept to whole milliseconds, so 1200 frames of 100 ms land exactly on 120 s.
+    // Kept to whole milliseconds, so frames of 100 ms add up exactly.
     const time = Math.min(BREAKFAST.roundSec, Math.round(state.time * 1000 + deltaMs) / 1000);
     let next: BreakfastState = { ...state, time, events: [] };
 
