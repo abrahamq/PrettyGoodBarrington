@@ -1,5 +1,5 @@
-// Remembers which leaderboard row belongs to this device: the chosen name and the secret token from the server.
-// It has its own localStorage key, so RESET SAVE starts a new game but keeps the same leaderboard name.
+// A leaderboard name and secret token from before accounts (Phase 10A). A device that still holds one can
+// sign up with that name and keep its row; see src/scenes/Account.ts. Nothing writes a new one in the game.
 import { browserStore, isRecord, readJson, removeKey, writeJson, type KeyValueStore } from './storage.ts';
 
 export const IDENTITY_KEY = 'msq-leaderboard';
