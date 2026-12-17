@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { CANDIES, CANDY_SHOP, type CandyId } from '../src/data/candyShop.ts';
 import {
-    bubbleOpacity, isBagFull, levelAfter, makeOrder, newCandyShop, newCustomer, outcomeFor, payFor, playerLevel, scoreBag,
+    bubbleOpacity, isBagFull, levelAfter, makeOrder, moveCursor, newCandyShop, newCustomer, outcomeFor, payFor, playerLevel, scoreBag,
     tapJar, updateCandyShop, type CandyShopState, type LevelProgress, type Outcome
 } from '../src/logic/candyShop.ts';
 import { random, shuffle } from '../src/logic/random.ts';
@@ -287,5 +287,16 @@ describe('a shift', () => {
 
         expect(done.progress.level).toBe(1);
         expect(done.payCents).toBe(0);
+    });
+});
+
+describe('moveCursor', () => {
+    it('moves across a shelf and between the two shelves, stopping at the edges', () => {
+        expect(moveCursor(0, 'right')).toBe(1);
+        expect(moveCursor(4, 'right')).toBe(4);
+        expect(moveCursor(5, 'left')).toBe(5);
+        expect(moveCursor(2, 'down')).toBe(7);
+        expect(moveCursor(7, 'up')).toBe(2);
+        expect(moveCursor(7, 'down')).toBe(7);
     });
 });

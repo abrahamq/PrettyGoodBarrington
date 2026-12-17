@@ -296,3 +296,23 @@ export function bubbleOpacity(state: CandyShopState): number {
     const leftMs = levelInfo(state.customer.level).showMs - state.phaseMs;
     return Math.max(0, Math.min(1, leftMs / CANDY_SHOP.fadeMs));
 }
+
+export type CursorMove = 'left' | 'right' | 'up' | 'down';
+
+// The keyboard cursor over the jars: 2 shelves of 5, in shelf order. It stops at the edges instead of wrapping.
+export function moveCursor(jar: number, move: CursorMove): number {
+    const perShelf = CANDY_SHOP.jarsPerShelf;
+    const shelf = Math.floor(jar / perShelf);
+    const column = jar % perShelf;
+
+    switch (move) {
+        case 'left':
+            return shelf * perShelf + Math.max(0, column - 1);
+        case 'right':
+            return shelf * perShelf + Math.min(perShelf - 1, column + 1);
+        case 'up':
+            return column;
+        case 'down':
+            return perShelf + column;
+    }
+}
