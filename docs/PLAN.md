@@ -190,7 +190,7 @@ Match `SoCo.dc.html`.
 - Each landing adds that offset to a wobble value. The stack sways sinusoidally, and the sway amplitude grows with wobble and stack height.
 - Too much wobble topples the stack.
 
-**Rules:** win at 5 scoops within 30 seconds. Flavors cycle through vanilla, dark choc, strawberry, mint chip, and back.
+**Rules:** win at 5 scoops within 30 seconds. A customer orders the five flavors, and the player picks each one on the flavor board (changed 2026-12-13, see `DECISIONS.md`).
 
 **HUD:** title panel with a time bar, a stack counter with scoop icons, a wobble meter (safe/warn/danger zones), a tip line, [A] DROP, and [B] QUIT.
 
