@@ -1,7 +1,8 @@
 // Checks how a finished minigame changes the save: stamps, best scores, and the stamp count.
 import { describe, expect, it } from 'vitest';
 import {
-    applyResult, applySideGameResult, isMinigameResult, isSideGameResult, leaderboardProgress, stampCount
+    applyCandyShopResult, applyResult, applySideGameResult, isCandyShopResult, isMinigameResult, isSideGameResult,
+    leaderboardProgress, stampCount
 } from '../src/state/progress.ts';
 import { newSave } from '../src/state/save.ts';
 
@@ -106,5 +107,24 @@ describe('isSideGameResult', () => {
         expect(isSideGameResult({ sideGameId: 'croquet', passed: true, score: 900 })).toBe(false);
         expect(isSideGameResult({ stopId: 'soco', passed: true, score: 5 })).toBe(false);
         expect(isSideGameResult(undefined)).toBe(false);
+    });
+});
+
+describe('applyCandyShopResult', () => {
+    it('keeps the level for the next visit, and touches no stamp, score, or tips', () => {
+        const before = newSave();
+        const after = applyCandyShopResult(before, { level: 4, payCents: 5400, finished: true });
+
+        expect(after).toEqual({ ...before, candyLevel: 4 });
+    });
+
+    it('keeps the level after a quit too, in range', () => {
+        expect(applyCandyShopResult(newSave(), { level: 9, payCents: 0, finished: false }).candyLevel).toBe(6);
+    });
+
+    it('recognizes a Coco\'s result and nothing else', () => {
+        expect(isCandyShopResult({ level: 2, payCents: 300, finished: true })).toBe(true);
+        expect(isCandyShopResult({ stopId: 'cocos', passed: false, score: 0 })).toBe(false);
+        expect(isCandyShopResult(undefined)).toBe(false);
     });
 });

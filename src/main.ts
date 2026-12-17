@@ -9,6 +9,7 @@ import { CharacterSelect } from './scenes/CharacterSelect.ts';
 import { Leaderboard } from './scenes/Leaderboard.ts';
 import { BreakfastRush } from './scenes/minigames/BreakfastRush.ts';
 import { CurtainCall } from './scenes/minigames/CurtainCall.ts';
+import { CandyShop } from './scenes/minigames/CandyShop.ts';
 import { HedgeTrim } from './scenes/minigames/HedgeTrim.ts';
 import { ScoopStack } from './scenes/minigames/ScoopStack.ts';
 import { NameEntry } from './scenes/NameEntry.ts';
@@ -42,6 +43,7 @@ const config: Phaser.Types.Core.GameConfig = {
         ScoopStack,
         BreakfastRush,
         CurtainCall,
+        CandyShop,
         HedgeTrim
     ]
 };
