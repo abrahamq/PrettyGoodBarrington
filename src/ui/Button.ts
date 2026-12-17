@@ -59,6 +59,7 @@ export class Button {
     }
 
     // Draws the button above other objects with a lower depth, such as a panel it sits on.
+    // Parts at the same depth draw in the order they were made, so the label stays on top.
     setDepth(depth: number): this {
         for (const part of this.parts) {
             part.setDepth(depth);

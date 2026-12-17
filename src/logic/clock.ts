@@ -50,7 +50,12 @@ export function clockText(dayMinutes: number): string {
     const suffix = hours24 < 12 ? 'AM' : 'PM';
     const time = `${hours12}:${String(minutes).padStart(2, '0')}${suffix}`;
 
-    return `${WEEKDAYS[day % 7]} ${time.padStart(7, ' ')}`;
+    return `${weekdayName(dayMinutes)} ${time.padStart(7, ' ')}`;
+}
+
+// The weekday's short name ('SAT', 'SUN', 'MON', ...) at `dayMinutes`.
+export function weekdayName(dayMinutes: number): string {
+    return WEEKDAYS[Math.floor(dayMinutes / MINUTES_PER_DAY) % 7];
 }
 
 export function tintAt(dayMinutes: number): Tint {

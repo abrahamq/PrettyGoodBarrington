@@ -206,29 +206,29 @@ Match `GBEats.dc.html` for the layout and `GBEatsStages.dc.html` for the sprite 
 
 **Stations (left to right):**
 - **Fryer.** Two tall fry baskets. A wicker basket of whole potatoes sits on the shelf above. Drag a potato into an empty basket; it fries into home fries.
-- **Griddle.** A shelf above it holds the egg carton, the sausage tray, and the bacon pack. Tap the carton to crack an egg onto the griddle (6 spots). Tap the bacon pack or sausage tray to lay meat (4 rows).
-- **Toaster.** Four slots. The shelf above holds three half-sliced loaves: rye, sourdough, and white. Drag a slice from a loaf into an empty slot; it drops and starts toasting. Each slot has its own lever: tap it to pop the slice up, tap again to push it back down. While a slice is down, smoke rises from the slot (see below).
+- **Griddle.** A shelf above it holds, left to right, the sausage tray, the bacon pack, and the egg carton. Tap the carton to crack an egg onto the griddle (6 spots). Tap the bacon pack or sausage tray to lay meat (4 rows).
+- **Toaster.** Four slots. The shelf above holds three loaves: white, whole wheat, and pumpernickel. Drag a slice from a loaf into an empty slot; it drops and starts toasting. Each slot has its own lever: tap it to pop the slice up, tap again to push it back down. While a slice is down, smoke rises from the slot (see below).
 - **Plates.** Three plates on the front counter, one for each ticket, left to right. A plate holds one egg, one meat, one slice of bread, and one serving of home fries. **Only ever one egg per plate.**
 - **Serve pass.** A dark strip along the bottom edge with gold down-arrows and a bell. Drag a finished plate down into it to serve.
-- **Trash chute.** Next to QUIT. Drop food (or a whole plate) in it to throw it away.
+- **Trash can.** Next to QUIT. Drop food (or a whole plate) in it to throw it away.
 
 **Moving things.** Everything moves by drag and drop, or by tap to pick up then tap where it goes. While the player holds something, the places it can go get a dashed gold outline.
 
-**Doneness.** Each item cooks on its own clock and changes sprite at each stage. Pulling an item off the heat (onto a plate) freezes its stage.
+**Doneness.** Each item cooks on its own clock and changes sprite at each stage. Pulling an item off the heat (onto a plate) freezes its stage. (Playtesting on 2026-12-13 slowed every stage and lengthened the shift to 3 minutes; `src/data/breakfast.ts` has the numbers now in use, and they win over the tables below.)
 
 | Item | Stages (seconds since it started cooking) | Look |
 |---|---|---|
 | Eggs | raw 0–4 → over easy 4–8 → over medium 8–12 → over hard 12+ | raw is bluish white; over easy has a runny orange yolk; over medium a light yellow yolk; over hard a white yolk. Eggs never burn. |
 | Bacon | raw 0–6 → crispy 6–12 → burnt 12+ | pink → red-brown with gold flecks → near black |
 | Sausage | raw 0–7 → browned 7–14 → burnt 14+ | pink → brown with grill marks → near black |
-| Toast | not toasted 0–4 → toasted 4–9 → burnt 9+ | per bread: rye (dark, caraway seeds), sourdough (round, big holes), white (square) |
+| Toast | not toasted 0–4 → toasted 4–9 → burnt 9+ | per bread: white, whole wheat (speckled), pumpernickel (dark, speckled); all the same slice shape |
 | Home fries | raw 0–6 → golden 6–14 → burnt 14+ | pale cubes → golden cubes → dark cubes |
 
 **Toaster smoke** (the only way to see toast that is down): a thin white wisp once it is toasted (4 s), grey smoke when it is about to burn (7 s), thick black smoke when burnt (9 s+).
 
 Put every number in this section in one config object (`src/data/breakfast.ts`) so they're easy to tune.
 
-**Tickets.** Three tickets hang on the rail. Each shows a number, a table label, and **pictures only** (no words) of what it wants: one egg at a doneness, one meat (crispy bacon or browned sausage), one bread (rye, sourdough, or white; toasted or not), and golden home fries. Local customers have no timer.
+**Tickets.** Three tickets hang on the rail. Each shows a number, a table label, and **pictures only** (no words) of what it wants: one egg at a doneness, one meat (crispy bacon or browned sausage), one bread (white, wheat, or pumpernickel; toasted or not), and golden home fries. Local customers have no timer.
 
 **New Yorkers.** About 3 in 10 new tickets are New Yorkers, always labeled TO GO (locals never are). A New Yorker ticket has a yellow-and-black taxi tape across its top with 10 black marks. The marks tick away from the right over 35 seconds. When the last one is gone, the ticket's border flashes red three times and the ticket disappears (the customer walks out: no pay), and a new ticket replaces it. New Yorkers tip more (see below).
 
@@ -264,29 +264,29 @@ Everything below is taken from `GBEats.dc.html` as of 2026-12-13. Coordinates ar
 | Ticket rail | top, three tickets right of the title | tickets tilt −1.5°, +1°, −1° |
 | Back wall | cream brick, top of screen to y 116 | three shelves on brackets |
 | Potato shelf | over the fryer | one wicker basket of whole potatoes; hit area 22, 70, 74×34 |
-| Griddle shelf | x 152–328, y 104 | egg carton (hit 160, 82, 46×22), sausage tray (220, 84, 42×20), bacon pack (276, 88, 40×16) |
-| Bread shelf | over the toaster | sourdough loaf at x 340, rye at 386, white at 432 (hits 44×24 at y 76) |
+| Griddle shelf | x 152–328, y 104 | left to right: sausage tray (hit 160, 84, 42×20), bacon pack (216, 88, 40×16), egg carton (270, 82, 46×22) |
+| Bread shelf | over the toaster | white loaf at x 340, wheat at 386, pumpernickel at 432 (hits 46×44 at x−2, y 74, edge to edge, down to the toaster) |
 | Counter band | y 116–196, warm grey | checker trim along its top |
 | Fryer | 8, 124, 136×72 | steel grey housing; two baskets 44×58 at x 22 and 86, y 132; no knobs |
 | Griddle | 150, 116, 180×62 | dark plate with a grid; 4 control knobs below it (red, grey, red, red; decorative only) |
 | Toaster | right, "TOAST-O 4" | four slots at x 348, 378, 408, 438; a lever under each slot |
 | Front counter | wood, y 196 to bottom | three plates, 96×24 at x 10, 112, 214, y 204; a ticket-number tag under each |
 | Serve pass | 4, 246, 298×24 | dark strip, gold down-chevrons, a bell at the left |
-| Trash chute | 312, 240, 84×24 | grey bin icon plus a dark chute slot, just left of QUIT |
+| Trash can | can 38×52 at 337, 212; hit 318, 200, 78×70 | a large steel trash can with a lid and handle, just left of QUIT |
 | QUIT | bottom right | "[B] QUIT" |
 
 **Griddle spots.** Six egg spots in two rows of three: (218, 121), (254, 121), (292, 121), (218, 150), (254, 150), (292, 150). Four meat rows on the left of the griddle at x 156, y 120, 133, 149, 162. Tapping the carton cracks an egg into the first free egg spot. Tapping the bacon pack or sausage tray lays one piece in the first free meat row. If every spot is full, nothing happens.
 
 **Controls, exactly.**
 - Pick up by pressing on a source or a cooking item, and drop by releasing over a target (drag). A press and release in place, without moving more than 8 screen pixels, picks the item up instead (tap to pick up); the next tap on a target drops it there.
-- While an item is held, a grab-hand cursor follows the pointer with the item under it, and every valid target gets a dashed gold outline. The trash chute is always a target while something is held.
+- While an item is held, a grab-hand cursor follows the pointer with the item under it, and every valid target gets a dashed gold outline. The trash can is always a target while something is held.
 - Dropping somewhere invalid puts the item back where it came from (an egg or meat goes back on its griddle spot with its cook clock still running; a slice goes back to its slot; fries go back to their basket). A potato or a fresh slice taken from a loaf has nowhere to go back to, so it is simply dropped.
 - **Sources:** loaf → one plain slice; potato basket → one handful of potatoes; carton/pack/tray → tap only (no dragging).
 - **Fryer basket:** drop potatoes into an empty basket to start frying. Oil bubbles animate (2 frames, 2 fps) while a basket is full. Press a full basket to lift out the home fries.
 - **Toaster:** drop a slice into an empty slot. It goes straight down and starts toasting. While down, the slot glows and only the smoke shows. Tap the lever to pop it up (the slice peeks out of the top of the slot at its current toast level) or to push it back down; toasting **resumes from where it was**, not from zero. A slice that is down cannot be grabbed.
 - **Plates:** drop egg, meat, slice, or fries onto a plate. Each plate takes **one of each**; dropping a second of the same kind sends the item back. Tap an empty plate to make it the active one (gold frame). Press a plate that has food on it to pick up the whole plate.
 - **Serving:** drag a plate into the serve pass. Its ticket is scored on the spot.
-- **Trash:** drop anything (an item or a whole plate) in the chute to throw it away. Tapping the chute with nothing held clears the active plate.
+- **Trash:** drop anything (an item or a whole plate) in the trash can to throw it away. Tapping the can with nothing held clears the active plate.
 - **QUIT** resets the whole shift.
 
 **Doneness lookups** (`a` = seconds since the item started cooking):
@@ -305,8 +305,8 @@ For toast, putting a slice back down sets its start time so that `a` picks up wh
 - **Carton:** four eggs standing in a tan carton; each egg top has a thin `#e8c48a` rim so it stands out from the cream wall.
 - **Bacon** (raw → crispy → burnt): pink `#e88a8a` with fat stripes; red-brown `#b5553c` with gold flecks; near black `#4a2a22`. A shorter crop of the strip is used on plates and tickets.
 - **Sausage** (two linked sausages): pink `#eba3a3`; browned `#9a5230` with grill marks; burnt near black.
-- **Bread slices:** rye is a dark slice with caraway seeds; sourdough is round with big holes; white is square. Each has plain, toasted and burnt colorings.
-- **Loaves on the shelf:** each is cut halfway, with a short stack of slices standing in front of the cut end, so dragging a slice looks like pulling one off the loaf. Sourdough is a round boule with a cross score and flour; rye is a long dark oblong with slashes and seeds; white is a square pullman.
+- **Bread slices:** every bread is the cartoon slice shape (a rectangle with a wider rounded cap on top), 22×20. White is plain; whole wheat is tan with darker specks; pumpernickel is dark brown with specks. Each has plain, toasted and burnt colorings.
+- **Loaves on the shelf:** each loaf is its plain slice seen face on, with three slices stepping back to the right behind it.
 - **Potatoes:** large, dark, lumpy and oddly shaped (outline `#3a2412`, skin `#8a5a30`, with eyes and freckles), heaped in a wicker basket. Held potatoes show as a small handful.
 - **Home fries:** a pile of cubes with a few green herb flecks on plates. Raw are pale (`#f3e2a8`), golden are `#e8a83a`, burnt are dark brown.
 - **Fry baskets:** tall wire mesh in amber oil, skinny with grey steel around them.
@@ -332,9 +332,9 @@ Eggs never count as burnt. Then: two or more wrong → no pay; otherwise one wro
 - The time bar is teal `#3f8f7a` and turns red `#d9534f` in the last 20 s.
 - **The shift starts empty:** nothing on the griddle, in the fryer or in the toaster, and all plates empty.
 - Opening tickets:
-  - #21 TABLE 4: over medium, browned sausage, toasted rye
+  - #21 TABLE 4: over medium, browned sausage, toasted pumpernickel
   - #22 COUNTER: over easy, crispy bacon, plain white
-  - #23 TO GO (a New Yorker, its tape starting at 0 s): over hard, crispy bacon, toasted sourdough
+  - #23 TO GO (a New Yorker, its tape starting at 0 s): over hard, crispy bacon, toasted wheat
 - When time runs out, everything stops and the end box shows Plates served, Bonus tips and Unpaid plates, with PLAY AGAIN.
 
 **Tuning knobs for `src/data/breakfast.ts`:**

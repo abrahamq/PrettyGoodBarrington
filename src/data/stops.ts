@@ -6,7 +6,7 @@
 
 export const STOPS = [
     { id: 'soco', name: 'SoCo Creamery', sign: 'SOCO', street: 'Railroad St', minigame: 'ScoopStack' },
-    { id: 'gbeats', name: 'GB Eats', sign: 'GB EATS', street: 'Main St', minigame: 'OrderUp' },
+    { id: 'gbeats', name: 'GB Eats', sign: 'GB EATS', street: 'Main St', minigame: 'BreakfastRush' },
     { id: 'mahaiwe', name: 'Mahaiwe Performing Arts Center', sign: 'MAHAIWE', street: 'Castle St', minigame: 'CurtainCall' },
     { id: 'baba', name: "Baba Louie's", sign: "BABA LOUIE'S", street: 'Main St', minigame: null },
     { id: 'triplex', name: 'Triplex Cinema', sign: 'TRIPLEX', street: 'Railroad St', minigame: null },

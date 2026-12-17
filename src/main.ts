@@ -7,10 +7,10 @@ import { Boot } from './scenes/Boot.ts';
 import { Calibrate } from './scenes/Calibrate.ts';
 import { CharacterSelect } from './scenes/CharacterSelect.ts';
 import { Leaderboard } from './scenes/Leaderboard.ts';
+import { BreakfastRush } from './scenes/minigames/BreakfastRush.ts';
 import { CurtainCall } from './scenes/minigames/CurtainCall.ts';
 import { CandyShop } from './scenes/minigames/CandyShop.ts';
 import { HedgeTrim } from './scenes/minigames/HedgeTrim.ts';
-import { OrderUp } from './scenes/minigames/OrderUp.ts';
 import { ScoopStack } from './scenes/minigames/ScoopStack.ts';
 import { NameEntry } from './scenes/NameEntry.ts';
 import { Options } from './scenes/Options.ts';
@@ -41,7 +41,7 @@ const config: Phaser.Types.Core.GameConfig = {
         Overworld,
         UI,
         ScoopStack,
-        OrderUp,
+        BreakfastRush,
         CurtainCall,
         CandyShop,
         HedgeTrim
