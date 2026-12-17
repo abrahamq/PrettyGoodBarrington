@@ -98,6 +98,17 @@ export const SCENERY = {
     counterSteel: '#7e7c8a',
     chalkboard: '#2f4a3a',
 
+    // Coco's (pink and white) and SoCo (tan, black and white) on the overworld
+    candyPinkDeep: '#c8507a',
+    shinglePink: '#e8849c',
+    shinglePinkLine: '#cf6a84',
+    roofPinkEdge: '#9e3f60',
+    shingleBlack: '#3a3440',
+    shingleBlackLine: '#2b2230',
+    roofBlackEdge: '#1c1620',
+    facadeTan: '#d9c095',
+    facadeTanEdge: '#bfa274',
+
     // Overworld plants and props
     leaf: '#4e8a36',
     leafLight: '#6fae4f',
@@ -112,7 +123,6 @@ export const SCENERY = {
     mintTrimDark: '#7fc2ad',
     counterTop: '#c28b4f',
     counterWood: '#a86b3a',
-    caseGlass: '#d8eef4',
     coneHolder: '#6b6878',
     vanillaIce: '#fbf1d3',
     vanillaShade: '#e9d3a0',
@@ -122,7 +132,6 @@ export const SCENERY = {
     strawberryShade: '#d97787',
     strawberryShine: '#ffd6de',
     mintShine: '#e3f7ee',
-    scoopOutline: '#a88f63',
     socoWallBand: '#efb8bd',
     mintPlankLight: '#b2e0cf',
     pictureHills: '#8fb8a0',
@@ -135,8 +144,6 @@ export const SCENERY = {
     strawberryOutline: '#b8566a',
     strawberrySeed: '#c94a60',
     mintOutline: '#4f9a86',
-    emptyScoop: '#d6c49c',
-    emptyScoopShade: '#cbb88f',
 
     // GB Eats (Order Up!), from docs/mocks/GBEats.dc.html
     dinerGrout: '#ddd0b3',

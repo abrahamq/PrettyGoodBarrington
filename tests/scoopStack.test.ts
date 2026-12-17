@@ -1,16 +1,23 @@
-// Checks the Scoop Stack rules: landing tolerance, wobble, toppling, sway, flavors, time, winning, and score.
+// Checks the Scoop Stack rules: landing tolerance, wobble, toppling, sway, the customer's order, time, winning, and score.
 import { describe, expect, it } from 'vitest';
 import {
-    SCOOP_STACK, currentFlavor, dropScoop, land, newScoopStack, scoopOffsets, scoreFor, swayOffset,
-    updateScoopStack, wobbleLevel, type ScoopStackState
+    SCOOP_STACK, dropScoop, land, newScoopStack, randomOrder, scoopOffsets, scoreFor, selectFlavor, stepFlavor,
+    swayOffset, updateScoopStack, wantedFlavor, wobbleLevel, type Flavor, type ScoopStackState
 } from '../src/logic/scoopStack.ts';
 
+const ORDER: Flavor[] = ['strawberry', 'vanilla', 'mintChip', 'darkChoc', 'strawberry'];
+
+function newGame(): ScoopStackState {
+    return selectFlavor(newScoopStack(ORDER), ORDER[0]);
+}
+
+// A stack that matches the order so far, with the flavor the customer wants next already picked.
 function withStack(offsets: number[], wobble = 0): ScoopStackState {
-    const state = newScoopStack();
     return {
-        ...state,
+        ...newScoopStack(ORDER),
         wobble,
-        stack: offsets.map((x, i) => ({ flavor: SCOOP_STACK.flavors[i % 4], x }))
+        stack: offsets.map((x, i) => ({ flavor: ORDER[i], x })),
+        selected: ORDER[offsets.length] ?? ORDER[0]
     };
 }
 
@@ -25,14 +32,14 @@ function dropAt(state: ScoopStackState, x: number): ScoopStackState {
 
 describe('landing', () => {
     it('lands a scoop that is within the tolerance of the cone', () => {
-        const state = land(newScoopStack(), SCOOP_STACK.tolerance);
+        const state = land(newGame(), SCOOP_STACK.tolerance);
 
         expect(state.status).toBe('playing');
-        expect(state.stack).toEqual([{ flavor: 'vanilla', x: SCOOP_STACK.tolerance }]);
+        expect(state.stack).toEqual([{ flavor: ORDER[0], x: SCOOP_STACK.tolerance }]);
     });
 
     it('spills a scoop that misses by more than the tolerance, and the run is lost', () => {
-        const state = land(newScoopStack(), SCOOP_STACK.tolerance + 1);
+        const state = land(newGame(), SCOOP_STACK.tolerance + 1);
 
         expect(state.status).toBe('lost');
         expect(state.lossReason).toBe('spill');
@@ -49,8 +56,8 @@ describe('landing', () => {
 
 describe('wobble', () => {
     it('adds the size of each landing offset', () => {
-        const once = land(newScoopStack(), -3);
-        const twice = land(once, -3 + 4);
+        const once = land(newGame(), -3);
+        const twice = land(selectFlavor(once, ORDER[1]), -3 + 4);
 
         expect(once.wobble).toBe(3);
         expect(twice.wobble).toBe(7);
@@ -125,36 +132,99 @@ describe('sway', () => {
 
 describe('dropping and sliding', () => {
     it('drops the sliding scoop, which lands on the stack', () => {
-        const state = dropAt(newScoopStack(), 2);
+        const state = dropAt(newGame(), 2);
 
         expect(state.stack).toHaveLength(1);
         expect(state.falling).toBeNull();
     });
 
     it('ignores a second drop while a scoop is still falling', () => {
-        const first = dropScoop({ ...newScoopStack(), slideX: 3 });
+        const first = dropScoop({ ...newGame(), slideX: 3 });
         const second = dropScoop({ ...first, slideX: -SCOOP_STACK.slideRange });
 
         expect(second.falling?.x).toBe(3);
     });
 
     it('keeps the sliding scoop inside its range, turning around at each end', () => {
-        let state = newScoopStack();
+        let state = newGame();
         for (let i = 0; i < 400; i++) {
             state = updateScoopStack(state, 16);
             expect(Math.abs(state.slideX)).toBeLessThanOrEqual(SCOOP_STACK.slideRange);
         }
     });
 
-    it('cycles flavors: vanilla, dark choc, strawberry, mint chip, then vanilla again', () => {
-        let state = newScoopStack();
-        const flavors = [];
-        for (let i = 0; i < 5; i++) {
-            flavors.push(currentFlavor(state));
-            state = land({ ...state, wobble: 0 }, state.stack.length > 0 ? state.stack[state.stack.length - 1].x : 0);
-        }
+});
 
-        expect(flavors).toEqual(['vanilla', 'darkChoc', 'strawberry', 'mintChip', 'vanilla']);
+describe("the customer's order", () => {
+    it('starts with the first flavor on the board picked', () => {
+        expect(newScoopStack(ORDER).selected).toBe(SCOOP_STACK.flavors[0]);
+    });
+
+    it('wants the order from the bottom scoop up, and nothing after the last scoop', () => {
+        expect(wantedFlavor(newGame())).toBe(ORDER[0]);
+        expect(wantedFlavor(withStack([0, 0]))).toBe(ORDER[2]);
+        expect(wantedFlavor(withStack([0, 0, 0, 0, 0]))).toBeNull();
+    });
+
+    it('drops the flavor that is picked', () => {
+        const state = dropAt(newGame(), 0);
+
+        expect(state.stack[0].flavor).toBe(ORDER[0]);
+    });
+
+    it('keeps the picked flavor after a scoop lands', () => {
+        expect(dropAt(newGame(), 0).selected).toBe(ORDER[0]);
+    });
+
+    it('loses the run when a scoop of the wrong flavor lands', () => {
+        const state = land(selectFlavor(withStack([0]), 'darkChoc'), 0);
+
+        expect(state.status).toBe('lost');
+        expect(state.lossReason).toBe('wrongFlavor');
+        expect(state.stack.map((scoop) => scoop.flavor)).toEqual([ORDER[0], 'darkChoc']);
+    });
+
+    it('calls a wrong flavor that also misses a spill', () => {
+        const state = land(selectFlavor(withStack([0]), 'darkChoc'), SCOOP_STACK.tolerance + 1);
+
+        expect(state.lossReason).toBe('spill');
+    });
+
+    it('does not change a scoop that is already falling', () => {
+        const falling = selectFlavor(dropScoop({ ...newGame(), slideX: 0 }), 'darkChoc');
+        const landed = updateScoopStack(falling, 1000);
+
+        expect(falling.falling?.flavor).toBe(ORDER[0]);
+        expect(landed.status).toBe('playing');
+        expect(landed.selected).toBe('darkChoc');
+    });
+
+    it('steps through the board in both directions, and wraps around', () => {
+        const first = selectFlavor(newGame(), 'vanilla');
+
+        expect(stepFlavor(first, 1).selected).toBe('darkChoc');
+        expect(stepFlavor(first, -1).selected).toBe('mintChip');
+        expect(stepFlavor(selectFlavor(first, 'mintChip'), 1).selected).toBe('vanilla');
+    });
+});
+
+describe('randomOrder', () => {
+    it('asks for one flavor per scoop, never the same flavor twice in a row', () => {
+        for (let seed = 0; seed < 50; seed++) {
+            let step = seed;
+            const order = randomOrder(() => ((step++ * 37) % 100) / 100);
+
+            expect(order).toHaveLength(SCOOP_STACK.goal);
+            order.forEach((flavor, i) => {
+                expect(SCOOP_STACK.flavors).toContain(flavor);
+                expect(flavor).not.toBe(order[i - 1]);
+            });
+        }
+    });
+
+    it('can ask for every flavor in every place', () => {
+        expect(randomOrder(() => 0)[0]).toBe(SCOOP_STACK.flavors[0]);
+        expect(randomOrder(() => 0.999)[0]).toBe(SCOOP_STACK.flavors[3]);
     });
 });
 
@@ -174,7 +244,7 @@ describe('winning and losing', () => {
     });
 
     it('stops changing once the run is over', () => {
-        const lost = land(newScoopStack(), SCOOP_STACK.tolerance + 1);
+        const lost = land(newGame(), SCOOP_STACK.tolerance + 1);
 
         expect(updateScoopStack(lost, 1000)).toEqual(lost);
         expect(dropScoop(lost)).toEqual(lost);
@@ -196,7 +266,7 @@ describe('feel at 480x270', () => {
     });
 
     it('takes the same time to fall onto the empty cone', () => {
-        const state = dropScoop({ ...newScoopStack(), slideX: 0 });
+        const state = dropScoop({ ...newGame(), slideX: 0 });
         const fallMs = 1000 * 60 / 180;
 
         expect(updateScoopStack(state, fallMs - 10).falling).not.toBeNull();
@@ -216,5 +286,9 @@ describe('scoreFor', () => {
 
         expect(scoreFor(won)).toBe(500 + 17 * 10);
         expect(scoreFor(land(withStack([0, 0]), SCOOP_STACK.tolerance + 1))).toBe(200);
+    });
+
+    it('gives nothing for the scoop of the wrong flavor', () => {
+        expect(scoreFor(land(selectFlavor(withStack([0, 0]), ORDER[0]), 0))).toBe(200);
     });
 });

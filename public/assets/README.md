@@ -21,10 +21,9 @@ All sizes are in game pixels. The game draws at 480x270 and scales up with neare
 | `ui-more` | 9x5 | Small down arrow: "tap for more" in the dialogue box. | `src/ui/DialogueBox.ts` |
 | `tiles` | 128x192 | The overworld tileset: 16x16 tiles, 8 per row, 94 tiles, in the order of `TILE_ART` in `src/map/tileset.ts`. Must match `public/maps/tiles.png`. | Overworld |
 | `player-five`, `player-eleven`, `player-fifteen` | 48x96 each | One spritesheet per boy, of 16x24 frames. Rows, top to bottom: facing down, left, right, up. Columns: standing, left foot forward, right foot forward. Frames are numbered 0-11 row by row. Feet are on the bottom row of each frame, and the body is centered. The painted PNGs still hold the older 12x16 drawings, padded (`scripts/pad-player-sheets.ts`). Load a real one with `this.load.spritesheet('player-five', url, { frameWidth: 16, frameHeight: 24 })`. | Character Select, Overworld |
-| `soco-bg` | 480x270 | The inside of SoCo Creamery: striped wall, picture, two lamps, flavor board (frame and swatches; the scene draws the names), wainscot, counter, display case, wood floor. | Scoop Stack |
+| `soco-bg` | 480x270 | The inside of SoCo Creamery: striped wall, picture, two lamps, flavor board (frame and swatches; the scene draws the names), wainscot, counter, wood floor. | Scoop Stack |
 | `cone` | 26x28 | The waffle cone (rows 0-25) in its stand (rows 20-27). The first scoop sits on row 0. | Scoop Stack |
 | `scoop-vanilla`, `scoop-dark-choc`, `scoop-strawberry`, `scoop-mint-chip` | 28x18 each | One scoop. The ball is rows 1-13; rows 14-16 are drips that hang over the scoop below; scoops stack 13px apart. | Scoop Stack |
-| `icon-scoop-vanilla`, `icon-scoop-dark-choc`, `icon-scoop-strawberry`, `icon-scoop-mint-chip`, `icon-scoop-empty` | 28x18 each | HUD icons for stacked scoops, and the faded shape for scoops still to go. | Scoop Stack |
 | `gbeats-bg` | 240x160 | The GB Eats kitchen at the old size. Order Up! shows its 240x160 stage at 1.5x until Breakfast Rush replaces it. | Order Up! |
 | `patty-raw`, `patty-rare`, `patty-medium`, `patty-well`, `patty-burnt` | 16x10 each | A patty from above, one per doneness. | Order Up! |
 | `smoke` | 10x11 | Smoke puffs over a burnt patty. | Order Up! |
@@ -38,7 +37,7 @@ All sizes are in game pixels. The game draws at 480x270 and scales up with neare
 | `lawn-bg` | 480x270 | Jack's lawn: sky, clouds, treeline, flagpole and flag, mowed stripes, the mulch bed. The hedge is drawn over it at run time. | Trim the GB |
 | `clippers` | 13x13 | The hedge clippers; the blades meet at (6, 6), the cutting point. | Trim the GB |
 | `npc-jack` | 20x44 | `sprites/jack_sprite.png`, painted only (no code placeholder): two 20x22 frames stacked top to bottom. The game shows only the top frame. Feet on the bottom row of each frame. | Overworld |
-| `npc-scooper`, `npc-grillcook`, `npc-usher`, `npc-pizzaiolo`, `npc-projectionist`, `npc-grocer`, `npc-clerk`, `npc-ranger`, `npc-local`, `npc-dog` | 16x24 each | One standing frame, facing down (the local faces up). Feet on the bottom row. | Overworld |
+| `npc-scooper`, `npc-grillcook`, `npc-usher`, `npc-pizzaiolo`, `npc-projectionist`, `npc-grocer`, `npc-confectioner`, `npc-ranger`, `npc-local`, `npc-dog` | 16x24 each | One standing frame, facing down (the local faces up). Feet on the bottom row. | Overworld |
 
 ## Map
 

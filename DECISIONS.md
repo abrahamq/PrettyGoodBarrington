@@ -230,3 +230,22 @@ Choices that `docs/PLAN.md` does not cover. Each entry says what we chose and wh
 8. **No patience cue for now.** Filling the bag has no time limit.
 9. **Keyboard: a cursor over the jars.** Arrow keys move a highlight over the 2×5 jars and A drops a candy. There are no number-key shortcuts.
 10. **Rules first.** `src/data/candyShop.ts` holds every number, `src/logic/candyShop.ts` the rules, with tests in `tests/candyShop.test.ts`. Time is passed in (`updateCandyShop(state, deltaMs)`), so tests play a whole shift without a clock. Orders and NY visitors come from a seeded generator, now shared in `src/logic/random.ts` (moved out of `orderUp.ts`).
+## Pull request previews (2026-12-14)
+
+1. **Cloudflare Workers Previews.** You asked for an environment for each branch. `wrangler preview` makes a named copy of the Worker with the game's files and the API on one address, so it matches the live setup. The feature is in open beta.
+2. **One preview for each pull request, named `pr-<number>`.** `.github/workflows/preview.yml` makes or updates it on each push, edits one comment with the address, and deletes the preview when the pull request closes.
+3. **One shared test database.** `main-street-quest-preview`, in eastern North America. A preview cannot write to the live board. A database for each pull request was more setup than this game needs.
+4. **Addresses on `workers.dev`.** `preview_urls` is `true`. The live site's own `workers.dev` address stays off. These addresses are public and send `noindex`. A preview on the game's own domain needs a wildcard DNS name and has no `noindex`, so it is not used.
+5. **Its own rate limit counter.** The preview's `WRITE_LIMITER` uses namespace `1002`, so test writes do not use up the live site's limit (namespace `1001`).
+6. **No previews for forks.** GitHub gives a fork's pull request no secrets.
+7. **A second small config file.** `wrangler d1 migrations apply` does not read the `previews` block, so `worker/wrangler.preview-db.jsonc` names the test database for `npm run migrate:preview`. The id is in two files.
+
+## Scoop Stack orders (2026-12-13, issue #20)
+
+1. **One customer per round, one order of five flavors.** The order is random and reads from the bottom scoop up. No flavor comes twice in a row, so the player picks again before every drop. `randomOrder` in `src/logic/scoopStack.ts` takes the random function, so tests give it a fixed one.
+2. **The player picks the flavor.** A tap on a row of the flavor board picks it; so do Up/Down, W/S, and 1-4. The chalk box now goes around the whole row of the picked flavor. The first flavor on the board is picked at the start, and the pick stays after a drop.
+3. **A wrong flavor that lands loses the run** (WRONG FLAVOR!), as a spill does. A scoop that is wrong and also misses counts as a spill. The wrong scoop earns no points.
+4. **A falling scoop keeps its flavor.** A pick during the fall is for the next scoop, so a fast player can pick ahead.
+5. **The STACK panel is now ORDER, and it shows the finished cone.** The panel is taller (160 pixels) and holds a picture of the cone as the customer wants it, at the size of the real one, so the player compares the two. A red arrow and the flavor's name sit beside the scoop that is wanted next, and move up as the stack grows. The tip panel reads "WANTS: <flavor>", and says PICK IT ON THE BOARD while another flavor is picked. The HUD scoop icons and three of their colors are gone; the picture uses the real scoop sprites.
+6. **The display case is gone.** Its five tubs were boxes of flavor colors under the flavor board, and they looked like something to tap.
+7. **Not done here:** a customer to look at, and more than one customer per round. Customers and New Yorkers come with the shift conditions of Phase 13.

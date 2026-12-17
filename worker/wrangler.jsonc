@@ -13,6 +13,8 @@
         { "pattern": "prettygoodbarrington.app", "custom_domain": true }
     ],
     "workers_dev": false,
+    // Gives each preview an address on workers.dev. The live site itself still has none.
+    "preview_urls": true,
     "d1_databases": [
         {
             "binding": "DB",
@@ -31,5 +33,28 @@
     "vars": {
         "ALLOWED_ORIGINS": "https://abrahamq.github.io",
         "DEV_ORIGINS": "false"
+    },
+    // Settings for `wrangler preview`, which gives a branch its own copy of the site. A preview takes nothing
+    // from the settings above, so each binding is here again. All previews share one test database.
+    "previews": {
+        "d1_databases": [
+            {
+                "binding": "DB",
+                "database_name": "main-street-quest-preview",
+                "database_id": "3f2d7aae-a126-4f62-b15a-ea1aeb0b42d6",
+                "migrations_dir": "migrations"
+            }
+        ],
+        "ratelimits": [
+            {
+                "name": "WRITE_LIMITER",
+                "namespace_id": "1002",
+                "simple": { "limit": 10, "period": 60 }
+            }
+        ],
+        "vars": {
+            "ALLOWED_ORIGINS": "",
+            "DEV_ORIGINS": "false"
+        }
     }
 }

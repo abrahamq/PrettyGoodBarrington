@@ -11,7 +11,7 @@ describe('newSave', () => {
             character: 'eleven',
             stamps: {
                 soco: false, gbeats: false, mahaiwe: false, baba: false,
-                triplex: false, coop: false, townhall: false, riverwalk: false
+                triplex: false, coop: false, cocos: false, riverwalk: false
             },
             bestScores: {},
             sideBests: {},
