@@ -44,7 +44,8 @@ const DEPTH = { ground: 0, buildings: 1, underDecor: 2, decor: 3, nameplates: 4,
 const BOARDS: Record<string, { fill: ColorName; text: ColorName }> = {
     red: { fill: 'red', text: 'gold' },
     ink: { fill: 'ink', text: 'cream' },
-    cream: { fill: 'whiteCream', text: 'brick' }
+    cream: { fill: 'whiteCream', text: 'brick' },
+    pink: { fill: 'candyPinkDeep', text: 'whiteCream' }
 };
 
 export class Overworld extends Scene {

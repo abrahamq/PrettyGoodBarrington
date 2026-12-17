@@ -190,7 +190,7 @@ Match `SoCo.dc.html`.
 - Each landing adds that offset to a wobble value. The stack sways sinusoidally, and the sway amplitude grows with wobble and stack height.
 - Too much wobble topples the stack.
 
-**Rules:** win at 5 scoops within 30 seconds. Flavors cycle through vanilla, dark choc, strawberry, mint chip, and back.
+**Rules:** win at 5 scoops within 30 seconds. A customer orders the five flavors, and the player picks each one on the flavor board (changed 2026-12-13, see `DECISIONS.md`).
 
 **HUD:** title panel with a time bar, a stack counter with scoop icons, a wobble meter (safe/warn/danger zones), a tip line, [A] DROP, and [B] QUIT.
 
@@ -488,13 +488,9 @@ Candies are 12×12 sprites. Sunrise gummies are sugared orange-slice gummies. Th
 - Pay for each outcome and for NY visitors.
 - Weekday versus weekend shift size and NY visitor odds.
 
-**Open questions:**
-- **Stop.** Coco's isn't one of the eight stops yet. Decide whether it's a ninth stop or takes one of the TBD slots.
-- **Empty Bag.** Keep it, or make every tap final?
-- **The ×n count.** Keep it, or hide how many candies are in the bag?
-- **Patience.** Filling the bag has no time limit yet. A visual-only patience cue (foot tapping, then a cross face) has been floated but not chosen.
+**Decided (2026-12-13, see `DECISIONS.md`):** Coco's replaces Town Hall on the map; a shift pays but never stamps, and the pay goes nowhere until the day loop; there are no days yet (always a Monday shift, no NEXT DAY); every jar tap is final (no Empty Bag); the ×n count stays; no patience cue; the keyboard moves a cursor over the jars. These override the Days, Empty Bag and end-of-shift lines above until Phases 11–13.
 
-**Done when:** it's playable on a phone with every jar an easy tap target (at least 24 game pixels), the level carries over between days, and `npm test` and `npm run build` pass.
+**Done when:** it's playable on a phone with every jar an easy tap target (at least 24 game pixels), the level is saved between visits, and `npm test` and `npm run build` pass.
 
 ### Phase 10A — Player accounts
 

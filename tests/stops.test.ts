@@ -5,7 +5,7 @@ import { STOPS } from '../src/data/stops.ts';
 describe('STOPS', () => {
     it('lists the eight stops from the plan, in plan order', () => {
         expect(STOPS.map((stop) => stop.id)).toEqual([
-            'soco', 'gbeats', 'mahaiwe', 'baba', 'triplex', 'coop', 'townhall', 'riverwalk'
+            'soco', 'gbeats', 'mahaiwe', 'baba', 'triplex', 'coop', 'cocos', 'riverwalk'
         ]);
     });
 

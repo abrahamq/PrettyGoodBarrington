@@ -33,7 +33,7 @@ export const STOP_SCRIPTS: Record<StopId, StopScript> = {
     soco: {
         kind: 'playable',
         speaker: 'SCOOPER',
-        intro: ["Hey, new face on Railroad Street! Stack five scoops on one cone without a spill and I'll stamp your passport."],
+        intro: ["Hey, new face on Railroad Street! Stack the five scoops a customer orders, in their order, without a spill and I'll stamp your passport."],
         again: ["Back for seconds? Your stamp is safe. Want to stack again?"],
         accept: "LET'S SCOOP",
         decline: 'MAYBE LATER',
@@ -63,7 +63,7 @@ export const STOP_SCRIPTS: Record<StopId, StopScript> = {
     baba: { kind: 'stub', speaker: 'PIZZA MAKER', text: ['Our dough toss contest is still rising. Come back soon!'] },
     triplex: { kind: 'stub', speaker: 'PROJECTIONIST', text: ["Popcorn Panic isn't showing yet. Check back soon!"] },
     coop: { kind: 'stub', speaker: 'GROCER', text: ["We're still stocking this aisle. Come back soon!"] },
-    townhall: { kind: 'stub', speaker: 'CLERK', text: ["The town hasn't voted on this game yet. Check back soon!"] },
+    cocos: { kind: 'stub', speaker: 'CANDY MAKER', text: ["The jars are still being filled. Come back soon!"] },
     riverwalk: { kind: 'stub', speaker: 'RANGER', text: ['The trail crew is still building this stop. Come back soon!'] }
 };
 

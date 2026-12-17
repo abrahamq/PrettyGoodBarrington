@@ -9,11 +9,13 @@ import {
     drawNpc, drawPlayerSheet, playerTextureKey, walkAnimationKey
 } from './people.ts';
 import { CHARACTER_IDS } from '../data/characters.ts';
+import type { CandyId } from '../data/candyShop.ts';
 import type { Flavor } from '../logic/scoopStack.ts';
 import { BREAKFAST_SPRITES, KITCHEN_BACKDROP, type BreakfastSpriteName } from './breakfast.ts';
+import { BAG_HEIGHT, BAG_WIDTH, CANDY_ART, CANDY_BAG, CANDY_SHOP_BACKGROUND, CANDY_SIZE } from './candyShop.ts';
 import { CLIPPERS, CLIPPERS_SIZE, LAWN_BACKGROUND } from './hedge.ts';
 import { LANE_COLORS, LANE_SHADES, SPARKLE, STAGE_BACKGROUND, STAGE_VALANCE, STAGE_VALANCE_HEIGHT, arrow } from './stage.ts';
-import { CONE, EMPTY_SCOOP_ICON, SCOOPS, SHOP_BACKGROUND, scoopIcon } from './scoopShop.ts';
+import { CONE, SCOOPS, SHOP_BACKGROUND } from './scoopShop.ts';
 import { discPath, rectPath } from './svgPath.ts';
 import { TITLE_BACKGROUND } from './titleBackground.ts';
 
@@ -29,7 +31,6 @@ export const TEXTURES = {
     tiles: TILESET_NAME,
     socoBackground: 'soco-bg',
     cone: 'cone',
-    emptyScoopIcon: 'icon-scoop-empty',
     kitchenBackground: 'br-kitchen',
     stageBackground: 'stage-bg',
     stageValance: 'stage-valance',
@@ -37,13 +38,20 @@ export const TEXTURES = {
     targetLit: 'arrow-lit',
     sparkle: 'sparkle',
     lawnBackground: 'lawn-bg',
-    clippers: 'clippers'
+    clippers: 'clippers',
+    candyShopBackground: 'cocos-bg',
+    candyBag: 'candy-bag'
 } as const;
 
 // Breakfast Rush sprites, one texture per prototype sprite: 'br-egg_easy', 'br-plate', and so on.
 export function breakfastTexture(name: BreakfastSpriteName): string {
     return `br-${name}`;
 }
+
+// One 12x12 sprite per candy, for the order bubble, the throw into the bag, and the result rows.
+export const CANDY_TEXTURES = Object.fromEntries(
+    Object.keys(CANDY_ART).map((id) => [id, `candy-${id}`])
+) as Record<CandyId, string>;
 
 // One note color per lane: left, down, up, right.
 export const NOTE_TEXTURES = ['note-left', 'note-down', 'note-up', 'note-right'];
@@ -53,13 +61,6 @@ export const SCOOP_TEXTURES: Record<Flavor, string> = {
     darkChoc: 'scoop-dark-choc',
     strawberry: 'scoop-strawberry',
     mintChip: 'scoop-mint-chip'
-};
-
-export const SCOOP_ICON_TEXTURES: Record<Flavor, string> = {
-    vanilla: 'icon-scoop-vanilla',
-    darkChoc: 'icon-scoop-dark-choc',
-    strawberry: 'icon-scoop-strawberry',
-    mintChip: 'icon-scoop-mint-chip'
 };
 
 export function generatePlaceholderTextures(scene: Scene): void {
@@ -79,10 +80,8 @@ export function generatePlaceholderTextures(scene: Scene): void {
 
     makeTexture(scene, TEXTURES.socoBackground, 480, 270, (graphics) => paintArt(graphics, SHOP_BACKGROUND));
     makeTexture(scene, TEXTURES.cone, 26, 28, (graphics) => paintArt(graphics, CONE));
-    makeTexture(scene, TEXTURES.emptyScoopIcon, 28, 18, (graphics) => paintArt(graphics, EMPTY_SCOOP_ICON));
     for (const flavor of Object.keys(SCOOPS) as Flavor[]) {
         makeTexture(scene, SCOOP_TEXTURES[flavor], 28, 18, (graphics) => paintArt(graphics, SCOOPS[flavor]));
-        makeTexture(scene, SCOOP_ICON_TEXTURES[flavor], 28, 18, (graphics) => paintArt(graphics, scoopIcon(flavor)));
     }
 
     makeTexture(scene, TEXTURES.kitchenBackground, 480, 270, (graphics) => paintArt(graphics, KITCHEN_BACKDROP));
@@ -101,6 +100,12 @@ export function generatePlaceholderTextures(scene: Scene): void {
 
     makeTexture(scene, TEXTURES.lawnBackground, 480, 270, (graphics) => paintArt(graphics, LAWN_BACKGROUND));
     makeTexture(scene, TEXTURES.clippers, CLIPPERS_SIZE, CLIPPERS_SIZE, (graphics) => paintArt(graphics, CLIPPERS));
+
+    makeTexture(scene, TEXTURES.candyShopBackground, 480, 270, (graphics) => paintArt(graphics, CANDY_SHOP_BACKGROUND));
+    makeTexture(scene, TEXTURES.candyBag, BAG_WIDTH, BAG_HEIGHT, (graphics) => paintArt(graphics, CANDY_BAG));
+    for (const id of Object.keys(CANDY_ART) as CandyId[]) {
+        makeTexture(scene, CANDY_TEXTURES[id], CANDY_SIZE, CANDY_SIZE, (graphics) => paintArt(graphics, CANDY_ART[id]));
+    }
 
     for (const character of CHARACTER_IDS) {
         const key = playerTextureKey(character);

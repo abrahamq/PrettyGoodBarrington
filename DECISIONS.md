@@ -217,6 +217,19 @@ Choices that `docs/PLAN.md` does not cover. Each entry says what we chose and wh
 2. **Audio unlock is now the first menu pick.** Phaser unlocks Web Audio on the first touch, click, or key press on the page. That was PRESS START; it is now the tap or key that picks a menu row. Curtain Call still plays on the page clock if Web Audio is not running.
 3. **`onFirstInput` is removed.** Only PRESS START used it, so `src/ui/input.ts` is gone.
 
+
+## Coco's Candy Shop (2026-12-13)
+
+1. **Coco's replaces Town Hall.** It stands on Town Hall's lot on Main St, pink with white trim, and takes `townhall`'s place in `stops.ts`, so there are still 8 stops. Nothing else on the map moves. (Map change: PR #17. In the same PR, SoCo becomes tan, black and white.)
+2. **No passport stamp.** A shift never stamps. Stamps go away in Phase 14 anyway.
+3. **Pay is worked out and shown, and goes nowhere.** Nothing banks it until money and days are in the save (Phases 11–12). It is in cents: $3 × the order's level, ×1.5 for a perfect bag, $0 when upset.
+4. **No days yet.** The HUD always says Monday, so every shift is a weekday shift: 8 customers, 1 in 10 an NY visitor. There is no NEXT DAY; the end screen goes back to the map. The weekend numbers (10 customers, 1 in 3) wait for Phase 13.
+5. **Levels still move.** 5 perfect bags up, 2 upset in a row down, 1–6 for the player, 7 for NY visitors only. The level is saved between visits.
+6. **Every jar tap is final.** There is no Empty Bag button. This answers the spec's open question.
+7. **The ×n count stays.** A small count by the bag shows how many candies have gone in.
+8. **No patience cue for now.** Filling the bag has no time limit.
+9. **Keyboard: a cursor over the jars.** Arrow keys move a highlight over the 2×5 jars and A drops a candy. There are no number-key shortcuts.
+10. **Rules first.** `src/data/candyShop.ts` holds every number, `src/logic/candyShop.ts` the rules, with tests in `tests/candyShop.test.ts`. Time is passed in (`updateCandyShop(state, deltaMs)`), so tests play a whole shift without a clock. Orders and NY visitors come from a seeded generator, now shared in `src/logic/random.ts` (moved out of `orderUp.ts`).
 ## Pull request previews (2026-12-14)
 
 1. **Cloudflare Workers Previews.** You asked for an environment for each branch. `wrangler preview` makes a named copy of the Worker with the game's files and the API on one address, so it matches the live setup. The feature is in open beta.
@@ -252,3 +265,13 @@ Plan: the Claude Doc "Breakfast Rush: build plan".
 3. **Bigger toast hit areas.** Each loaf's box is its whole share of the bread shelf, edge to edge, from y 74 down to the toaster (46x44, was 44x24). Each toaster slot owns a 30-pixel column from y 118 to 190: with the slice up, the top half takes the slice and the bottom half pushes the lever; with the slice down, the whole column pops it. Bread drops onto an empty slot anywhere in its column.
 4. **A trash can, not a chute.** The black chute is gone. A 38x52 steel trash can sits between the third plate and QUIT, and its hit box is that whole stretch of counter (318, 200, 78x70).
 5. **Griddle shelf order.** Left to right: sausage tray, bacon pack, egg carton, so the meat sits over the meat rows and the eggs over the egg spots. Their hit boxes moved with them.
+
+## Scoop Stack orders (2026-12-13, issue #20)
+
+1. **One customer per round, one order of five flavors.** The order is random and reads from the bottom scoop up. No flavor comes twice in a row, so the player picks again before every drop. `randomOrder` in `src/logic/scoopStack.ts` takes the random function, so tests give it a fixed one.
+2. **The player picks the flavor.** A tap on a row of the flavor board picks it; so do Up/Down, W/S, and 1-4. The chalk box now goes around the whole row of the picked flavor. The first flavor on the board is picked at the start, and the pick stays after a drop.
+3. **A wrong flavor that lands loses the run** (WRONG FLAVOR!), as a spill does. A scoop that is wrong and also misses counts as a spill. The wrong scoop earns no points.
+4. **A falling scoop keeps its flavor.** A pick during the fall is for the next scoop, so a fast player can pick ahead.
+5. **The STACK panel is now ORDER, and it shows the finished cone.** The panel is taller (160 pixels) and holds a picture of the cone as the customer wants it, at the size of the real one, so the player compares the two. A red arrow and the flavor's name sit beside the scoop that is wanted next, and move up as the stack grows. The tip panel reads "WANTS: <flavor>", and says PICK IT ON THE BOARD while another flavor is picked. The HUD scoop icons and three of their colors are gone; the picture uses the real scoop sprites.
+6. **The display case is gone.** Its five tubs were boxes of flavor colors under the flavor board, and they looked like something to tap.
+7. **Not done here:** a customer to look at, and more than one customer per round. Customers and New Yorkers come with the shift conditions of Phase 13.

@@ -21,10 +21,9 @@ All sizes are in game pixels. The game draws at 480x270 and scales up with neare
 | `ui-more` | 9x5 | Small down arrow: "tap for more" in the dialogue box. | `src/ui/DialogueBox.ts` |
 | `tiles` | 128x192 | The overworld tileset: 16x16 tiles, 8 per row, 94 tiles, in the order of `TILE_ART` in `src/map/tileset.ts`. Must match `public/maps/tiles.png`. | Overworld |
 | `player-five`, `player-eleven`, `player-fifteen` | 48x96 each | One spritesheet per boy, of 16x24 frames. Rows, top to bottom: facing down, left, right, up. Columns: standing, left foot forward, right foot forward. Frames are numbered 0-11 row by row. Feet are on the bottom row of each frame, and the body is centered. The painted PNGs still hold the older 12x16 drawings, padded (`scripts/pad-player-sheets.ts`). Load a real one with `this.load.spritesheet('player-five', url, { frameWidth: 16, frameHeight: 24 })`. | Character Select, Overworld |
-| `soco-bg` | 480x270 | The inside of SoCo Creamery: striped wall, picture, two lamps, flavor board (frame and swatches; the scene draws the names), wainscot, counter, display case, wood floor. | Scoop Stack |
+| `soco-bg` | 480x270 | The inside of SoCo Creamery: striped wall, picture, two lamps, flavor board (frame and swatches; the scene draws the names), wainscot, counter, wood floor. | Scoop Stack |
 | `cone` | 26x28 | The waffle cone (rows 0-25) in its stand (rows 20-27). The first scoop sits on row 0. | Scoop Stack |
 | `scoop-vanilla`, `scoop-dark-choc`, `scoop-strawberry`, `scoop-mint-chip` | 28x18 each | One scoop. The ball is rows 1-13; rows 14-16 are drips that hang over the scoop below; scoops stack 13px apart. | Scoop Stack |
-| `icon-scoop-vanilla`, `icon-scoop-dark-choc`, `icon-scoop-strawberry`, `icon-scoop-mint-chip`, `icon-scoop-empty` | 28x18 each | HUD icons for stacked scoops, and the faded shape for scoops still to go. | Scoop Stack |
 | `br-kitchen` | 480x270 | The GB Eats kitchen: brick wall, three shelves (potatoes; sausage tray, bacon pack, egg carton; three loaves: white, wheat, pumpernickel), fryer, griddle, toaster, counter, serve pass and trash can. The scene draws the toaster's TOAST-O 4 label. | Breakfast Rush |
 | `br-<sprite>` | each sprite's own size | One texture per sprite in `BREAKFAST_SPRITES` (`src/art/breakfast.ts`, generated from `docs/mocks/GBEats.dc.html` by `npm run art:breakfast`): eggs, bacon and its plate crop, sausage, slices and toaster peeks for each bread and toast level, fry baskets, oil bubbles, smoke (28x40, 2 frames per stage), oil flecks (`sizzle_bacon_0`-`3` 74x34, `sizzle_sausage_0`-`3` 58x28, `sizzle_fries_0`-`3` 64x32; the food sits 10 px in from the left), fries, plate and shadow, the hand, a handful of potatoes, the lever knob. | Breakfast Rush |
 | `stage-bg` | 480x270 | The Mahaiwe stage: backdrop, spotlight, piano, singer, wood floor, four lanes with the gold hit line, curtains, gold frame, audience. | Curtain Call |
@@ -34,8 +33,11 @@ All sizes are in game pixels. The game draws at 480x270 and scales up with neare
 | `sparkle` | 30x30 | Bright bits around a target on a Great hit; the target's center is at (15, 17). | Curtain Call |
 | `lawn-bg` | 480x270 | Jack's lawn: sky, clouds, treeline, flagpole and flag, mowed stripes, the mulch bed. The hedge is drawn over it at run time. | Trim the GB |
 | `clippers` | 13x13 | The hedge clippers; the blades meet at (6, 6), the cutting point. | Trim the GB |
+| `cocos-bg` | 480x270 | Coco's: pink wall, two shelves of 5 jars (each filled with its candy), the window onto the street, the counter. Jar tap areas are `JAR_AREAS` in `src/art/candyShop.ts`. | Coco's Candy Shop |
+| `candy-bag` | 46x50 | The brown paper bag. Thrown candies drop behind it, so its top edge hides what is inside. | Coco's Candy Shop |
+| `candy-gumball`, `candy-sunrise`, `candy-lollipop`, `candy-truffle`, `candy-gummy`, `candy-toffee`, `candy-jellybean`, `candy-gummycluster`, `candy-maple`, `candy-licorice` | 12x12 each | One candy, for the order bubble, the throw, and the result rows. | Coco's Candy Shop |
 | `npc-jack` | 20x44 | `sprites/jack_sprite.png`, painted only (no code placeholder): two 20x22 frames stacked top to bottom. The game shows only the top frame. Feet on the bottom row of each frame. | Overworld |
-| `npc-scooper`, `npc-grillcook`, `npc-usher`, `npc-pizzaiolo`, `npc-projectionist`, `npc-grocer`, `npc-clerk`, `npc-ranger`, `npc-local`, `npc-dog` | 16x24 each | One standing frame, facing down (the local faces up). Feet on the bottom row. | Overworld |
+| `npc-scooper`, `npc-grillcook`, `npc-usher`, `npc-pizzaiolo`, `npc-projectionist`, `npc-grocer`, `npc-confectioner`, `npc-ranger`, `npc-local`, `npc-dog` | 16x24 each | One standing frame, facing down (the local faces up). Feet on the bottom row. | Overworld |
 
 ## Map
 
