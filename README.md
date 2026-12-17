@@ -54,7 +54,7 @@ Claude Code can make worktrees too: `claude -w my-feature` puts one in `.claude/
 | Passport | P | Tap `[P] PASSPORT` |
 | Pick a flavor (Scoop Stack) | Up/Down or W/S, or 1-4 | Tap the flavor on the board |
 | Drop a scoop (Scoop Stack) | Space, Enter, Z, or A | Tap anywhere else, or tap `[A] DROP` |
-| Grill a patty (Order Up!) | Left/Right to pick a spot, then Space, Enter, Z, or A; or 1-4 | Tap a grill spot: add, flip, serve, or toss |
+| Cook and serve (Breakfast Rush) | Mouse: drag food where it goes, or click it and click where it goes; click the carton, bacon pack, sausage tray, or a toaster lever | The same with a finger: drag, or tap then tap; drag a finished plate into the dark serve pass |
 | Hit a note (Curtain Call) | Left, Down, Up, Right, or D, F, J, K | Tap the lane (outer lanes reach the screen edges) |
 | Trim the hedge (Trim the GB, from Jack) | Drag the mouse along the edges of the letters; or steer the clippers with Arrow keys or WASD | Drag a finger along the edges of the letters |
 | Calibrate rhythm timing | Options > CALIBRATE: tap Space on each click, Left/Right to nudge | Tap on each click, then USE; or -10 / +10 |

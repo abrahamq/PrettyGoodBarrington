@@ -24,11 +24,8 @@ All sizes are in game pixels. The game draws at 480x270 and scales up with neare
 | `soco-bg` | 480x270 | The inside of SoCo Creamery: striped wall, picture, two lamps, flavor board (frame and swatches; the scene draws the names), wainscot, counter, wood floor. | Scoop Stack |
 | `cone` | 26x28 | The waffle cone (rows 0-25) in its stand (rows 20-27). The first scoop sits on row 0. | Scoop Stack |
 | `scoop-vanilla`, `scoop-dark-choc`, `scoop-strawberry`, `scoop-mint-chip` | 28x18 each | One scoop. The ball is rows 1-13; rows 14-16 are drips that hang over the scoop below; scoops stack 13px apart. | Scoop Stack |
-| `gbeats-bg` | 240x160 | The GB Eats kitchen at the old size. Order Up! shows its 240x160 stage at 1.5x until Breakfast Rush replaces it. | Order Up! |
-| `patty-raw`, `patty-rare`, `patty-medium`, `patty-well`, `patty-burnt` | 16x10 each | A patty from above, one per doneness. | Order Up! |
-| `smoke` | 10x11 | Smoke puffs over a burnt patty. | Order Up! |
-| `burger` | 20x16 | The finished burger shown on the plate after a good order. | Order Up! |
-| `icon-cheese`, `icon-fries` | 7x6 each | Extras icons on order tickets. | Order Up! |
+| `br-kitchen` | 480x270 | The GB Eats kitchen: brick wall, three shelves (potatoes; sausage tray, bacon pack, egg carton; three loaves: white, wheat, pumpernickel), fryer, griddle, toaster, counter, serve pass and trash can. The scene draws the toaster's TOAST-O 4 label. | Breakfast Rush |
+| `br-<sprite>` | each sprite's own size | One texture per sprite in `BREAKFAST_SPRITES` (`src/art/breakfast.ts`, generated from `docs/mocks/GBEats.dc.html` by `npm run art:breakfast`): eggs, bacon and its plate crop, sausage, slices and toaster peeks for each bread and toast level, fry baskets, oil bubbles, smoke (28x40, 2 frames per stage), oil flecks (`sizzle_bacon_0`-`3` 74x34, `sizzle_sausage_0`-`3` 58x28, `sizzle_fries_0`-`3` 64x32; the food sits 10 px in from the left), fries, plate and shadow, the hand, a handful of potatoes, the lever knob. | Breakfast Rush |
 | `stage-bg` | 480x270 | The Mahaiwe stage: backdrop, spotlight, piano, singer, wood floor, four lanes with the gold hit line, curtains, gold frame, audience. | Curtain Call |
 | `stage-valance` | 480x27 | The top strip (valance, scallops, gold beam, crest), drawn above the notes so they slide out from behind it. | Curtain Call |
 | `note-left`, `note-down`, `note-up`, `note-right` | 16x16 each | A note arrow, pointing up in rows 0-14 (the game turns it per lane). Pink, blue, amber, mint. | Curtain Call |
