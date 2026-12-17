@@ -48,5 +48,5 @@ export const KITCHEN = {
     slotX: [348, 378, 408, 438],
     plateX: [10, 112, 214],
     plateY: 204,
-    loafX: { sourdough: 340, rye: 386, white: 432 }
+    loafX: { white: 340, wheat: 386, pumpernickel: 432 }
 } as const;

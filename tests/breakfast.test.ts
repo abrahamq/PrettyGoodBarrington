@@ -7,7 +7,7 @@ import {
     putBack, scorePlate, shiftPay, sizzleFrame, slotLevel, smokeFor, start, tap, taxiMarks, toastLevel, update,
     type BreakfastState, type Plate, type Target, type Ticket
 } from '../src/logic/breakfast.ts';
-import { grow, pickTarget, pressCandidates } from '../src/logic/breakfastTargets.ts';
+import { dropCandidates, grow, pickTarget, pressCandidates } from '../src/logic/breakfastTargets.ts';
 
 const t = (target: Target) => target;
 const running = (seed = 1): BreakfastState => start(newBreakfast(seed));
@@ -24,11 +24,11 @@ function wait(state: BreakfastState, seconds: number): BreakfastState {
 function ticket(overrides: Partial<Ticket> = {}): Ticket {
     return {
         number: 1, where: 'TABLE 1', newYorker: false, born: 0, leaving: null,
-        egg: 'medium', meat: { kind: 'bacon', stage: 'crispy' }, bread: { kind: 'rye', level: 'toasted' }, ...overrides
+        egg: 'medium', meat: { kind: 'bacon', stage: 'crispy' }, bread: { kind: 'pumpernickel', level: 'toasted' }, ...overrides
     };
 }
 
-const perfectPlate: Plate = { egg: 'medium', meat: { kind: 'bacon', stage: 'crispy' }, bread: { kind: 'rye', level: 'toasted' }, fries: 'golden' };
+const perfectPlate: Plate = { egg: 'medium', meat: { kind: 'bacon', stage: 'crispy' }, bread: { kind: 'pumpernickel', level: 'toasted' }, fries: 'golden' };
 
 describe('cook stages', () => {
     it('cooks eggs from raw to over easy, medium and hard, 10 s each, and never burns them', () => {
@@ -112,7 +112,7 @@ describe('sources', () => {
     });
 
     it('hands over a plain slice from a loaf and a handful of potatoes', () => {
-        expect(pickUp(running(), t({ kind: 'loaf', bread: 'sourdough' })).held).toEqual({ cat: 'bread', bread: 'sourdough', level: 'plain', from: null });
+        expect(pickUp(running(), t({ kind: 'loaf', bread: 'wheat' })).held).toEqual({ cat: 'bread', bread: 'wheat', level: 'plain', from: null });
         expect(pickUp(running(), t({ kind: 'potatoes' })).held).toEqual({ cat: 'potato' });
     });
 
@@ -173,8 +173,8 @@ describe('cooking and plates', () => {
         expect(state.held).toBeNull();
     });
 
-    it('empties the active plate when the trash chute is tapped with nothing held', () => {
-        let state = drop(pickUp(running(), t({ kind: 'loaf', bread: 'rye' })), t({ kind: 'plate', index: 1 }));
+    it('empties the active plate when the trash can is tapped with nothing held', () => {
+        let state = drop(pickUp(running(), t({ kind: 'loaf', bread: 'pumpernickel' })), t({ kind: 'plate', index: 1 }));
         state = tap(state, t({ kind: 'trash' }));
         expect(state.plates[1]).toEqual(EMPTY_PLATE);
     });
@@ -182,7 +182,7 @@ describe('cooking and plates', () => {
 
 describe('the toaster', () => {
     function toasting(): BreakfastState {
-        return drop(pickUp(running(), t({ kind: 'loaf', bread: 'rye' })), t({ kind: 'slot', index: 2 }));
+        return drop(pickUp(running(), t({ kind: 'loaf', bread: 'pumpernickel' })), t({ kind: 'slot', index: 2 }));
     }
 
     it('toasts a slice that is down, and a slice that is down cannot be taken', () => {
@@ -193,7 +193,7 @@ describe('the toaster', () => {
 
     it('freezes the level when popped up and resumes from it when pushed back down', () => {
         let state = tap(wait(toasting(), 10), t({ kind: 'lever', index: 2 }));
-        expect(state.slots[2]).toEqual({ bread: 'rye', down: false, level: 'toasted' });
+        expect(state.slots[2]).toEqual({ bread: 'pumpernickel', down: false, level: 'toasted' });
         state = wait(state, 30);
         expect(slotLevel(state, state.slots[2]!)).toBe('toasted');
         state = tap(state, t({ kind: 'lever', index: 2 }));
@@ -205,9 +205,9 @@ describe('the toaster', () => {
     it('lets a popped slice go onto a plate and puts it back up in its slot after a missed drop', () => {
         let state = tap(wait(toasting(), 10), t({ kind: 'lever', index: 2 }));
         state = putBack(pickUp(state, t({ kind: 'slot', index: 2 })));
-        expect(state.slots[2]).toEqual({ bread: 'rye', down: false, level: 'toasted' });
+        expect(state.slots[2]).toEqual({ bread: 'pumpernickel', down: false, level: 'toasted' });
         state = drop(pickUp(state, t({ kind: 'slot', index: 2 })), t({ kind: 'plate', index: 0 }));
-        expect(state.plates[0].bread).toEqual({ kind: 'rye', level: 'toasted' });
+        expect(state.plates[0].bread).toEqual({ kind: 'pumpernickel', level: 'toasted' });
     });
 });
 
@@ -220,12 +220,12 @@ describe('scorePlate', () => {
         expect(scorePlate({ ...perfectPlate, egg: 'hard' }, ticket())).toBe('small');
         expect(scorePlate({ ...perfectPlate, egg: 'raw' }, ticket())).toBe('small');
         expect(scorePlate({ ...perfectPlate, meat: { kind: 'bacon', stage: 'raw' } }, ticket())).toBe('small');
-        expect(scorePlate({ ...perfectPlate, bread: { kind: 'rye', level: 'plain' } }, ticket())).toBe('small');
+        expect(scorePlate({ ...perfectPlate, bread: { kind: 'pumpernickel', level: 'plain' } }, ticket())).toBe('small');
         expect(scorePlate({ ...perfectPlate, fries: 'raw' }, ticket())).toBe('small');
     });
 
     it('gives no tip for anything burnt or one wrong or missing item', () => {
-        expect(scorePlate({ ...perfectPlate, bread: { kind: 'rye', level: 'burnt' } }, ticket())).toBe('noTip');
+        expect(scorePlate({ ...perfectPlate, bread: { kind: 'pumpernickel', level: 'burnt' } }, ticket())).toBe('noTip');
         expect(scorePlate({ ...perfectPlate, fries: 'burnt' }, ticket())).toBe('noTip');
         expect(scorePlate({ ...perfectPlate, meat: { kind: 'sausage', stage: 'browned' } }, ticket())).toBe('noTip');
         expect(scorePlate({ ...perfectPlate, fries: null }, ticket())).toBe('noTip');
@@ -348,9 +348,44 @@ describe('hit testing', () => {
     });
 
     it('reaches the bacon pack and a lever outside their drawn boxes', () => {
-        const state = drop(pickUp(running(), t({ kind: 'loaf', bread: 'rye' })), t({ kind: 'slot', index: 0 }));
-        expect(pickTarget(pressCandidates(state), 296, 86)).toEqual({ kind: 'baconPack' });
+        const state = drop(pickUp(running(), t({ kind: 'loaf', bread: 'pumpernickel' })), t({ kind: 'slot', index: 0 }));
+        expect(pickTarget(pressCandidates(state), 236, 86)).toEqual({ kind: 'baconPack' });
         expect(pickTarget(pressCandidates(state), 356, 160)).toEqual({ kind: 'lever', index: 0 });
+    });
+
+    it('lays out the griddle shelf as sausage, bacon, eggs from left to right', () => {
+        expect(pickTarget(pressCandidates(running()), 180, 94)).toEqual({ kind: 'sausageTray' });
+        expect(pickTarget(pressCandidates(running()), 236, 94)).toEqual({ kind: 'baconPack' });
+        expect(pickTarget(pressCandidates(running()), 292, 94)).toEqual({ kind: 'carton' });
+    });
+
+    it('gives each loaf its whole share of the bread shelf, down to the toaster', () => {
+        expect(pickTarget(pressCandidates(running()), 339, 75)).toEqual({ kind: 'loaf', bread: 'white' });
+        expect(pickTarget(pressCandidates(running()), 400, 116)).toEqual({ kind: 'loaf', bread: 'wheat' });
+        expect(pickTarget(pressCandidates(running()), 475, 100)).toEqual({ kind: 'loaf', bread: 'pumpernickel' });
+    });
+
+    it('lets a slice that is down be popped from anywhere on its toaster column', () => {
+        const state = drop(pickUp(running(), t({ kind: 'loaf', bread: 'white' })), t({ kind: 'slot', index: 1 }));
+        expect(pickTarget(pressCandidates(state), 377, 119)).toEqual({ kind: 'lever', index: 1 });
+        expect(pickTarget(pressCandidates(state), 404, 189)).toEqual({ kind: 'lever', index: 1 });
+    });
+
+    it('splits a popped slice\'s column: the top takes the slice, the bottom pushes the lever', () => {
+        const down = drop(pickUp(running(), t({ kind: 'loaf', bread: 'white' })), t({ kind: 'slot', index: 1 }));
+        const up = tap(down, t({ kind: 'lever', index: 1 }));
+        expect(pickTarget(pressCandidates(up), 390, 120)).toEqual({ kind: 'slot', index: 1 });
+        expect(pickTarget(pressCandidates(up), 390, 185)).toEqual({ kind: 'lever', index: 1 });
+    });
+
+    it('drops bread anywhere on an empty toaster column', () => {
+        const held = pickUp(running(), t({ kind: 'loaf', bread: 'wheat' }));
+        expect(pickTarget(dropCandidates(held), 440, 185)).toEqual({ kind: 'slot', index: 3 });
+    });
+
+    it('reaches the trash can across the open counter between the plates and QUIT', () => {
+        expect(pickTarget(pressCandidates(running()), 320, 205)).toEqual({ kind: 'trash' });
+        expect(pickTarget(pressCandidates(running()), 394, 268)).toEqual({ kind: 'trash' });
     });
 
     it('picks the closest meat row when grown boxes overlap', () => {
