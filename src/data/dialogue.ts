@@ -63,7 +63,7 @@ export const STOP_SCRIPTS: Record<StopId, StopScript> = {
     baba: { kind: 'stub', speaker: 'PIZZA MAKER', text: ['Our dough toss contest is still rising. Come back soon!'] },
     triplex: { kind: 'stub', speaker: 'PROJECTIONIST', text: ["Popcorn Panic isn't showing yet. Check back soon!"] },
     coop: { kind: 'stub', speaker: 'GROCER', text: ["We're still stocking this aisle. Come back soon!"] },
-    townhall: { kind: 'stub', speaker: 'CLERK', text: ["The town hasn't voted on this game yet. Check back soon!"] },
+    cocos: { kind: 'stub', speaker: 'CANDY MAKER', text: ["The jars are still being filled. Come back soon!"] },
     riverwalk: { kind: 'stub', speaker: 'RANGER', text: ['The trail crew is still building this stop. Come back soon!'] }
 };
 

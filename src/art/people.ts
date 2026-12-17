@@ -349,10 +349,9 @@ export const NPC_ART = {
         { color: 'signGreen', path: 'M6 9h1v1h-1z M10 9h1v1h-1z M5 10h7v8h-7z' },
         { color: 'leafLight', path: 'M7 13h3v2h-3z' }
     ]),
-    'npc-clerk': person({ hair: 'hairGray', skin: 'skinDeep', neck: 'mulchDark', shirt: 'facadeNavy', pants: 'facadeNavyLine' }, [
-        { color: 'cream', path: 'M6 9h5v1h-5z M7 10h3v1h-3z' },
-        { color: 'red', path: 'M8 10h1v5h-1z' },
-        { color: 'facadeNavyLine', path: 'M8 15h1v2h-1z' }
+    'npc-confectioner': person({ hair: 'hairBrown', skin: 'skinDeep', neck: 'mulchDark', shirt: 'pink', pants: 'ink' }, [
+        { color: 'whiteCream', path: APRON },
+        { color: 'pink', path: 'M5 13h7v1h-7z' }
     ]),
     'npc-ranger': person({ hair: 'hairBrown', skin: 'skinTan', neck: 'singerScarf', shirt: 'paverJoint', pants: 'leafDark' }, [
         { color: 'bark', path: 'M5 0h6v3h-6z M1 3h14v1h-14z' },
