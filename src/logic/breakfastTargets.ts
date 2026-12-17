@@ -19,30 +19,46 @@ export interface Candidate {
     box: Box;
 }
 
+// The shelf over the griddle holds, left to right, the sausage tray, the bacon pack and the egg carton.
 const SOURCES: Candidate[] = [
-    { target: { kind: 'carton' }, box: { x: 160, y: 82, width: 46, height: 22 } },
-    { target: { kind: 'sausageTray' }, box: { x: 220, y: 84, width: 42, height: 20 } },
-    { target: { kind: 'baconPack' }, box: { x: 276, y: 88, width: 40, height: 16 } },
+    { target: { kind: 'sausageTray' }, box: { x: 160, y: 84, width: 42, height: 20 } },
+    { target: { kind: 'baconPack' }, box: { x: 216, y: 88, width: 40, height: 16 } },
+    { target: { kind: 'carton' }, box: { x: 270, y: 82, width: 46, height: 22 } },
     { target: { kind: 'potatoes' }, box: { x: 22, y: 70, width: 74, height: 34 } },
     ...(Object.entries(KITCHEN.loafX) as [BreadKind, number][]).map(([bread, x]) => ({
         target: { kind: 'loaf', bread } as Target,
-        box: { x, y: 76, width: 44, height: 24 }
+        box: loafBox(x)
     }))
 ];
 
-export const TRASH_BOX: Box = { x: 312, y: 240, width: 84, height: 24 };
+// The trash can, and the open counter around it between the plates and the QUIT button.
+export const TRASH_BOX: Box = { x: 318, y: 200, width: 78, height: 70 };
 export const PASS_BOX: Box = { x: 4, y: 246, width: 298, height: 24 };
 
 export function basketBox(index: number): Box {
     return { x: KITCHEN.basketX[index], y: 126, width: 44, height: 64 };
 }
 
+// The loaves sit edge to edge, so each one's box is its whole share of the bread shelf, from just above the loaf
+// down to the top of the toaster.
+export function loafBox(x: number): Box {
+    return { x: x - 2, y: 74, width: 46, height: 44 };
+}
+
+// Each toaster slot owns a 30-pixel column: the top half (the slot and the slice above it) and the bottom half
+// (its lever). A slice that is down owns the whole column, so a tap anywhere on it pops the slice up.
+const COLUMN = { top: 118, middle: 156, bottom: 190, width: 30 };
+
+export function columnBox(index: number): Box {
+    return { x: KITCHEN.slotX[index] - 2, y: COLUMN.top, width: COLUMN.width, height: COLUMN.bottom - COLUMN.top };
+}
+
 export function slotBox(index: number): Box {
-    return { x: KITCHEN.slotX[index] - 1, y: 126, width: 28, height: 22 };
+    return { x: KITCHEN.slotX[index] - 2, y: COLUMN.top, width: COLUMN.width, height: COLUMN.middle - COLUMN.top };
 }
 
 export function leverBox(index: number): Box {
-    return { x: KITCHEN.slotX[index] + 6, y: 156, width: 14, height: 28 };
+    return { x: KITCHEN.slotX[index] - 2, y: COLUMN.middle, width: COLUMN.width, height: COLUMN.bottom - COLUMN.middle };
 }
 
 export function plateBox(index: number): Box {
@@ -67,11 +83,11 @@ export function pressCandidates(state: BreakfastState): Candidate[] {
     state.meats.forEach((meat, index) => meat && candidates.push({ target: { kind: 'meat', index }, box: meatBox(index, meat.kind) }));
     state.baskets.forEach((basket, index) => basket && candidates.push({ target: { kind: 'basket', index }, box: basketBox(index) }));
     state.slots.forEach((slot, index) => {
-        if (slot) {
+        if (slot?.down) {
+            candidates.push({ target: { kind: 'lever', index }, box: columnBox(index) });
+        } else if (slot) {
             candidates.push({ target: { kind: 'lever', index }, box: leverBox(index) });
-            if (!slot.down) {
-                candidates.push({ target: { kind: 'slot', index }, box: slotBox(index) });
-            }
+            candidates.push({ target: { kind: 'slot', index }, box: slotBox(index) });
         }
     });
     state.plates.forEach((_plate, index) => candidates.push({ target: { kind: 'plate', index }, box: plateBox(index) }));
@@ -88,7 +104,7 @@ export function dropCandidates(state: BreakfastState): Candidate[] {
 export function dropBox(target: Target): Box {
     switch (target.kind) {
         case 'slot':
-            return slotBox(target.index);
+            return columnBox(target.index);
         case 'basket':
             return basketBox(target.index);
         case 'plate':

@@ -17,7 +17,7 @@ export type EggStage = 'raw' | 'easy' | 'medium' | 'hard';
 export type OrderEgg = Exclude<EggStage, 'raw'>;
 export type MeatKind = 'bacon' | 'sausage';
 export type MeatStage = 'raw' | 'crispy' | 'browned' | 'burnt';
-export type BreadKind = 'rye' | 'sourdough' | 'white';
+export type BreadKind = 'white' | 'wheat' | 'pumpernickel';
 export type ToastLevel = 'plain' | 'toasted' | 'burnt';
 export type FriesStage = 'raw' | 'golden' | 'burnt';
 export type Smoke = 'none' | 'white' | 'grey' | 'black';
@@ -115,7 +115,7 @@ export interface BreakfastState {
     tickets: Ticket[];
     stamps: (Stamp | null)[];
     held: Held | null;
-    // The plate with the gold frame; tapping the trash chute with nothing held empties it.
+    // The plate with the gold frame; tapping the trash can with nothing held empties it.
     active: number;
     served: number;
     unpaid: number;
@@ -128,7 +128,7 @@ export interface BreakfastState {
 
 const ORDER_EGGS: OrderEgg[] = ['easy', 'medium', 'hard'];
 const ORDER_MEATS: Meat[] = [{ kind: 'bacon', stage: 'crispy' }, { kind: 'sausage', stage: 'browned' }];
-const BREADS: BreadKind[] = ['rye', 'sourdough', 'white'];
+const BREADS: BreadKind[] = ['white', 'wheat', 'pumpernickel'];
 const ORDER_LEVELS: ToastLevel[] = ['plain', 'toasted'];
 
 export const EMPTY_PLATE: Plate = { egg: null, meat: null, bread: null, fries: null };
@@ -146,9 +146,9 @@ export function newBreakfast(seed: number, newYorkerChance: number = BREAKFAST.n
         slots: new Array(4).fill(null),
         plates: [EMPTY_PLATE, EMPTY_PLATE, EMPTY_PLATE],
         tickets: [
-            openingTicket(21, 'TABLE 4', false, 'medium', ORDER_MEATS[1], { kind: 'rye', level: 'toasted' }),
+            openingTicket(21, 'TABLE 4', false, 'medium', ORDER_MEATS[1], { kind: 'pumpernickel', level: 'toasted' }),
             openingTicket(22, 'COUNTER', false, 'easy', ORDER_MEATS[0], { kind: 'white', level: 'plain' }),
-            openingTicket(23, 'TO GO', true, 'hard', ORDER_MEATS[0], { kind: 'sourdough', level: 'toasted' })
+            openingTicket(23, 'TO GO', true, 'hard', ORDER_MEATS[0], { kind: 'wheat', level: 'toasted' })
         ],
         stamps: [null, null, null],
         held: null,
@@ -428,7 +428,7 @@ export function pickUp(state: BreakfastState, target: Target): BreakfastState {
     }
 }
 
-// A tap with nothing held: a toaster lever pops its slice up or pushes it down; the trash chute empties the active plate.
+// A tap with nothing held: a toaster lever pops its slice up or pushes it down; the trash can empties the active plate.
 export function tap(state: BreakfastState, target: Target): BreakfastState {
     if (state.over || state.held) {
         return state;

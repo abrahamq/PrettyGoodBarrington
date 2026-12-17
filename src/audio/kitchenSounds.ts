@@ -1,5 +1,5 @@
 // Breakfast Rush sound effects, made with Web Audio (no recordings): a sizzle when food hits the griddle or the
-// fryer, a click when a slice goes down, a pop when it comes up, the serve bell, and a thud in the trash chute.
+// fryer, a click when a slice goes down, a pop when it comes up, the serve bell, and a thud in the trash can.
 // They play through the game's master output, so the Sound ON/OFF setting mutes them.
 import type { Scene } from 'phaser';
 import { gameAudio } from './gameAudio.ts';

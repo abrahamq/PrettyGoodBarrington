@@ -295,8 +295,7 @@ export class BreakfastRush extends Scene {
         state.slots.forEach((slot, i) => {
             const x = KITCHEN.slotX[i];
             if (slot && !slot.down) {
-                const width = BREAKFAST_SLICE_WIDTH[slot.bread];
-                this.sprite(`peek_${slot.bread}_${slot.level}`, x + Math.floor((26 - width) / 2), 130, DEPTH.food);
+                this.sprite(`peek_${slot.bread}_${slot.level}`, x + Math.floor((26 - SLICE_WIDTH) / 2), 130, DEPTH.food);
             }
             if (slot && slot.down) {
                 this.glows.fillStyle(colorNumber('toasterGlow'), 0.35).fillRect(x - 1, 139, 28, 5);
@@ -455,7 +454,7 @@ export class BreakfastRush extends Scene {
         const where = addPixelText(this, x + 4, y + 10, '', 'ticketBrown').setDepth(d);
         const icons = [
             this.add.image(x + 6, y + 22, breakfastTexture('egg_easy')),
-            this.add.image(x + 44, y + 22, breakfastTexture('slice_rye_plain')),
+            this.add.image(x + 44, y + 22, breakfastTexture('slice_white_plain')),
             this.add.image(x + 6, y + 46, breakfastTexture('baconc_crispy')),
             this.add.image(x + 50, y + 46, breakfastTexture('fries_golden'))
         ].map((image) => image.setOrigin(0).setDepth(d));
@@ -522,8 +521,8 @@ export class BreakfastRush extends Scene {
     }
 }
 
-// The width of each bread's plain slice, to center its peek in a toaster slot (the prototype does the same).
-const BREAKFAST_SLICE_WIDTH = { rye: 24, sourdough: 26, white: 22 } as const;
+// Every bread's slice is the same width; its peek is centered in a toaster slot.
+const SLICE_WIDTH = 22;
 const SMOKE_SPRITES = { white: 'toasted', grey: 'warn', black: 'burnt' } as const;
 
 function meatSprite(meat: Meat, crop: boolean): string {
@@ -555,7 +554,7 @@ function outlineBox(target: Target): Box {
         case 'plate':
             return { x: KITCHEN.plateX[target.index] - 2, y: 202, width: 100, height: 28 };
         case 'trash':
-            return { x: 310, y: 238, width: 86, height: 26 };
+            return { x: 333, y: 206, width: 46, height: 62 };
         default:
             return dropBox(target);
     }
