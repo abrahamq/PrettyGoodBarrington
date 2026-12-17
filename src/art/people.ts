@@ -278,7 +278,7 @@ export function drawNpc(target: PixelTarget, key: NpcKey): void {
     drawLayers(target, NPC_ART[key], { width: CHARACTER_WIDTH, height: CHARACTER_HEIGHT });
 }
 
-interface PersonColors {
+export interface PersonColors {
     hair: ColorName;
     skin: ColorName;
     // The shadow under the chin.
@@ -297,13 +297,22 @@ const PERSON_SHOES = 'M4 22h3v1h-3z M10 22h3v1h-3z';
 const HAT_CROWN = 'M3 0h10v3h-10z';
 const HAT_BAND = 'M3 3h10v1h-10z';
 
-function person({ hair, skin, neck, shirt, pants }: PersonColors, extras: Layer[]): Layer[] {
+// A face: a small mouth, a wide smile, or a frown with raised brows.
+export type Mood = 'neutral' | 'happy' | 'upset';
+
+const MOUTHS: Record<Mood, Layer> = {
+    neutral: { color: 'brickMortar', path: 'M7 7h2v1h-2z' },
+    happy: { color: 'brickMortar', path: 'M6 7h4v1h-4z' },
+    upset: { color: 'ink', path: 'M7 7h2v1h-2z M6 4h1v1h-1z M9 4h1v1h-1z' }
+};
+
+function person({ hair, skin, neck, shirt, pants }: PersonColors, extras: Layer[], mood: Mood = 'neutral'): Layer[] {
     return [
         SHADOW,
         { color: 'ink', path: PERSON_OUTLINE },
         { color: hair, path: PERSON_HAIR },
         { color: skin, path: PERSON_SKIN },
-        { color: 'brickMortar', path: 'M7 7h2v1h-2z' },
+        MOUTHS[mood],
         { color: neck, path: 'M5 8h6v1h-6z' },
         { color: shirt, path: PERSON_SHIRT },
         { color: pants, path: PERSON_PANTS },
@@ -313,6 +322,25 @@ function person({ hair, skin, neck, shirt, pants }: PersonColors, extras: Layer[
 }
 
 const APRON = 'M5 10h7v8h-7z';
+
+// A shop customer (Coco's Candy Shop): a regular, sometimes in a cap, or an NY visitor in sunglasses with a tote strap.
+export interface CustomerLook extends PersonColors {
+    // A cap's crown and band colors, or no cap.
+    hat: [ColorName, ColorName] | null;
+    nyVisitor: boolean;
+}
+
+const SUNGLASSES = 'M4 5h8v1h-8z M5 6h2v1h-2z M9 6h2v1h-2z';
+const TOTE_STRAP = 'M10 9h1v8h-1z M5 9h1v1h-1z';
+
+export function customerLayers(look: CustomerLook, mood: Mood): Layer[] {
+    if (look.nyVisitor) {
+        return person(look, [{ color: 'sunglasses', path: SUNGLASSES }, { color: 'parchment', path: TOTE_STRAP }], mood);
+    }
+
+    const hat: Layer[] = look.hat ? [{ color: look.hat[0], path: HAT_CROWN }, { color: look.hat[1], path: HAT_BAND }] : [];
+    return person(look, hat, mood);
+}
 
 export const NPC_ART = {
     'npc-scooper': person({ hair: 'bark', skin: 'skinTan', neck: 'singerScarf', shirt: 'whiteCream', pants: 'carBlueDark' }, [
