@@ -116,15 +116,15 @@ describe('scoreBag and outcomeFor', () => {
 });
 
 describe('payFor', () => {
-    it('pays $3 x the order level, x1.5 for a perfect bag, and nothing when upset', () => {
-        expect(payFor(4, 'perfect')).toBe(1800);
-        expect(payFor(2, 'ok')).toBe(600);
+    it('pays $1 x the order level, x1.5 for a perfect bag, and nothing when upset', () => {
+        expect(payFor(4, 'perfect')).toBe(600);
+        expect(payFor(2, 'ok')).toBe(200);
         expect(payFor(6, 'upset')).toBe(0);
     });
 
     it('pays an NY visitor at their own level, one above the player', () => {
-        expect(payFor(7, 'perfect')).toBe(3150);
-        expect(payFor(7, 'ok')).toBe(2100);
+        expect(payFor(7, 'perfect')).toBe(1050);
+        expect(payFor(7, 'ok')).toBe(700);
     });
 });
 
