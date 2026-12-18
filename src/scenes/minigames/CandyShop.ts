@@ -59,9 +59,8 @@ const ICONS_PER_ROW = 5;
 const RESULT_SHOWN_MS = 2000;
 
 const HUD = { x: 6, y: 4, width: 228, height: 34 };
-// The shift clock sits in the top right corner, above the window; the pay stays bottom left.
-const TIMER = { x: GAME_WIDTH - 6 - 96, y: 4, width: 96, height: 34 };
-const SHIFT = { x: 8, y: GAME_HEIGHT - 8 - 34, width: 120, height: 34 };
+// The shift clock and the pay share a panel in the top right corner, above the window.
+const SHIFT = { x: GAME_WIDTH - 6 - 112, y: 4, width: 112, height: 34 };
 const QUIT_BUTTON = { x: GAME_WIDTH - 8 - 80, y: GAME_HEIGHT - 8 - 26, width: 80, height: 26 };
 
 const OUTCOME_COLORS: Record<Outcome, ColorName> = { perfect: 'teal', ok: 'amber', upset: 'red' };
@@ -256,9 +255,9 @@ export class CandyShop extends Scene {
 
         // The shift clock, rounded up to the second: 2:00 at the start, red for the last 30 seconds.
         const leftSec = Math.ceil(timeLeftMs(state) / 1000);
-        this.timeText.setText(`${Math.floor(leftSec / 60)}:${String(leftSec % 60).padStart(2, '0')}`);
+        this.timeText.setText(`TIME ${Math.floor(leftSec / 60)}:${String(leftSec % 60).padStart(2, '0')}`);
         this.timeText.setColor(colorHex(timeLeftMs(state) <= CANDY_SHOP.hurryMs ? 'hurryRed' : 'ink'));
-        this.payText.setText(dollars(state.payCents));
+        this.payText.setText(`PAY ${dollars(state.payCents)}`);
     }
 
     // The customer walks in from the right, stands under the window, and walks back out after their result.
@@ -466,12 +465,8 @@ export class CandyShop extends Scene {
     }
 
     private addShiftPanel(): void {
-        new Panel(this, TIMER.x, TIMER.y, TIMER.width, TIMER.height, { shadow: true }).setDepth(DEPTH.hud);
-        addPixelText(this, TIMER.x + 7, TIMER.y + 7, 'TIME LEFT', 'wood').setDepth(DEPTH.hud);
-        this.timeText = addPixelText(this, TIMER.x + 7, TIMER.y + 19, '', 'ink').setDepth(DEPTH.hud);
-
         new Panel(this, SHIFT.x, SHIFT.y, SHIFT.width, SHIFT.height, { shadow: true }).setDepth(DEPTH.hud);
-        addPixelText(this, SHIFT.x + 7, SHIFT.y + 7, 'SHIFT PAY', 'wood').setDepth(DEPTH.hud);
+        this.timeText = addPixelText(this, SHIFT.x + 7, SHIFT.y + 7, '', 'ink').setDepth(DEPTH.hud);
         this.payText = addPixelText(this, SHIFT.x + 7, SHIFT.y + 19, '', 'teal').setDepth(DEPTH.hud);
     }
 
