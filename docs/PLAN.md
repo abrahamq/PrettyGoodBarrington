@@ -190,9 +190,25 @@ Match `SoCo.dc.html`.
 - Each landing adds that offset to a wobble value. The stack sways sinusoidally, and the sway amplitude grows with wobble and stack height.
 - Too much wobble topples the stack.
 
-**Rules:** win at 5 scoops within 30 seconds. A customer orders the five flavors, and the player picks each one on the flavor board (changed 2026-12-13, see `DECISIONS.md`).
+**Rules:** a shift of 8 customers, modeled on Coco's Candy Shop (changed 2026-12-17, see `DECISIONS.md`). Each customer orders a cone, and the player picks each flavor on the flavor board. A finished cone is good and pays; a spill, a topple, or a wrong flavor ruins it, that customer pays nothing, and the next one steps up. Locals wait as long as it takes.
 
-**HUD:** title panel with a time bar, a stack counter with scoop icons, a wobble meter (safe/warn/danger zones), a tip line, [A] DROP, and [B] QUIT.
+- **Levels.** The player's level (1–5) sets the scoops per order, and the rate per scoop goes up 10¢ a level. 3 good cones (not necessarily in a row) move the player up; 2 ruined cones in a row move them down. The level is saved between visits (`scoopLevel`).
+- **NY visitors.** 1 in 10 customers, as at Coco's. They order one level above the player (one more scoop, paid at that level's rate) and are the only customers with patience: a taxi-tape strip whose black marks tick away, 3 s per scoop ordered. When it runs out they leave and pay nothing.
+- **Pay.** A good cone pays scoops × the rate at the order's level:
+
+| Level | Scoops | Rate per scoop | Cone pays |
+|---|---|---|---|
+| 1 | 3 | $0.50 | $1.50 |
+| 2 | 4 | $0.60 | $2.40 |
+| 3 | 5 | $0.70 | $3.50 |
+| 4 | 6 | $0.80 | $4.80 |
+| 5 | 7 | $0.90 | $6.30 |
+| 6 (NY at level 5 only) | 8 | $1.00 | $8.00 |
+
+- **Stamp.** A shift with at least 4 good cones stamps the passport.
+- The numbers are in `src/data/scoopShift.ts` and the rules in `src/logic/scoopShift.ts`.
+
+**HUD:** title panel with the level, guest count, the shift's pay and an NY visitor's taxi tape, a stack counter with the order's scoops, a wobble meter (safe/warn/danger zones), a tip line, [A] DROP, and [B] QUIT.
 
 **Logic tests:** landing tolerance, wobble accumulation, topple threshold, win and lose conditions.
 

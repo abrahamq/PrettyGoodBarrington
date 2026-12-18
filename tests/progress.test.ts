@@ -7,6 +7,12 @@ import {
 import { newSave } from '../src/state/save.ts';
 
 describe('applyResult', () => {
+    it('keeps the Scoop Stack level a shift ends at, in range', () => {
+        expect(applyResult(newSave(), { stopId: 'soco', passed: false, score: 0, scoopLevel: 3 }).scoopLevel).toBe(3);
+        expect(applyResult(newSave(), { stopId: 'soco', passed: false, score: 0, scoopLevel: 9 }).scoopLevel).toBe(5);
+        expect(applyResult({ ...newSave(), scoopLevel: 4 }, { stopId: 'soco', passed: true, score: 1 }).scoopLevel).toBe(4);
+    });
+
     it('stamps the passport and records the score on a win', () => {
         const save = applyResult(newSave(), { stopId: 'soco', passed: true, score: 5 });
 

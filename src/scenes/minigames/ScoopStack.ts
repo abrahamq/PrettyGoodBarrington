@@ -1,28 +1,34 @@
-// Scoop Stack, the SoCo Creamery minigame (docs/mocks/SoCo.dc.html). The rules live in src/logic/scoopStack.ts;
-// this scene draws the current state every frame and passes on input.
+// Scoop Stack, the SoCo Creamery minigame (docs/mocks/SoCo.dc.html). One cone's rules live in
+// src/logic/scoopStack.ts and the shift (customers, levels, pay) in src/logic/scoopShift.ts; this scene draws the
+// current state every frame and passes on input.
 // Pick a flavor: tap its row on the flavor board, or press Up, Down, W, S, or 1-4.
 // Drop: tap anywhere else, tap [A] DROP, or press Space, Enter, Z, or A.
-// Quit: tap [B] QUIT, or press Escape, Backspace, X, or B. Quitting earns no stamp.
+// Quit: tap [B] QUIT, or press Escape, Backspace, X, or B. Quitting earns no stamp but keeps the level.
 import { Scene, type GameObjects, type Input } from 'phaser';
 import { FLAVOR_BOARD } from '../../art/scoopShop.ts';
 import { SCOOP_TEXTURES, TEXTURES } from '../../art/textures.ts';
 import type { StopId } from '../../data/stops.ts';
 import { GAME_HEIGHT, GAME_WIDTH } from '../../layout.ts';
+import { SCOOP_SHIFT } from '../../data/scoopShift.ts';
+import { formatDollars } from '../../logic/money.ts';
 import {
-    SCOOP_STACK, dropScoop, landingY, newScoopStack, randomOrder, scoopOffsets, scoreFor, selectFlavor, stepFlavor,
-    timeLeftMs, updateScoopStack, wantedFlavor, wobbleFraction, wobbleLevel, type Flavor, type LossReason,
-    type ScoopStackState, type WobbleLevel
+    advanceShift, newScoopShift, passedShift, settleCone, taxiMarks, type ScoopShiftState
+} from '../../logic/scoopShift.ts';
+import {
+    SCOOP_STACK, dropScoop, landingY, scoopOffsets, selectFlavor, stepFlavor, updateScoopStack, wantedFlavor,
+    wobbleFraction, wobbleLevel, type Flavor, type LossReason, type ScoopStackState, type WobbleLevel
 } from '../../logic/scoopStack.ts';
 import { colorNumber } from '../../palette.ts';
 import type { MinigameResult } from '../../state/progress.ts';
 import { Button } from '../../ui/Button.ts';
 import { showBanner } from '../../ui/Banner.ts';
 import { Panel } from '../../ui/Panel.ts';
-import { ProgressBar } from '../../ui/ProgressBar.ts';
 import { addPixelText, centeredX, pixelTextWidth } from '../../ui/text.ts';
 
 interface ScoopStackData {
     stopId?: StopId;
+    // The player's saved Scoop Stack level.
+    level?: number;
 }
 
 // The mockup puts the cone between the two lamps, right of the HUD panels.
@@ -33,10 +39,9 @@ const SCOOP_LEFT = CONE_X - SCOOP_STACK.scoopWidth / 2;
 const SCOOP_RISE = 14;
 const COUNTER_TOP_Y = 194;
 const MAX_FRAME_MS = 100;
-const END_DELAY_MS = 1800;
-const LOW_TIME_MS = 5000;
-// Between the lamps and the top of a full stack, so the finished cone stays in view.
-const BANNER_TOP = 44;
+const END_DELAY_MS = 2400;
+// Above the lamps, clear of even an 8-scoop stack, so the finished cone stays in view.
+const BANNER_TOP = 8;
 const DROP_KEYS = ['Space', 'Enter', 'NumpadEnter', 'KeyZ', 'KeyA'];
 const QUIT_KEYS = ['Escape', 'Backspace', 'KeyX', 'KeyB'];
 const STEP_KEYS: Record<string, 1 | -1> = { ArrowUp: -1, KeyW: -1, ArrowDown: 1, KeyS: 1 };
@@ -60,6 +65,11 @@ const ORDER_CONE = { x: STACK.x + PADDING + SCOOP_STACK.scoopWidth / 2, topY: ST
 const ORDER_ARROW_X = STACK.x + PADDING + SCOOP_STACK.scoopWidth + 5;
 // From a scoop's bottom edge up to the middle of its ball.
 const SCOOP_MIDDLE = 7;
+// The highest a scoop in the ORDER picture may reach, just under the ORDER label. Big orders squeeze closer.
+const ORDER_TOP_Y = STACK.y + 22;
+// An NY visitor's taxi tape: cells of 4px, black marks on the odd ones, right of the pay in the title panel.
+const TAPE_CELLS = 2 * SCOOP_SHIFT.taxiMarks + 1;
+const TAPE = { x: TITLE.x + TITLE.width - PADDING - TAPE_CELLS * 4, y: TITLE.y + 34 };
 const TIP = { x: MARGIN_X, y: GAME_HEIGHT - MARGIN_Y - 35, width: 235, height: 35 };
 const DROP_BUTTON = { x: GAME_WIDTH - MARGIN_X - 88, y: GAME_HEIGHT - MARGIN_Y - 30, width: 88, height: 30 };
 const QUIT_BUTTON = { x: DROP_BUTTON.x - 6 - 80, y: GAME_HEIGHT - MARGIN_Y - 26, width: 80, height: 26 };
@@ -82,9 +92,16 @@ const ENDINGS: Record<'won' | LossReason, string> = {
     won: 'STACKED!',
     spill: 'SPLAT!',
     topple: 'IT TOPPLED!',
-    time: "TIME'S UP!",
+    time: 'THEY LEFT!',
     wrongFlavor: 'WRONG FLAVOR!'
 };
+const LEVEL_WORDS = { up: 'LEVEL UP!', down: 'LEVEL DOWN' };
+
+// The step between scoops in the ORDER picture, so the whole order fits under the ORDER label.
+function orderStep(scoops: number): number {
+    const room = ORDER_CONE.topY - SCOOP_RISE - ORDER_TOP_Y;
+    return scoops <= 1 ? SCOOP_STACK.scoopStep : Math.min(SCOOP_STACK.scoopStep, Math.floor(room / (scoops - 1)));
+}
 
 function tipFor(state: ScoopStackState): string {
     if (state.selected !== wantedFlavor(state)) {
@@ -99,18 +116,23 @@ function placeScoop(sprite: GameObjects.Image, x: number, bottomY: number): void
 }
 
 export class ScoopStack extends Scene {
-    private state!: ScoopStackState;
+    private shift!: ScoopShiftState;
     private stopId: StopId = 'soco';
     private ended = false;
     private stackSprites: GameObjects.Image[] = [];
+    private orderSprites: GameObjects.Image[] = [];
+    private clearBanner: (() => void) | null = null;
     private sliding!: GameObjects.Image;
     private falling!: GameObjects.Image;
     private flavorBox!: GameObjects.Graphics;
     private guide!: GameObjects.Graphics;
-    private timeBar!: ProgressBar;
+    private levelText!: GameObjects.Text;
+    private payText!: GameObjects.Text;
+    private tape: GameObjects.Rectangle[] = [];
     private countText!: GameObjects.Text;
     private marker!: GameObjects.Rectangle;
     private orderArrow!: GameObjects.Graphics;
+    private orderStep: number = SCOOP_STACK.scoopStep;
     private wantedText!: GameObjects.Text;
     private nextText!: GameObjects.Text;
     private tipText!: GameObjects.Text;
@@ -119,11 +141,19 @@ export class ScoopStack extends Scene {
         super('ScoopStack');
     }
 
+    // The cone being stacked now.
+    private get state(): ScoopStackState {
+        return this.shift.cone;
+    }
+
     create(data: ScoopStackData): void {
         this.stopId = data?.stopId ?? 'soco';
-        this.state = newScoopStack(randomOrder());
+        this.shift = newScoopShift(data?.level ?? 1);
         this.ended = false;
         this.stackSprites = [];
+        this.orderSprites = [];
+        this.tape = [];
+        this.clearBanner = null;
 
         this.add.image(0, 0, TEXTURES.socoBackground).setOrigin(0);
         this.addFlavorBoard();
@@ -154,12 +184,25 @@ export class ScoopStack extends Scene {
             return;
         }
 
-        this.state = updateScoopStack(this.state, Math.min(deltaMs, MAX_FRAME_MS));
-        this.render();
+        const delta = Math.min(deltaMs, MAX_FRAME_MS);
 
-        if (this.state.status !== 'playing') {
-            this.end();
+        if (this.shift.phase === 'cone') {
+            this.shift = { ...this.shift, cone: updateScoopStack(this.state, delta) };
+            if (this.state.status !== 'playing') {
+                this.shift = settleCone(this.shift);
+                this.showConeResult();
+            }
+        } else if (this.shift.phase === 'result') {
+            this.shift = advanceShift(this.shift, delta);
+            if (this.shift.phase === 'cone') {
+                this.nextCone();
+            } else if (this.shift.phase === 'done') {
+                this.endShift();
+                return;
+            }
         }
+
+        this.render();
     }
 
     // Input
@@ -191,15 +234,15 @@ export class ScoopStack extends Scene {
     }
 
     private change(action: (state: ScoopStackState) => ScoopStackState): void {
-        if (!this.ended) {
-            this.state = action(this.state);
+        if (!this.ended && this.shift.phase === 'cone') {
+            this.shift = { ...this.shift, cone: action(this.state) };
         }
     }
 
     private quit(): void {
         if (!this.ended) {
             this.ended = true;
-            this.finish({ stopId: this.stopId, passed: false, score: 0 });
+            this.finish({ stopId: this.stopId, passed: false, score: 0, scoopLevel: this.shift.progress.level });
         }
     }
 
@@ -230,21 +273,27 @@ export class ScoopStack extends Scene {
             placeScoop(this.falling, state.falling.x, state.falling.y);
         }
 
-        const timeLeft = timeLeftMs(state);
-        this.timeBar.setFraction(timeLeft / SCOOP_STACK.timeLimitMs);
-        this.timeBar.setColor(timeLeft < LOW_TIME_MS ? 'red' : 'teal');
+        const shift = this.shift;
+        const guest = Math.min(SCOOP_SHIFT.shiftCustomers, shift.served + (shift.phase === 'cone' ? 1 : 0));
+        this.levelText.setText(`LV ${shift.progress.level}  GUEST ${guest}/${SCOOP_SHIFT.shiftCustomers}`);
+        this.payText.setText(formatDollars(shift.payCents));
+        const marks = taxiMarks(shift);
+        this.tape.forEach((cell, k) => {
+            cell.setVisible(shift.customer.nyVisitor);
+            cell.setFillStyle(colorNumber(k % 2 === 1 && (k - 1) / 2 < marks ? 'ink' : 'taxiYellow'));
+        });
 
-        this.countText.setText(`${state.stack.length}/${SCOOP_STACK.goal}`);
+        this.countText.setText(`${state.stack.length}/${state.order.length}`);
         this.flavorBox.y = FLAVOR_BOARD.rowY[state.selected];
         this.marker.x = METER.x + 1 + Math.round(wobbleFraction(state) * (METER.width - 2)) - 1;
 
         // Once the round is over, keep the last "wants" and tip instead of naming a scoop that will never come.
         if (state.status === 'playing' && wanted) {
-            const middleY = ORDER_CONE.topY - state.stack.length * SCOOP_STACK.scoopStep - SCOOP_MIDDLE;
+            const middleY = ORDER_CONE.topY - state.stack.length * this.orderStep - SCOOP_MIDDLE;
 
             this.orderArrow.y = middleY;
             this.wantedText.setText(FLAVOR_NAMES[wanted]).setY(middleY - 4);
-            this.nextText.setText(`WANTS: ${FLAVOR_NAMES[wanted]}`);
+            this.nextText.setText(`${this.shift.customer.nyVisitor ? 'NY ' : ''}WANTS: ${FLAVOR_NAMES[wanted]}`);
             this.tipText.setText(tipFor(state));
         }
     }
@@ -286,15 +335,16 @@ export class ScoopStack extends Scene {
         this.flavorBox.fillRect(ROW_BOX.x + ROW_BOX.width - 1, ROW_BOX.y, 1, ROW_BOX.height);
     }
 
+    // SCOOP STACK, the level and guest count, the shift's pay, and an NY visitor's taxi tape.
     private addTitlePanel(): void {
         const x = TITLE.x + PADDING;
-        const barX = x + pixelTextWidth('TIME ');
 
         new Panel(this, TITLE.x, TITLE.y, TITLE.width, TITLE.height, { shadow: true }).setDepth(DEPTH.hud);
         addPixelText(this, x, TITLE.y + 8, 'SCOOP STACK', 'ink').setDepth(DEPTH.hud);
-        addPixelText(this, x, TITLE.y + 20, 'SOCO CREAMERY', 'wood').setDepth(DEPTH.hud);
-        addPixelText(this, x, TITLE.y + 33, 'TIME', 'ink').setDepth(DEPTH.hud);
-        this.timeBar = new ProgressBar(this, barX, TITLE.y + 33, TITLE.x + TITLE.width - PADDING - barX, 8, 'teal').setDepth(DEPTH.hud);
+        this.levelText = addPixelText(this, x, TITLE.y + 20, '', 'wood').setDepth(DEPTH.hud);
+        this.payText = addPixelText(this, x, TITLE.y + 33, '', 'ink').setDepth(DEPTH.hud);
+        this.tape = Array.from({ length: TAPE_CELLS }, (_unused, k) =>
+            this.add.rectangle(TAPE.x + k * 4, TAPE.y, 4, 4, colorNumber('taxiYellow')).setOrigin(0).setDepth(DEPTH.hud));
     }
 
     private addStackPanel(): void {
@@ -315,11 +365,7 @@ export class ScoopStack extends Scene {
         const { x, topY } = ORDER_CONE;
 
         this.add.image(x - 13, topY, TEXTURES.cone).setOrigin(0).setDepth(DEPTH.hud);
-        this.state.order.forEach((flavor, i) => {
-            this.add.image(x - SCOOP_STACK.scoopWidth / 2, topY - i * SCOOP_STACK.scoopStep - SCOOP_RISE, SCOOP_TEXTURES[flavor])
-                .setOrigin(0)
-                .setDepth(DEPTH.hud);
-        });
+        this.drawOrderScoops();
 
         this.orderArrow = this.add.graphics({ x: ORDER_ARROW_X }).setDepth(DEPTH.hud);
         this.orderArrow.fillStyle(colorNumber('brick'));
@@ -330,6 +376,19 @@ export class ScoopStack extends Scene {
     }
 
     // Safe (mint) for the first half, warn (amber) for the next 30%, danger (red) for the last 20%.
+    // The current customer's scoops on the ORDER cone, squeezed closer for big orders.
+    private drawOrderScoops(): void {
+        const { x, topY } = ORDER_CONE;
+        const order = this.state.order;
+
+        this.orderSprites.forEach((sprite) => sprite.destroy());
+        this.orderStep = orderStep(order.length);
+        this.orderSprites = order.map((flavor, i) =>
+            this.add.image(x - SCOOP_STACK.scoopWidth / 2, topY - i * this.orderStep - SCOOP_RISE, SCOOP_TEXTURES[flavor])
+                .setOrigin(0)
+                .setDepth(DEPTH.hud));
+    }
+
     private addWobbleMeter(): void {
         const inner = METER.width - 2;
         const safe = Math.round(inner * 0.5);
@@ -357,10 +416,10 @@ export class ScoopStack extends Scene {
 
     // Ending
 
-    private end(): void {
-        this.ended = true;
+    // A cone just finished: show what happened to it, what it paid, and any level change.
+    private showConeResult(): void {
         const state = this.state;
-        const passed = state.status === 'won';
+        const result = this.shift.lastResult;
 
         if (state.lossReason === 'spill') {
             this.showSpill();
@@ -368,8 +427,34 @@ export class ScoopStack extends Scene {
             this.showTopple();
         }
 
-        showBanner(this, CONE_X, BANNER_TOP, ENDINGS[state.lossReason ?? 'won'], `SCORE ${scoreFor(state)}`);
-        this.time.delayedCall(END_DELAY_MS, () => this.finish({ stopId: this.stopId, passed, score: scoreFor(state) }));
+        const pay = result && result.payCents > 0 ? `+${formatDollars(result.payCents)}` : 'NO PAY';
+        const subtitle = result?.levelChange ? `${pay}  ${LEVEL_WORDS[result.levelChange]}` : pay;
+        const color = state.status === 'won' ? 'teal' : 'brick';
+        this.clearBanner = showBanner(this, CONE_X, BANNER_TOP, ENDINGS[state.lossReason ?? 'won'], subtitle, color);
+    }
+
+    // The next customer steps up: clear the last cone and its banner, and show the new order.
+    private nextCone(): void {
+        this.clearBanner?.();
+        this.clearBanner = null;
+        this.tweens.killAll();
+        this.stackSprites.forEach((sprite) => sprite.destroy());
+        this.stackSprites = [];
+        this.falling.setVisible(false).setAngle(0);
+        this.drawOrderScoops();
+    }
+
+    private endShift(): void {
+        this.ended = true;
+        const shift = this.shift;
+        const passed = passedShift(shift);
+
+        this.clearBanner?.();
+        const title = passed ? 'SHIFT DONE!' : 'SHIFT OVER';
+        const subtitle = `${shift.counts.good}/${SCOOP_SHIFT.shiftCustomers} CONES  ${formatDollars(shift.payCents)}`;
+        showBanner(this, CONE_X, BANNER_TOP, title, subtitle, passed ? 'teal' : 'brick');
+        this.time.delayedCall(END_DELAY_MS, () =>
+            this.finish({ stopId: this.stopId, passed, score: shift.score, scoopLevel: shift.progress.level }));
     }
 
     // The missed scoop keeps falling past the stack and lands on the counter, beside the cone.

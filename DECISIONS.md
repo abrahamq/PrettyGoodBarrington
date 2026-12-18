@@ -292,3 +292,11 @@ Plan: the Claude Doc "Breakfast Rush: build plan".
 ## Clock in 10-minute steps (issue #32, 2026-12-17)
 
 1. **Only the HUD steps.** `clockText` rounds the time down to `CLOCK_STEP_MINUTES` (10), so the clock reads 2:00, 2:10, 2:20, ... and changes every 20 real seconds. Underneath, `dayMinutes` still counts every game minute at the same speed, so the sky tint still fades smoothly, the save still happens every 5 game minutes, and old saves load as they are.
+
+## Scoop Stack shifts and levels (2026-12-17)
+
+1. **A shift of customers instead of one 30-second cone.** Meghan asked for Scoop Stack to be harder and to level up like Coco's Candy Shop. A shift is 8 customers; 3 good cones level the player up (Coco's needs 5 perfect bags), and 2 ruined cones in a row level them down, as at Coco's.
+2. **More scoops and a bit more pay per level.** Orders grow from 3 scoops at level 1 to 7 at level 5, and the rate per scoop rises 10¢ a level, from 50¢. A level-1 shift of 8 good cones pays $12, the same as 8 perfect level-1 bags at Coco's at $1 a level.
+3. **Only NY visitors have patience.** Locals have no time limit, so the 30-second shift clock is gone. NY visitors come at Coco's odds (1 in 10), order one level up, and wait 3 s per scoop on a taxi-tape strip like Breakfast Rush's.
+4. **Big orders squeeze in the ORDER panel.** An 8-scoop order would run into the ORDER label at the full 13px step, so the picture's scoops step closer (down to 8px) for orders over 5.
+5. **Score.** 100 points per matching scoop across the shift; the old time bonus went with the shift clock.

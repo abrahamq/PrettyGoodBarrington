@@ -1,0 +1,176 @@
+// Checks the Scoop Stack shift: order sizes by level, NY visitors, pay, leveling, and the flow from cone to cone.
+import { describe, expect, it } from 'vitest';
+import { SCOOP_SHIFT } from '../src/data/scoopShift.ts';
+import {
+    advanceShift, conePay, newScoopCustomer, newScoopShift, passedShift, scoopLevelAfter, scoopLevelInfo, scoopPlayerLevel,
+    settleCone, taxiMarks, type ScoopShiftState
+} from '../src/logic/scoopShift.ts';
+import type { ScoopStackState } from '../src/logic/scoopStack.ts';
+
+const LOCAL = () => 0.99;
+const NY = () => 0;
+
+function finishCone(state: ScoopShiftState, status: 'won' | 'lost'): ScoopShiftState {
+    const cone: ScoopStackState = { ...state.cone, status, lossReason: status === 'lost' ? 'spill' : null };
+    return settleCone({ ...state, cone });
+}
+
+function nextCustomer(state: ScoopShiftState, random = LOCAL): ScoopShiftState {
+    return advanceShift(state, SCOOP_SHIFT.resultMs, random);
+}
+
+describe('levels', () => {
+    it('adds one scoop per level, from 3 up to 8 for an NY visitor at the top', () => {
+        expect(SCOOP_SHIFT.levels.map((level) => level.scoops)).toEqual([3, 4, 5, 6, 7, 8]);
+        expect(SCOOP_SHIFT.levels).toHaveLength(SCOOP_SHIFT.topPlayerLevel + 1);
+    });
+
+    it('raises the rate per scoop at every level', () => {
+        SCOOP_SHIFT.levels.forEach((level, i) => {
+            if (i > 0) {
+                expect(level.centsPerScoop).toBeGreaterThan(SCOOP_SHIFT.levels[i - 1].centsPerScoop);
+            }
+        });
+    });
+
+    it('keeps a saved level between 1 and 5', () => {
+        expect(scoopPlayerLevel(0)).toBe(1);
+        expect(scoopPlayerLevel(9)).toBe(5);
+        expect(scoopPlayerLevel(3)).toBe(3);
+    });
+});
+
+describe('pay', () => {
+    it('pays scoops x the rate at the order level for a good cone', () => {
+        expect([1, 2, 3, 4, 5, 6].map((level) => conePay(level, 'good'))).toEqual([150, 240, 350, 480, 630, 800]);
+    });
+
+    it('pays nothing for a ruined cone', () => {
+        expect(conePay(4, 'ruined')).toBe(0);
+    });
+});
+
+describe('customers', () => {
+    it('gives a local an order at the player level with no patience limit', () => {
+        const [customer, cone] = newScoopCustomer({ level: 2, good: 0, ruinedInARow: 0 }, LOCAL);
+
+        expect(customer).toEqual({ level: 2, nyVisitor: false });
+        expect(cone.order).toHaveLength(scoopLevelInfo(2).scoops);
+        expect(cone.timeLimitMs).toBeNull();
+    });
+
+    it('gives an NY visitor one more scoop and a patience limit', () => {
+        const [customer, cone] = newScoopCustomer({ level: 5, good: 0, ruinedInARow: 0 }, NY);
+
+        expect(customer).toEqual({ level: 6, nyVisitor: true });
+        expect(cone.order).toHaveLength(8);
+        expect(cone.timeLimitMs).toBe(8 * SCOOP_SHIFT.nyPatienceMsPerScoop);
+    });
+
+    it('sends NY visitors 1 time in 10, as at Coco\'s', () => {
+        expect(SCOOP_SHIFT.nyVisitorChance).toBe(1 / 10);
+    });
+
+    it('ticks the taxi tape down as an NY visitor waits', () => {
+        const shift = newScoopShift(1, NY);
+        const limit = shift.cone.timeLimitMs ?? 0;
+
+        expect(taxiMarks(shift)).toBe(10);
+        expect(taxiMarks({ ...shift, cone: { ...shift.cone, elapsedMs: limit / 2 } })).toBe(5);
+        expect(taxiMarks({ ...shift, cone: { ...shift.cone, elapsedMs: limit } })).toBe(0);
+        expect(taxiMarks(newScoopShift(1, LOCAL))).toBe(0);
+    });
+});
+
+describe('leveling', () => {
+    const start = { level: 2, good: 0, ruinedInARow: 0 };
+
+    it('moves up after 3 good cones, not necessarily in a row', () => {
+        let progress = start;
+        for (const outcome of ['good', 'ruined', 'good'] as const) {
+            progress = scoopLevelAfter(progress, outcome).progress;
+        }
+        const third = scoopLevelAfter(progress, 'good');
+
+        expect(third.change).toBe('up');
+        expect(third.progress).toEqual({ level: 3, good: 0, ruinedInARow: 0 });
+    });
+
+    it('moves down after 2 ruined cones in a row', () => {
+        const once = scoopLevelAfter(start, 'ruined');
+        const twice = scoopLevelAfter(once.progress, 'ruined');
+
+        expect(once.change).toBeNull();
+        expect(twice.change).toBe('down');
+        expect(twice.progress.level).toBe(1);
+    });
+
+    it('breaks the row with a good cone', () => {
+        const progress = scoopLevelAfter(scoopLevelAfter(start, 'ruined').progress, 'good').progress;
+
+        expect(scoopLevelAfter(progress, 'ruined').change).toBeNull();
+    });
+
+    it('stays between 1 and 5', () => {
+        const top = { level: 5, good: 2, ruinedInARow: 0 };
+        const bottom = { level: 1, good: 0, ruinedInARow: 1 };
+
+        expect(scoopLevelAfter(top, 'good')).toEqual({ progress: { level: 5, good: 0, ruinedInARow: 0 }, change: null });
+        expect(scoopLevelAfter(bottom, 'ruined')).toEqual({ progress: { level: 1, good: 0, ruinedInARow: 0 }, change: null });
+    });
+});
+
+describe('a shift', () => {
+    it('settles a good cone: pay, score, count, and the result phase', () => {
+        const shift = finishCone({ ...newScoopShift(1, LOCAL) }, 'won');
+
+        expect(shift.phase).toBe('result');
+        expect(shift.served).toBe(1);
+        expect(shift.payCents).toBe(150);
+        expect(shift.counts).toEqual({ good: 1, ruined: 0 });
+        expect(shift.lastResult).toMatchObject({ outcome: 'good', payCents: 150, levelChange: null });
+    });
+
+    it('does nothing while the cone is still being stacked', () => {
+        const shift = newScoopShift(1, LOCAL);
+
+        expect(settleCone(shift)).toBe(shift);
+    });
+
+    it('brings the next customer after the result, at the new level', () => {
+        let shift = newScoopShift(1, LOCAL);
+        for (let i = 0; i < 3; i++) {
+            shift = nextCustomer(finishCone(shift, 'won'));
+        }
+
+        expect(shift.phase).toBe('cone');
+        expect(shift.progress.level).toBe(2);
+        expect(shift.cone.order).toHaveLength(4);
+    });
+
+    it('holds the result until its time is up', () => {
+        const settled = finishCone(newScoopShift(1, LOCAL), 'won');
+
+        expect(advanceShift(settled, SCOOP_SHIFT.resultMs - 1, LOCAL).phase).toBe('result');
+    });
+
+    it('ends after 8 customers and stamps with 4 or more good cones', () => {
+        let shift = newScoopShift(1, LOCAL);
+        for (let i = 0; i < SCOOP_SHIFT.shiftCustomers; i++) {
+            shift = nextCustomer(finishCone(shift, i < 4 ? 'won' : 'lost'));
+        }
+
+        expect(shift.phase).toBe('done');
+        expect(shift.counts).toEqual({ good: 4, ruined: 4 });
+        expect(passedShift(shift)).toBe(true);
+    });
+
+    it('does not stamp with fewer than 4 good cones', () => {
+        let shift = newScoopShift(1, LOCAL);
+        for (let i = 0; i < SCOOP_SHIFT.shiftCustomers; i++) {
+            shift = nextCustomer(finishCone(shift, i < 3 ? 'won' : 'lost'));
+        }
+
+        expect(passedShift(shift)).toBe(false);
+    });
+});

@@ -1,7 +1,7 @@
-// Checks the Scoop Stack rules: landing tolerance, wobble, toppling, sway, the customer's order, time, winning, and score.
+// Checks the Scoop Stack rules for one cone: landing tolerance, wobble, toppling, sway, the customer's order, patience, winning, and score.
 import { describe, expect, it } from 'vitest';
 import {
-    SCOOP_STACK, dropScoop, land, newScoopStack, randomOrder, scoopOffsets, scoreFor, selectFlavor, stepFlavor,
+    SCOOP_STACK, dropScoop, land, newScoopStack, patienceFraction, randomOrder, scoopOffsets, scoreFor, selectFlavor, stepFlavor,
     swayOffset, updateScoopStack, wantedFlavor, wobbleLevel, type Flavor, type ScoopStackState
 } from '../src/logic/scoopStack.ts';
 
@@ -212,9 +212,9 @@ describe('randomOrder', () => {
     it('asks for one flavor per scoop, never the same flavor twice in a row', () => {
         for (let seed = 0; seed < 50; seed++) {
             let step = seed;
-            const order = randomOrder(() => ((step++ * 37) % 100) / 100);
+            const order = randomOrder(5, () => ((step++ * 37) % 100) / 100);
 
-            expect(order).toHaveLength(SCOOP_STACK.goal);
+            expect(order).toHaveLength(5);
             order.forEach((flavor, i) => {
                 expect(SCOOP_STACK.flavors).toContain(flavor);
                 expect(flavor).not.toBe(order[i - 1]);
@@ -223,21 +223,40 @@ describe('randomOrder', () => {
     });
 
     it('can ask for every flavor in every place', () => {
-        expect(randomOrder(() => 0)[0]).toBe(SCOOP_STACK.flavors[0]);
-        expect(randomOrder(() => 0.999)[0]).toBe(SCOOP_STACK.flavors[3]);
+        expect(randomOrder(3, () => 0)[0]).toBe(SCOOP_STACK.flavors[0]);
+        expect(randomOrder(3, () => 0.999)[0]).toBe(SCOOP_STACK.flavors[3]);
     });
 });
 
 describe('winning and losing', () => {
-    it('wins at five scoops', () => {
+    it('wins when every scoop of the order is stacked', () => {
         const state = land(withStack([0, 0, 0, 0]), 0);
 
         expect(state.status).toBe('won');
-        expect(state.stack).toHaveLength(SCOOP_STACK.goal);
+        expect(state.stack).toHaveLength(ORDER.length);
     });
 
-    it('loses when time runs out first', () => {
-        const state = updateScoopStack({ ...withStack([0, 0]), elapsedMs: SCOOP_STACK.timeLimitMs - 5 }, 10);
+    it('wins a shorter order sooner', () => {
+        const short = selectFlavor(newScoopStack(['vanilla', 'mintChip']), 'vanilla');
+        const one = land(short, 0);
+
+        expect(one.status).toBe('playing');
+        expect(land(selectFlavor(one, 'mintChip'), 0).status).toBe('won');
+    });
+
+    it('waits forever for a customer with no patience limit', () => {
+        const state = updateScoopStack({ ...withStack([0, 0]), elapsedMs: 10 * 60_000 }, 10);
+
+        expect(state.status).toBe('playing');
+        expect(patienceFraction(state)).toBe(1);
+    });
+
+    it('loses when an impatient customer runs out of time first', () => {
+        const impatient = { ...withStack([0, 0]), timeLimitMs: 12_000 };
+
+        expect(patienceFraction({ ...impatient, elapsedMs: 3_000 })).toBeCloseTo(0.75);
+
+        const state = updateScoopStack({ ...impatient, elapsedMs: 12_000 - 5 }, 10);
 
         expect(state.status).toBe('lost');
         expect(state.lossReason).toBe('time');
@@ -274,17 +293,18 @@ describe('feel at 480x270', () => {
     });
 
     it('keeps the sliding scoop above a full stack', () => {
-        const topOfFullStack = SCOOP_STACK.coneTopY - SCOOP_STACK.goal * SCOOP_STACK.scoopStep;
+        // The biggest order is an NY visitor's at the top level: 8 scoops.
+        const topOfFullStack = SCOOP_STACK.coneTopY - 8 * SCOOP_STACK.scoopStep;
 
         expect(SCOOP_STACK.slideY).toBeLessThan(topOfFullStack);
     });
 });
 
 describe('scoreFor', () => {
-    it('gives 100 points per scoop, plus 10 per second left on a win', () => {
+    it('gives 100 points per scoop', () => {
         const won = { ...land(withStack([0, 0, 0, 0]), 0), elapsedMs: 12_500 };
 
-        expect(scoreFor(won)).toBe(500 + 17 * 10);
+        expect(scoreFor(won)).toBe(500);
         expect(scoreFor(land(withStack([0, 0]), SCOOP_STACK.tolerance + 1))).toBe(200);
     });
 

@@ -5,9 +5,10 @@
 // within `tolerance` pixels of the top scoop's current position; otherwise it spills and the run is lost.
 // Each landing adds the size of its offset to the wobble. The stack sways more with more wobble and more
 // scoops, and the wobble slowly settles over time. Too much wobble topples the stack.
-// A customer orders five flavors, from the bottom scoop up. The player picks a flavor before each drop.
-// A scoop of the wrong flavor that lands also loses the run.
-// Stack the five scoops of the order within 30 seconds to win.
+// A customer orders a cone of flavors, from the bottom scoop up. The player picks a flavor before each drop.
+// A scoop of the wrong flavor that lands also loses the cone. Stack every scoop of the order to win it.
+// Most customers wait as long as it takes; an NY visitor has a patience limit (`timeLimitMs`), and running out
+// loses the cone. A shift of customers, levels and pay is in src/logic/scoopShift.ts.
 //
 // Positions are in game pixels. x is measured from the middle of the cone; y grows downward, and a
 // scoop's y is its bottom edge.
@@ -20,8 +21,6 @@ export type WobbleLevel = 'safe' | 'warn' | 'danger';
 // So a landing forgives the same share of a scoop, and the scoop crosses its slide range in the same time.
 // The fall is 110 pixels at 330 px/s: a third of a second, as before.
 export const SCOOP_STACK = {
-    goal: 5,
-    timeLimitMs: 30_000,
     flavors: ['vanilla', 'darkChoc', 'strawberry', 'mintChip'] as Flavor[],
     scoopWidth: 28,
     tolerance: 12.25,
@@ -50,6 +49,8 @@ export interface ScoopStackState {
     status: 'playing' | 'won' | 'lost';
     lossReason: LossReason | null;
     elapsedMs: number;
+    // How long the customer waits, or null for no limit.
+    timeLimitMs: number | null;
     slideX: number;
     slideDirection: 1 | -1;
     // What the customer wants, from the bottom scoop up.
@@ -63,11 +64,12 @@ export interface ScoopStackState {
     spilled: { x: number; flavor: Flavor } | null;
 }
 
-export function newScoopStack(order: Flavor[]): ScoopStackState {
+export function newScoopStack(order: Flavor[], timeLimitMs: number | null = null): ScoopStackState {
     return {
         status: 'playing',
         lossReason: null,
         elapsedMs: 0,
+        timeLimitMs,
         slideX: -SCOOP_STACK.slideRange,
         slideDirection: 1,
         order,
@@ -80,10 +82,10 @@ export function newScoopStack(order: Flavor[]): ScoopStackState {
 }
 
 // One flavor per scoop. No flavor comes twice in a row, so the player has to pick again before every drop.
-export function randomOrder(random: () => number = Math.random): Flavor[] {
+export function randomOrder(scoops: number, random: () => number = Math.random): Flavor[] {
     const order: Flavor[] = [];
 
-    for (let i = 0; i < SCOOP_STACK.goal; i++) {
+    for (let i = 0; i < scoops; i++) {
         const choices = SCOOP_STACK.flavors.filter((flavor) => flavor !== order[i - 1]);
         order.push(choices[Math.floor(random() * choices.length)]);
     }
@@ -138,7 +140,7 @@ export function updateScoopStack(state: ScoopStackState, deltaMs: number): Scoop
         next = y >= landingY(next) ? land(next, next.falling.x, next.falling.flavor) : { ...next, falling: { ...next.falling, y } };
     }
 
-    if (next.status === 'playing' && next.elapsedMs >= SCOOP_STACK.timeLimitMs) {
+    if (next.status === 'playing' && state.timeLimitMs !== null && next.elapsedMs >= state.timeLimitMs) {
         next = { ...next, status: 'lost', lossReason: 'time', falling: null };
     }
 
@@ -164,7 +166,7 @@ export function land(state: ScoopStackState, dropX: number, flavor: Flavor = sta
     if (wobble >= SCOOP_STACK.toppleWobble) {
         return { ...landed, status: 'lost', lossReason: 'topple' };
     }
-    if (stack.length >= SCOOP_STACK.goal) {
+    if (stack.length >= state.order.length) {
         return { ...landed, status: 'won' };
     }
 
@@ -207,15 +209,19 @@ export function wobbleLevel(state: ScoopStackState): WobbleLevel {
     return fraction < 0.8 ? 'warn' : 'danger';
 }
 
+// Time left before the customer gives up, or Infinity for a customer with no limit.
 export function timeLeftMs(state: ScoopStackState): number {
-    return Math.max(0, SCOOP_STACK.timeLimitMs - state.elapsedMs);
+    return state.timeLimitMs === null ? Infinity : Math.max(0, state.timeLimitMs - state.elapsedMs);
 }
 
-// 100 points per scoop on the cone that matches the order, plus 10 points per whole second left if you win.
+// The share of the customer's patience left, from 1 down to 0 (always 1 with no limit).
+export function patienceFraction(state: ScoopStackState): number {
+    return state.timeLimitMs === null ? 1 : timeLeftMs(state) / state.timeLimitMs;
+}
+
+// 100 points per scoop on the cone that matches the order.
 export function scoreFor(state: ScoopStackState): number {
-    const timeBonus = state.status === 'won' ? Math.floor(timeLeftMs(state) / 1000) * 10 : 0;
-    const matching = state.stack.filter((scoop, i) => scoop.flavor === state.order[i]).length;
-    return matching * 100 + timeBonus;
+    return state.stack.filter((scoop, i) => scoop.flavor === state.order[i]).length * 100;
 }
 
 function topX(state: ScoopStackState): number {

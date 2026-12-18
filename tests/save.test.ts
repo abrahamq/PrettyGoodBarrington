@@ -18,6 +18,7 @@ describe('newSave', () => {
             tips: 0,
             dayMinutes: 840,
             candyLevel: 1,
+            scoopLevel: 1,
             lastPosition: null
         });
     });
@@ -110,6 +111,19 @@ describe('writeSave and loadSave', () => {
 
         store.data.set(SAVE_KEY, JSON.stringify({ ...newSave(), candyLevel: 12 }));
         expect(loadSave(store)?.candyLevel).toBe(6);
+    });
+
+    it('starts an older save without a Scoop Stack level at level 1, and keeps a saved level in range', () => {
+        const store = memoryStore();
+        const { scoopLevel: _scoopLevel, ...oldSave } = newSave();
+        store.data.set(SAVE_KEY, JSON.stringify(oldSave));
+        expect(loadSave(store)?.scoopLevel).toBe(1);
+
+        store.data.set(SAVE_KEY, JSON.stringify({ ...newSave(), scoopLevel: 3 }));
+        expect(loadSave(store)?.scoopLevel).toBe(3);
+
+        store.data.set(SAVE_KEY, JSON.stringify({ ...newSave(), scoopLevel: 12 }));
+        expect(loadSave(store)?.scoopLevel).toBe(5);
     });
 
     it('replaces broken values with the new-game defaults', () => {

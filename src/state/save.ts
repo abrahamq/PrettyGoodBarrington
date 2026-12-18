@@ -4,6 +4,7 @@ import { DEFAULT_CHARACTER, isCharacterId, type CharacterId } from '../data/char
 import { SIDE_GAME_IDS, type SideGameId } from '../data/sideGames.ts';
 import { STOPS, type StopId } from '../data/stops.ts';
 import { playerLevel } from '../logic/candyShop.ts';
+import { scoopPlayerLevel } from '../logic/scoopShift.ts';
 import { browserStore, isRecord, readJson, removeKey, writeJson, type KeyValueStore } from './storage.ts';
 
 export const SAVE_KEY = 'msq-save';
@@ -27,6 +28,8 @@ export interface SaveData {
     dayMinutes: number;
     // The player's level at Coco's Candy Shop (1-6), kept between visits.
     candyLevel: number;
+    // The player's level at SoCo's Scoop Stack (1-5), kept between visits.
+    scoopLevel: number;
     // null means "start at the map's start point".
     lastPosition: Position | null;
 }
@@ -41,6 +44,7 @@ export function newSave(character: CharacterId = DEFAULT_CHARACTER): SaveData {
         tips: 0,
         dayMinutes: START_DAY_MINUTES,
         candyLevel: 1,
+        scoopLevel: 1,
         lastPosition: null
     };
 }
@@ -110,6 +114,10 @@ function readVersion1(stored: Record<string, unknown>): SaveData {
 
     if (typeof stored.candyLevel === 'number') {
         save.candyLevel = playerLevel(stored.candyLevel);
+    }
+
+    if (typeof stored.scoopLevel === 'number') {
+        save.scoopLevel = scoopPlayerLevel(stored.scoopLevel);
     }
 
     if (isPosition(stored.lastPosition)) {
