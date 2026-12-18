@@ -427,8 +427,10 @@ export class ScoopStack extends Scene {
             this.showTopple();
         }
 
-        const pay = result && result.payCents > 0 ? `+${formatDollars(result.payCents)}` : 'NO PAY';
-        const subtitle = result?.levelChange ? `${pay}  ${LEVEL_WORDS[result.levelChange]}` : pay;
+        const good = result !== null && result.payCents > 0;
+        const pay = good ? `+${formatDollars(result.payCents)}` : 'NO PAY';
+        const neat = good && result.neat > 0 ? `  ${result.neat} NEAT` : '';
+        const subtitle = result?.levelChange ? `${pay}${neat}  ${LEVEL_WORDS[result.levelChange]}` : `${pay}${neat}`;
         const color = state.status === 'won' ? 'teal' : 'brick';
         this.clearBanner = showBanner(this, CONE_X, BANNER_TOP, ENDINGS[state.lossReason ?? 'won'], subtitle, color);
     }

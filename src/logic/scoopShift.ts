@@ -2,12 +2,12 @@
 // a state and returns a new one. The numbers are in src/data/scoopShift.ts; one cone's rules are in scoopStack.ts.
 //
 // A shift is 8 customers. Each one orders a cone, and the player stacks it (scoopStack.ts). A finished cone is
-// good and pays scoops x the level's rate; a spill, a topple, a wrong flavor, or an NY visitor running out of
+// good and pays 50 cents a scoop, plus a bonus for each neat landing (bigger from an NY visitor); a spill, a topple, a wrong flavor, or an NY visitor running out of
 // patience ruins it, and that customer pays nothing. Then the next customer steps up.
 //
 // The player's level (1-5) sets how many scoops each order has. 3 good cones (not necessarily in a row) move it
 // up; 2 ruined cones in a row move it down. As at Coco's, an NY visitor orders one level above the player (one
-// more scoop, paid at the higher rate), and only NY visitors have a patience limit.
+// more scoop), and only NY visitors have a patience limit.
 // Money is counted in cents. It's worked out and shown, but nothing banks it yet (no days or money in the save).
 import { SCOOP_SHIFT, type ScoopLevel } from '../data/scoopShift.ts';
 import { newScoopStack, randomOrder, scoreFor, type LossReason, type ScoopStackState } from './scoopStack.ts';
@@ -32,6 +32,8 @@ export interface ConeResult {
     outcome: ConeOutcome;
     lossReason: LossReason | null;
     payCents: number;
+    // Neat landings on this cone; they only earn a bonus if the cone is finished.
+    neat: number;
     levelChange: LevelChange;
 }
 
@@ -60,13 +62,14 @@ export function scoopPlayerLevel(level: number): number {
     return Math.min(SCOOP_SHIFT.topPlayerLevel, Math.max(1, Math.round(level)));
 }
 
-// What a cone pays, in cents: scoops x the rate at the order's level, or nothing for a ruined cone.
-export function conePay(customerLevel: number, outcome: ConeOutcome): number {
+// What a cone pays, in cents: 50 cents a scoop plus the neat bonus for each neat landing, or nothing for a
+// ruined cone.
+export function conePay(scoops: number, neat: number, nyVisitor: boolean, outcome: ConeOutcome): number {
     if (outcome === 'ruined') {
         return 0;
     }
-    const { scoops, centsPerScoop } = scoopLevelInfo(customerLevel);
-    return scoops * centsPerScoop;
+    const bonus = nyVisitor ? SCOOP_SHIFT.nyNeatBonusCents : SCOOP_SHIFT.neatBonusCents;
+    return scoops * SCOOP_SHIFT.centsPerScoop + neat * bonus;
 }
 
 export function nyPatienceMs(customerLevel: number): number {
@@ -127,7 +130,8 @@ export function settleCone(state: ScoopShiftState): ScoopShiftState {
     }
 
     const outcome: ConeOutcome = state.cone.status === 'won' ? 'good' : 'ruined';
-    const payCents = conePay(state.customer.level, outcome);
+    const { cone, customer } = state;
+    const payCents = conePay(cone.order.length, cone.neatLandings, customer.nyVisitor, outcome);
     const { progress, change } = scoopLevelAfter(state.progress, outcome);
 
     return {
@@ -139,7 +143,7 @@ export function settleCone(state: ScoopShiftState): ScoopShiftState {
         payCents: state.payCents + payCents,
         score: state.score + scoreFor(state.cone),
         counts: { ...state.counts, [outcome]: state.counts[outcome] + 1 },
-        lastResult: { outcome, lossReason: state.cone.lossReason, payCents, levelChange: change }
+        lastResult: { outcome, lossReason: cone.lossReason, payCents, neat: cone.neatLandings, levelChange: change }
     };
 }
 

@@ -25,14 +25,6 @@ describe('levels', () => {
         expect(SCOOP_SHIFT.levels).toHaveLength(SCOOP_SHIFT.topPlayerLevel + 1);
     });
 
-    it('raises the rate per scoop at every level', () => {
-        SCOOP_SHIFT.levels.forEach((level, i) => {
-            if (i > 0) {
-                expect(level.centsPerScoop).toBeGreaterThan(SCOOP_SHIFT.levels[i - 1].centsPerScoop);
-            }
-        });
-    });
-
     it('keeps a saved level between 1 and 5', () => {
         expect(scoopPlayerLevel(0)).toBe(1);
         expect(scoopPlayerLevel(9)).toBe(5);
@@ -41,12 +33,17 @@ describe('levels', () => {
 });
 
 describe('pay', () => {
-    it('pays scoops x the rate at the order level for a good cone', () => {
-        expect([1, 2, 3, 4, 5, 6].map((level) => conePay(level, 'good'))).toEqual([150, 240, 350, 480, 630, 800]);
+    it('pays 50 cents a scoop for a good cone', () => {
+        expect([3, 4, 5, 6, 7, 8].map((scoops) => conePay(scoops, 0, false, 'good'))).toEqual([150, 200, 250, 300, 350, 400]);
     });
 
-    it('pays nothing for a ruined cone', () => {
-        expect(conePay(4, 'ruined')).toBe(0);
+    it('adds 10 cents per neat landing, or 25 cents from an NY visitor', () => {
+        expect(conePay(4, 3, false, 'good')).toBe(200 + 30);
+        expect(conePay(5, 5, true, 'good')).toBe(250 + 125);
+    });
+
+    it('pays nothing for a ruined cone, however neat', () => {
+        expect(conePay(4, 3, true, 'ruined')).toBe(0);
     });
 });
 
@@ -128,7 +125,15 @@ describe('a shift', () => {
         expect(shift.served).toBe(1);
         expect(shift.payCents).toBe(150);
         expect(shift.counts).toEqual({ good: 1, ruined: 0 });
-        expect(shift.lastResult).toMatchObject({ outcome: 'good', payCents: 150, levelChange: null });
+        expect(shift.lastResult).toMatchObject({ outcome: 'good', payCents: 150, neat: 0, levelChange: null });
+    });
+
+    it('pays the neat bonus for the cone just finished', () => {
+        const start = newScoopShift(1, LOCAL);
+        const shift = finishCone({ ...start, cone: { ...start.cone, neatLandings: 2 } }, 'won');
+
+        expect(shift.payCents).toBe(150 + 20);
+        expect(shift.lastResult?.neat).toBe(2);
     });
 
     it('does nothing while the cone is still being stacked', () => {

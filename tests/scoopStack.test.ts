@@ -54,6 +54,14 @@ describe('landing', () => {
     });
 });
 
+describe('neat landings', () => {
+    it('counts a landing within the neat tolerance of the scoop below', () => {
+        expect(land(newGame(), SCOOP_STACK.neatTolerance).neatLandings).toBe(1);
+        expect(land(newGame(), SCOOP_STACK.neatTolerance + 0.5).neatLandings).toBe(0);
+        expect(land(withStack([5]), 5 - SCOOP_STACK.neatTolerance).neatLandings).toBe(1);
+    });
+});
+
 describe('wobble', () => {
     it('adds the size of each landing offset', () => {
         const once = land(newGame(), -3);

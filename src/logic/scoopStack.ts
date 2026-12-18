@@ -24,6 +24,8 @@ export const SCOOP_STACK = {
     flavors: ['vanilla', 'darkChoc', 'strawberry', 'mintChip'] as Flavor[],
     scoopWidth: 28,
     tolerance: 12.25,
+    // A landing this close to the scoop below is neat, and earns a bonus (src/data/scoopShift.ts).
+    neatTolerance: 3.5,
     toppleWobble: 35,
     wobbleDecayPerSecond: 3.5,
     swayPeriodMs: 1400,
@@ -60,6 +62,8 @@ export interface ScoopStackState {
     falling: { x: number; y: number; flavor: Flavor } | null;
     stack: Scoop[];
     wobble: number;
+    // Scoops that landed neatly: within `neatTolerance` of the scoop below.
+    neatLandings: number;
     // The scoop that missed, so the scene can show it falling off.
     spilled: { x: number; flavor: Flavor } | null;
 }
@@ -77,6 +81,7 @@ export function newScoopStack(order: Flavor[], timeLimitMs: number | null = null
         falling: null,
         stack: [],
         wobble: 0,
+        neatLandings: 0,
         spilled: null
     };
 }
@@ -158,7 +163,8 @@ export function land(state: ScoopStackState, dropX: number, flavor: Flavor = sta
     const restX = dropX - swayOffset(state);
     const stack = [...state.stack, { flavor, x: state.stack.length === 0 ? dropX : restX }];
     const wobble = state.wobble + Math.abs(offset);
-    const landed = { ...state, stack, wobble, falling: null };
+    const neatLandings = state.neatLandings + (Math.abs(offset) <= SCOOP_STACK.neatTolerance ? 1 : 0);
+    const landed = { ...state, stack, wobble, neatLandings, falling: null };
 
     if (flavor !== wantedFlavor(state)) {
         return { ...landed, status: 'lost', lossReason: 'wrongFlavor' };

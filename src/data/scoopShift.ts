@@ -5,23 +5,26 @@
 export interface ScoopLevel {
     // How many scoops an order at this level asks for.
     scoops: number;
-    // What each scoop of a finished cone pays, in cents. A cone pays scoops x this.
-    centsPerScoop: number;
 }
 
 export const SCOOP_SHIFT = {
     // Levels 1-6, in order. The player tops out at level 5; level 6 is for NY visitors only.
-    // Each level adds a scoop and 10 cents a scoop, so a cone pays a little more per scoop as well as more in all:
-    // level 1 $1.50, 2 $2.40, 3 $3.50, 4 $4.80, 5 $6.30, and an NY visitor at level 5 orders 8 scoops for $8.00.
+    // Each level adds a scoop, so bigger orders pay more because they have more scoops.
     levels: [
-        { scoops: 3, centsPerScoop: 50 },
-        { scoops: 4, centsPerScoop: 60 },
-        { scoops: 5, centsPerScoop: 70 },
-        { scoops: 6, centsPerScoop: 80 },
-        { scoops: 7, centsPerScoop: 90 },
-        { scoops: 8, centsPerScoop: 100 }
+        { scoops: 3 },
+        { scoops: 4 },
+        { scoops: 5 },
+        { scoops: 6 },
+        { scoops: 7 },
+        { scoops: 8 }
     ] as readonly ScoopLevel[],
     topPlayerLevel: 5,
+
+    // A finished cone pays this much per scoop, plus a bonus for each neat landing (one within
+    // SCOOP_STACK.neatTolerance of the scoop below). NY visitors pay a bigger neat bonus.
+    centsPerScoop: 50,
+    neatBonusCents: 10,
+    nyNeatBonusCents: 25,
 
     // As at Coco's: there are no days yet, so every shift is a Monday shift. When the day loop arrives
     // (PLAN.md Phase 13), Friday to Sunday shifts have 10 customers and 1 in 3 is an NY visitor.
