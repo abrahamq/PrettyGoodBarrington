@@ -146,7 +146,7 @@ export function outcomeFor(fraction: number): Outcome {
     return fraction >= CANDY_SHOP.okFraction ? 'ok' : 'upset';
 }
 
-// What a customer pays for their bag, in cents: $3 x the level of their order, x1.5 for a perfect bag.
+// What a customer pays for their bag, in cents: $1 x the level of their order, x1.5 for a perfect bag.
 export function payFor(customerLevel: number, outcome: Outcome): number {
     if (outcome === 'upset') {
         return 0;

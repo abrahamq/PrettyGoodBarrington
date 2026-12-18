@@ -52,7 +52,7 @@ export const CANDY_SHOP = {
     nyVisitorChance: 1 / 10,
 
     // A customer who takes the bag pays basePayCents x the level of their order x the tip.
-    basePayCents: 300,
+    basePayCents: 100,
     perfectTip: 1.5,
     // A bag with at least this share right is accepted; under it the customer leaves upset and pays nothing.
     okFraction: 0.5,
