@@ -1,6 +1,7 @@
 // Coco's Candy Shop (docs/mocks/CocosCandy.dc.html). The rules live in src/logic/candyShop.ts; this scene draws the
 // current state every frame and passes on input.
-// Fill the bag: tap a jar; or move the cursor with the arrow keys and press A, Space, Enter, or Z.
+// Fill the bag: tap a jar; or move the cursor with the arrow keys and press A, Space, Enter, or Z. A tap while the
+// order shows hides it.
 // Quit: tap [B] QUIT, or press Escape, Backspace, X, or B.
 // There are no days yet (DECISIONS.md, "Coco's Candy Shop"): every shift is a Monday shift, and the pay is shown
 // but not kept. The level the player ends on goes back to the Overworld, which saves it for the next visit.
@@ -15,10 +16,10 @@ import { CANDY_TEXTURES, TEXTURES } from '../../art/textures.ts';
 import { CANDY_SHOP, type CandyId } from '../../data/candyShop.ts';
 import { GAME_HEIGHT, GAME_WIDTH } from '../../layout.ts';
 import {
-    bubbleOpacity, moveCursor, newCandyShop, tapJar, updateCandyShop, type CandyShopState, type Customer, type CursorMove,
+    bubbleOpacity, moveCursor, newCandyShop, tapJar, timeLeftMs, updateCandyShop, type CandyShopState, type Customer, type CursorMove,
     type Outcome
 } from '../../logic/candyShop.ts';
-import { colorNumber, type ColorName } from '../../palette.ts';
+import { colorHex, colorNumber, type ColorName } from '../../palette.ts';
 import type { CandyShopResult } from '../../state/progress.ts';
 import { Button } from '../../ui/Button.ts';
 import { Panel } from '../../ui/Panel.ts';
@@ -252,8 +253,10 @@ export class CandyShop extends Scene {
         this.perfectDots.forEach((dot, i) => dot.setFillStyle(colorNumber(i < perfects ? 'teal' : 'paver')));
         this.upsetDots.forEach((dot, i) => dot.setFillStyle(colorNumber(i < upsetsInARow ? 'red' : 'paver')));
 
-        const guest = Math.min(CANDY_SHOP.shiftCustomers, state.served + (state.phase === 'result' || state.phase === 'done' ? 0 : 1));
-        this.guestText.setText(`GUEST ${guest}/${CANDY_SHOP.shiftCustomers}`);
+        // The shift clock, rounded up to the second: 2:00 at the start, red for the last 30 seconds.
+        const leftSec = Math.ceil(timeLeftMs(state) / 1000);
+        this.guestText.setText(`TIME ${Math.floor(leftSec / 60)}:${String(leftSec % 60).padStart(2, '0')}`);
+        this.guestText.setColor(colorHex(timeLeftMs(state) <= CANDY_SHOP.hurryMs ? 'hurryRed' : 'ink'));
         this.payText.setText(`PAY ${dollars(state.payCents)}`);
     }
 
