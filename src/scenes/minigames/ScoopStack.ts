@@ -67,7 +67,7 @@ const ORDER_ARROW_X = STACK.x + PADDING + SCOOP_STACK.scoopWidth + 5;
 const SCOOP_MIDDLE = 7;
 // The highest a scoop in the ORDER picture may reach, just under the ORDER label. Big orders squeeze closer.
 const ORDER_TOP_Y = STACK.y + 22;
-// An NY visitor's taxi tape: cells of 4px, black marks on the odd ones, right of the pay in the title panel.
+// The customer's patience strip (taxi tape for an NY visitor): cells of 4px, black marks on the odd ones, right of the pay in the title panel.
 const TAPE_CELLS = 2 * SCOOP_SHIFT.taxiMarks + 1;
 const TAPE = { x: TITLE.x + TITLE.width - PADDING - TAPE_CELLS * 4, y: TITLE.y + 34 };
 const TIP = { x: MARGIN_X, y: GAME_HEIGHT - MARGIN_Y - 35, width: 235, height: 35 };
@@ -278,9 +278,14 @@ export class ScoopStack extends Scene {
         this.levelText.setText(`LV ${shift.progress.level}  GUEST ${guest}/${SCOOP_SHIFT.shiftCustomers}`);
         this.payText.setText(formatDollars(shift.payCents));
         const marks = taxiMarks(shift);
+        // NY visitors get taxi tape (black marks on yellow); locals a teal strip that empties from the right.
+        const nyVisitor = shift.customer.nyVisitor;
         this.tape.forEach((cell, k) => {
-            cell.setVisible(shift.customer.nyVisitor);
-            cell.setFillStyle(colorNumber(k % 2 === 1 && (k - 1) / 2 < marks ? 'ink' : 'taxiYellow'));
+            if (nyVisitor) {
+                cell.setFillStyle(colorNumber(k % 2 === 1 && (k - 1) / 2 < marks ? 'ink' : 'taxiYellow'));
+            } else {
+                cell.setFillStyle(colorNumber(k === 0 || k === TAPE_CELLS - 1 || (k - 1) / 2 < marks ? 'teal' : 'parchment'));
+            }
         });
 
         this.countText.setText(`${state.stack.length}/${state.order.length}`);

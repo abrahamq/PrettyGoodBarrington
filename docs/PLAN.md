@@ -190,10 +190,10 @@ Match `SoCo.dc.html`.
 - Each landing adds that offset to a wobble value. The stack sways sinusoidally, and the sway amplitude grows with wobble and stack height.
 - Too much wobble topples the stack.
 
-**Rules:** a shift of 8 customers, modeled on Coco's Candy Shop (changed 2026-12-17, see `DECISIONS.md`). Each customer orders a cone, and the player picks each flavor on the flavor board. A finished cone is good and pays; a spill, a topple, or a wrong flavor ruins it, that customer pays nothing, and the next one steps up. Locals wait as long as it takes.
+**Rules:** a shift of 8 customers, modeled on Coco's Candy Shop (changed 2026-12-17, see `DECISIONS.md`). Each customer orders a cone, and the player picks each flavor on the flavor board. A finished cone is good and pays; a spill, a topple, a wrong flavor, or running out of patience ruins it, that customer pays nothing, and the next one steps up. Locals wait 5 s per scoop ordered, on a teal strip that ticks down.
 
 - **Levels.** The player's level (1–5) sets the scoops per order: 3 at level 1, up to 7 at level 5. 3 good cones (not necessarily in a row) move the player up; 2 ruined cones in a row move them down. The level is saved between visits (`scoopLevel`).
-- **NY visitors.** 1 in 10 customers, as at Coco's. They order one level above the player (one more scoop, so up to 8) and are the only customers with patience: a taxi-tape strip whose black marks tick away, 3 s per scoop ordered. When it runs out they leave and pay nothing.
+- **NY visitors.** 1 in 10 customers, as at Coco's. They order one level above the player (one more scoop, so up to 8) and wait only 3 s per scoop, on a taxi-tape strip whose black marks tick away.
 - **Pay.** A good cone pays $0.50 a scoop, plus a neat bonus for each scoop that lands within 3.5 px of the one below: $0.10 from a local, $0.25 from an NY visitor. A ruined cone pays nothing, neat or not. So a level-1 cone pays $1.50 to $1.80, and an 8-scoop NY cone $4.00 to $6.00.
 
 - **Stamp.** A shift with at least 4 good cones stamps the passport.

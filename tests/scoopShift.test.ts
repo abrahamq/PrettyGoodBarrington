@@ -48,34 +48,34 @@ describe('pay', () => {
 });
 
 describe('customers', () => {
-    it('gives a local an order at the player level with no patience limit', () => {
+    it('gives a local an order at the player level, and 5 s of patience per scoop', () => {
         const [customer, cone] = newScoopCustomer({ level: 2, good: 0, ruinedInARow: 0 }, LOCAL);
 
         expect(customer).toEqual({ level: 2, nyVisitor: false });
         expect(cone.order).toHaveLength(scoopLevelInfo(2).scoops);
-        expect(cone.timeLimitMs).toBeNull();
+        expect(cone.timeLimitMs).toBe(4 * 5000);
     });
 
-    it('gives an NY visitor one more scoop and a patience limit', () => {
+    it('gives an NY visitor one more scoop and only 3 s of patience per scoop', () => {
         const [customer, cone] = newScoopCustomer({ level: 5, good: 0, ruinedInARow: 0 }, NY);
 
         expect(customer).toEqual({ level: 6, nyVisitor: true });
         expect(cone.order).toHaveLength(8);
-        expect(cone.timeLimitMs).toBe(8 * SCOOP_SHIFT.nyPatienceMsPerScoop);
+        expect(cone.timeLimitMs).toBe(8 * 3000);
     });
 
     it('sends NY visitors 1 time in 10, as at Coco\'s', () => {
         expect(SCOOP_SHIFT.nyVisitorChance).toBe(1 / 10);
     });
 
-    it('ticks the taxi tape down as an NY visitor waits', () => {
+    it('ticks the patience strip down as a customer waits', () => {
         const shift = newScoopShift(1, NY);
         const limit = shift.cone.timeLimitMs ?? 0;
 
         expect(taxiMarks(shift)).toBe(10);
         expect(taxiMarks({ ...shift, cone: { ...shift.cone, elapsedMs: limit / 2 } })).toBe(5);
         expect(taxiMarks({ ...shift, cone: { ...shift.cone, elapsedMs: limit } })).toBe(0);
-        expect(taxiMarks(newScoopShift(1, LOCAL))).toBe(0);
+        expect(taxiMarks(newScoopShift(1, LOCAL))).toBe(10);
     });
 });
 

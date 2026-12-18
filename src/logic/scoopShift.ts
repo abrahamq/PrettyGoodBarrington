@@ -7,7 +7,7 @@
 //
 // The player's level (1-5) sets how many scoops each order has. 3 good cones (not necessarily in a row) move it
 // up; 2 ruined cones in a row move it down. As at Coco's, an NY visitor orders one level above the player (one
-// more scoop), and only NY visitors have a patience limit.
+// more scoop). Every customer waits 5 s per scoop ordered, an NY visitor only 3 s; running out ruins the cone.
 // Money is counted in cents. It's worked out and shown, but nothing banks it yet (no days or money in the save).
 import { SCOOP_SHIFT, type ScoopLevel } from '../data/scoopShift.ts';
 import { newScoopStack, randomOrder, scoreFor, type LossReason, type ScoopStackState } from './scoopStack.ts';
@@ -72,8 +72,9 @@ export function conePay(scoops: number, neat: number, nyVisitor: boolean, outcom
     return scoops * SCOOP_SHIFT.centsPerScoop + neat * bonus;
 }
 
-export function nyPatienceMs(customerLevel: number): number {
-    return scoopLevelInfo(customerLevel).scoops * SCOOP_SHIFT.nyPatienceMsPerScoop;
+export function patienceMs(customerLevel: number, nyVisitor: boolean): number {
+    const perScoop = nyVisitor ? SCOOP_SHIFT.nyPatienceMsPerScoop : SCOOP_SHIFT.patienceMsPerScoop;
+    return scoopLevelInfo(customerLevel).scoops * perScoop;
 }
 
 // The next customer and their cone: an NY visitor 1 time in 10, ordering one level above the player.
@@ -81,7 +82,7 @@ export function newScoopCustomer(progress: ScoopProgress, random: () => number =
     const nyVisitor = random() < SCOOP_SHIFT.nyVisitorChance;
     const level = nyVisitor ? progress.level + 1 : progress.level;
     const order = randomOrder(scoopLevelInfo(level).scoops, random);
-    const cone = newScoopStack(order, nyVisitor ? nyPatienceMs(level) : null);
+    const cone = newScoopStack(order, patienceMs(level, nyVisitor));
 
     return [{ level, nyVisitor }, cone];
 }
@@ -165,10 +166,10 @@ export function advanceShift(state: ScoopShiftState, deltaMs: number, random: ()
     return { ...state, phase: 'cone', phaseMs: 0, customer, cone };
 }
 
-// Black marks left on an NY visitor's taxi tape, from 10 down to 0. Locals have no tape.
+// Marks left on the customer's patience strip, from 10 down to 0.
 export function taxiMarks(state: ScoopShiftState): number {
     const cone = state.cone;
-    if (!state.customer.nyVisitor || cone.timeLimitMs === null) {
+    if (cone.timeLimitMs === null) {
         return 0;
     }
     const left = Math.ceil(SCOOP_SHIFT.taxiMarks * (1 - cone.elapsedMs / cone.timeLimitMs));
