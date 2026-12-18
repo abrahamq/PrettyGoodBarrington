@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { CANDIES, CANDY_SHOP, type CandyId } from '../src/data/candyShop.ts';
 import {
     bubbleOpacity, isBagFull, levelAfter, makeOrder, moveCursor, newCandyShop, newCustomer, outcomeFor, payFor, playerLevel, scoreBag,
-    tapJar, updateCandyShop, type CandyShopState, type LevelProgress, type Outcome
+    tapJar, timeLeftMs, updateCandyShop, type CandyShopState, type LevelProgress, type Outcome
 } from '../src/logic/candyShop.ts';
 import { random, shuffle } from '../src/logic/random.ts';
 
@@ -93,6 +93,10 @@ describe('makeOrder', () => {
             const runs = order.filter((kind, i) => i === 0 || order[i - 1] !== kind);
             expect(new Set(runs).size).toBe(runs.length);
         }
+    });
+
+    it('keeps the pop-up time at 4 s at every level', () => {
+        expect(CANDY_SHOP.levels.map((info) => info.showMs)).toEqual([4000, 4000, 4000, 4000, 4000, 4000, 4000]);
     });
 
     it('makes the same order from the same seed', () => {
@@ -211,10 +215,20 @@ describe('a round', () => {
         expect(bubbleOpacity({ ...order, phaseMs: showMs })).toBe(0);
     });
 
-    it('ignores jar taps before the bubble is gone', () => {
+    it('hides the bubble when a jar is tapped while it shows, and counts that tap', () => {
         const order = runUntil(newCandyShop(1, 5), 'order');
+        const tapped = tapJar(order, 3);
 
-        expect(tapJar(order, 0).bag).toEqual([]);
+        expect(tapped.phase).toBe('fill');
+        expect(tapped.phaseMs).toBe(0);
+        expect(bubbleOpacity(tapped)).toBe(0);
+        expect(tapped.bag.map((item) => item.jar)).toEqual([3]);
+    });
+
+    it('ignores jar taps while the customer walks in', () => {
+        const walkIn = newCandyShop(1, 5);
+
+        expect(tapJar(walkIn, 0)).toBe(walkIn);
     });
 
     it('never holds more candies than the order', () => {
@@ -261,12 +275,22 @@ describe('a shift', () => {
         return state;
     }
 
-    it('serves 8 customers, then ends', () => {
+    it('keeps sending customers until 2 minutes are up, then ends', () => {
         const done = playShift(1, 77, 'perfect');
 
-        expect(done.served).toBe(CANDY_SHOP.shiftCustomers);
-        expect(done.counts).toEqual({ perfect: 8, ok: 0, upset: 0 });
+        expect(done.elapsedMs).toBeGreaterThanOrEqual(CANDY_SHOP.shiftMs);
+        expect(timeLeftMs(done)).toBe(0);
+        expect(done.served).toBeGreaterThan(8);
+        expect(done.counts.perfect).toBe(done.served);
         expect(updateCandyShop(done, 10_000)).toBe(done);
+    });
+
+    it('lets the customer at the counter be served when time runs out mid-fill', () => {
+        const late = { ...runUntil(newCandyShop(1, 5), 'fill'), elapsedMs: CANDY_SHOP.shiftMs + 1 };
+        const result = runUntil(fillBag(late, 'perfect'), 'result');
+
+        expect(result.lastResult?.outcome).toBe('perfect');
+        expect(updateCandyShop(result, CANDY_SHOP.resultMs).phase).toBe('done');
     });
 
     it('levels up during a perfect shift and adds up every bag\'s pay', () => {
@@ -278,7 +302,7 @@ describe('a shift', () => {
             state = updateCandyShop(state, CANDY_SHOP.resultMs);
         }
 
-        expect(state.progress.level).toBe(2);
+        expect(state.progress.level).toBeGreaterThan(1);
         expect(state.payCents).toBe(paid.reduce((sum, cents) => sum + cents, 0));
     });
 

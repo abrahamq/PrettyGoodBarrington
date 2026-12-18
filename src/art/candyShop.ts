@@ -12,10 +12,14 @@ export const CANDY_SIZE = 12;
 export const BAG_WIDTH = 46;
 export const BAG_HEIGHT = 50;
 // Where the bag sits on the counter (its top-left corner), and where thrown candies drop out of sight behind it.
-export const BAG_POSITION = { x: 198, y: 158 };
-export const BAG_DROP = { x: 212, y: 170 };
+// The counter's top edge. It sits 16 pixels lower than in the mockup, to leave more room for the customer
+// and the order bubble; the window moves down 16 and grows 16 taller to match.
+export const COUNTER_TOP_Y = 212;
+export const WINDOW_DROP = 16;
+export const BAG_POSITION = { x: 198, y: 174 };
+export const BAG_DROP = { x: 212, y: 186 };
 // Spots just inside the bag's top edge, one per candy, for a peek at the last few that went in.
-export const BAG_PEEK: readonly [number, number][] = [[202,148],[213,147],[224,149],[233,147],[207,152],[218,151],[229,153],[196,151],[208,144],[226,144]];
+export const BAG_PEEK: readonly [number, number][] = [[202,164],[213,163],[224,165],[233,163],[207,168],[218,167],[229,169],[196,167],[208,160],[226,160]];
 
 // Each jar's tap area, in shelf order (top shelf left to right, then the bottom shelf). 40x47, so every jar is
 // well over the 24-pixel touch minimum.
@@ -33,6 +37,11 @@ export const JAR_AREAS: readonly { x: number; y: number }[] = [
     { x: 178, y: 98 },
     { x: 230, y: 98 },
 ];
+
+// The same layers, painted (dx, dy) further right and down.
+function moveLayers(layers: Layer[], dx: number, dy: number): Layer[] {
+    return layers.map((layer) => ({ ...layer, at: (layer.at ?? [[0, 0]]).map(([x, y]): [number, number] => [x + dx, y + dy]) }));
+}
 
 // Customers stand behind the counter under the window, seen from the waist up: the top 18 rows of the 16x24 person.
 export const CUSTOMER_CROP_HEIGHT = 18;
@@ -192,17 +201,15 @@ const PATTERN_CC_MINT: Pattern = {
     ]
 };
 
-export const CANDY_SHOP_BACKGROUND: Layer[] = [
-    ...patternFill(PATTERN_CC_WALL, rectPath(0, 0, 480, 196)),
-    { color: 'wood', path: 'M0 0h480v4h-480z' },
-    { color: 'shelfShadow', path: 'M0 4h480v1h-480z' },
-    { color: 'ink', path: 'M314 30h158v144h-158z' },
-    { color: 'cream', path: 'M315 31h156v142h-156z' },
-    { color: 'viewSky', path: 'M318 34h150v136h-150z' },
+// The window onto the street with its awning, drawn at the top of the art and moved down by WINDOW_DROP.
+const WINDOW_LAYERS: Layer[] = [
+    { color: 'ink', path: 'M314 30h158v160h-158z' },
+    { color: 'cream', path: 'M315 31h156v158h-156z' },
+    { color: 'viewSky', path: 'M318 34h150v152h-150z' },
     { color: 'viewSidewalk', path: 'M318 130h150v8h-150z' },
     { color: 'viewCurbTop', path: 'M318 130h150v1h-150z' },
     { color: 'viewCurb', path: 'M318 138h150v2h-150z' },
-    { color: 'viewRoad', path: 'M318 140h150v30h-150z' },
+    { color: 'viewRoad', path: 'M318 140h150v46h-150z' },
     { color: 'viewLaneLine', path: 'M322 154h10v2h-10z' },
     { color: 'viewLaneLine', path: 'M344 154h10v2h-10z' },
     { color: 'viewLaneLine', path: 'M366 154h10v2h-10z' },
@@ -283,8 +290,8 @@ export const CANDY_SHOP_BACKGROUND: Layer[] = [
     { color: 'viewBrickLine', path: 'M456 129h12v1h-12z' },
     { color: 'viewInk', path: 'M460 86h6v10h-6z' },
     { color: 'viewGlass', path: 'M461 87h4v8h-4z' },
-    { color: 'viewTrunk', path: 'M330 94h12v76h-12z' },
-    { color: 'viewTrunkLight', path: 'M332 94h3v76h-3z' },
+    { color: 'viewTrunk', path: 'M330 94h12v92h-12z' },
+    { color: 'viewTrunkLight', path: 'M332 94h3v92h-3z' },
     { color: 'viewTrunkDark', path: 'M338 104h2v40h-2z' },
     { color: 'viewTrunk', path: 'M342 112h10v4h-10z' },
     { color: 'viewTrunk', path: 'M350 108h4v5h-4z' },
@@ -311,7 +318,7 @@ export const CANDY_SHOP_BACKGROUND: Layer[] = [
     { color: 'viewLeafDark', path: 'M378 54h10v2h-10z' },
     { color: 'viewLeafDark', path: 'M384 68h12v2h-12z' },
     { color: 'viewLeafDark', path: 'M362 90h16v2h-16z' },
-    { color: 'cream', path: 'M392 34h3v136h-3z M318 82h150v3h-150z' },
+    { color: 'cream', path: 'M392 34h3v152h-3z M318 82h150v3h-150z' },
     { color: 'white', path: 'M326 40h2v30h-2z M330 40h1v14h-1z', alpha: 0.7 },
     { color: 'candyStripeRed', path: 'M314 22h16v8h-16z' },
     { color: 'whiteCream', path: 'M330 22h16v8h-16z' },
@@ -324,6 +331,13 @@ export const CANDY_SHOP_BACKGROUND: Layer[] = [
     { color: 'candyStripeRed', path: 'M440 22h16v8h-16z' },
     { color: 'whiteCream', path: 'M456 22h16v8h-16z' },
     { color: 'ink', path: 'M314 21h158v1h-158z M314 30h158v1h-158z' },
+];
+
+export const CANDY_SHOP_BACKGROUND: Layer[] = [
+    ...patternFill(PATTERN_CC_WALL, rectPath(0, 0, 480, 212)),
+    { color: 'wood', path: 'M0 0h480v4h-480z' },
+    { color: 'shelfShadow', path: 'M0 4h480v1h-480z' },
+    ...moveLayers(WINDOW_LAYERS, 0, WINDOW_DROP),
     ...patternFill(PATTERN_CC_WOOD, 'M12 86h282v6h-282z'),
     { color: 'shelfWoodEdge', path: 'M12 86h282v1h-282z' },
     { color: 'shelfShadow', path: 'M12 92h282v1h-282z' },
@@ -674,19 +688,19 @@ export const CANDY_SHOP_BACKGROUND: Layer[] = [
     { color: 'licoriceRed', path: 'M260 133h2v1h-2z M258 134h1v1h-1z M261 134h1v1h-1z M258 135h2v1h-2z M259 136h2v1h-2z M260 137h2v1h-2z M258 138h1v1h-1z M261 138h1v1h-1z M258 139h2v1h-2z M259 140h2v1h-2z M260 141h2v1h-2z M258 142h1v1h-1z M261 142h1v1h-1z' },
     { color: 'white', path: 'M235 114h2v26h-2z M238 114h1v6h-1z', alpha: 0.6 },
     { color: 'jarShade', path: 'M233 142h34v2h-34z', alpha: 0.45 },
-    ...patternFill(PATTERN_CC_WOOD, 'M0 196h480v8h-480z'),
-    { color: 'shelfWoodEdge', path: 'M0 196h480v1h-480z' },
-    ...patternFill(PATTERN_CC_STRIPE, 'M0 204h480v4h-480z'),
-    ...patternFill(PATTERN_CC_MINT, 'M0 208h480v62h-480z'),
-    { color: 'ink', path: 'M0 208h480v1h-480z', alpha: 0.3 },
-    { color: 'ink', path: 'M40 186h30v10h-30z' },
-    { color: 'registerFace', path: 'M41 187h28v8h-28z' },
-    { color: 'teal', path: 'M44 189h12v4h-12z' },
-    { color: 'coneStand', path: 'M36 182h38v4h-38z' },
-    { color: 'registerTop', path: 'M36 182h38v1h-38z' },
-    { color: 'ink', path: 'M290 178h16v18h-16z' },
-    { color: 'jarGlass', path: 'M291 179h14v16h-14z' },
-    { color: 'candyYellow', path: 'M292 188h12v6h-12z' },
-    { color: 'toffeeGold', path: 'M293 189h3v2h-3z M298 190h3v2h-3z' },
-    { color: 'white', path: 'M292 180h1v8h-1z' },
+    ...patternFill(PATTERN_CC_WOOD, 'M0 212h480v8h-480z'),
+    { color: 'shelfWoodEdge', path: 'M0 212h480v1h-480z' },
+    ...patternFill(PATTERN_CC_STRIPE, 'M0 220h480v4h-480z'),
+    ...patternFill(PATTERN_CC_MINT, 'M0 224h480v46h-480z'),
+    { color: 'ink', path: 'M0 224h480v1h-480z', alpha: 0.3 },
+    { color: 'ink', path: 'M40 202h30v10h-30z' },
+    { color: 'registerFace', path: 'M41 203h28v8h-28z' },
+    { color: 'teal', path: 'M44 205h12v4h-12z' },
+    { color: 'coneStand', path: 'M36 198h38v4h-38z' },
+    { color: 'registerTop', path: 'M36 198h38v1h-38z' },
+    { color: 'ink', path: 'M290 194h16v18h-16z' },
+    { color: 'jarGlass', path: 'M291 195h14v16h-14z' },
+    { color: 'candyYellow', path: 'M292 204h12v6h-12z' },
+    { color: 'toffeeGold', path: 'M293 205h3v2h-3z M298 206h3v2h-3z' },
+    { color: 'white', path: 'M292 196h1v8h-1z' },
 ];

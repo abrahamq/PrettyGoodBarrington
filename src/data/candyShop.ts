@@ -24,7 +24,7 @@ export const CANDIES: readonly { id: CandyId; name: string }[] = [
 export interface CandyLevel {
     // How many candies an order at this level asks for.
     candies: number;
-    // How long the order bubble stays up, including its fade.
+    // How long the order bubble stays up, including its fade. A jar tap hides it early.
     showMs: number;
     // Whether an order may ask for the same candy more than once.
     doubles: boolean;
@@ -33,22 +33,26 @@ export interface CandyLevel {
 export const CANDY_SHOP = {
     jarsPerShelf: 5,
     // Levels 1-7, in order. The player tops out at level 6; level 7 is for NY visitors only.
+    // The pop-up time is 4 s at every level (issue #38): bigger orders make it harder, not less time.
     levels: [
         { candies: 3, showMs: 4000, doubles: false },
-        { candies: 4, showMs: 3500, doubles: false },
-        { candies: 5, showMs: 3000, doubles: true },
-        { candies: 6, showMs: 2600, doubles: true },
-        { candies: 7, showMs: 2200, doubles: true },
-        { candies: 8, showMs: 1800, doubles: true },
-        { candies: 10, showMs: 1600, doubles: true }
+        { candies: 4, showMs: 4000, doubles: false },
+        { candies: 5, showMs: 4000, doubles: true },
+        { candies: 6, showMs: 4000, doubles: true },
+        { candies: 7, showMs: 4000, doubles: true },
+        { candies: 8, showMs: 4000, doubles: true },
+        { candies: 10, showMs: 4000, doubles: true }
     ] as readonly CandyLevel[],
     topPlayerLevel: 6,
     // With doubles, an order holds at most this many of one candy.
     maxOfOneCandy: 3,
 
-    // There are no days yet, so every shift is a Monday shift. When the day loop arrives (PLAN.md Phase 13),
-    // Friday to Sunday shifts have 10 customers and 1 in 3 is an NY visitor.
-    shiftCustomers: 8,
+    // A shift lasts 2 minutes on the shift clock. Once time is up no new customer comes in, but the one at the
+    // counter is served, so a bag is never cut off half filled. There are no days yet, so every shift is a
+    // Monday shift. When the day loop arrives (PLAN.md Phase 13), 1 in 3 Friday to Sunday customers are NY visitors.
+    shiftMs: 120_000,
+    // The HUD's time turns red for the last 30 seconds.
+    hurryMs: 30_000,
     nyVisitorChance: 1 / 10,
 
     // A customer who takes the bag pays basePayCents x the level of their order x the tip.
