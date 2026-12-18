@@ -234,7 +234,8 @@ Choices that `docs/PLAN.md` does not cover. Each entry says what we chose and wh
 
 1. **The pop-up time is 4.0 s at every level.** It used to shrink from 4.0 s to 1.6 s. Bigger orders make the levels harder; the candy counts and doubles are unchanged. (Two customers at once from level 4 was tried and dropped.)
 2. **A jar tap hides the order.** Tapping a jar (or pressing A) while the bubble shows ends the pop-up time at once, and that tap counts as the first candy.
-3. **A shift lasts 2 minutes, not 8 customers.** Customers keep coming until the shift clock passes 2:00; then no one new walks in, but the customer at the counter is served (filling a bag has no time limit, so a bag is never cut off). The HUD shows TIME 1:59 counting down in place of GUEST n/8, red for the last 30 seconds. Point 4 of the first Coco's entry (8 customers a shift) no longer applies.
+3. **A shift lasts 2 minutes, not 8 customers.** Customers keep coming until the shift clock passes 2:00; then no one new walks in, but the customer at the counter is served (filling a bag has no time limit, so a bag is never cut off). The HUD shows the time left counting down in place of GUEST n/8, red for the last 30 seconds. Point 4 of the first Coco's entry (8 customers a shift) no longer applies.
+4. **Layout.** The shift clock moved to its own TIME LEFT panel in the top right corner; the bottom-left panel now shows SHIFT PAY only. The counter (with the bag, register and glass) sits 16 pixels lower than in the mockup, and the window and its awning move down 16 and grow 16 taller, so the order bubble has more room above the customer.
 
 ## Pull request previews (2026-12-14)
 
