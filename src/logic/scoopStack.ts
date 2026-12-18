@@ -27,6 +27,9 @@ export const SCOOP_STACK = {
     // A landing this close to the scoop below is neat, and earns a bonus (src/data/scoopShift.ts).
     neatTolerance: 3.5,
     toppleWobble: 35,
+    // A 3-scoop order topples sooner: with so few landings it could hardly topple at 35.
+    smallOrderScoops: 3,
+    smallOrderToppleWobble: 20,
     wobbleDecayPerSecond: 3.5,
     swayPeriodMs: 1400,
     swayPerWobble: 0.35,
@@ -169,7 +172,7 @@ export function land(state: ScoopStackState, dropX: number, flavor: Flavor = sta
     if (flavor !== wantedFlavor(state)) {
         return { ...landed, status: 'lost', lossReason: 'wrongFlavor' };
     }
-    if (wobble >= SCOOP_STACK.toppleWobble) {
+    if (wobble >= toppleWobbleFor(state)) {
         return { ...landed, status: 'lost', lossReason: 'topple' };
     }
     if (stack.length >= state.order.length) {
@@ -203,7 +206,12 @@ export function landingY(state: ScoopStackState): number {
 }
 
 export function wobbleFraction(state: ScoopStackState): number {
-    return Math.min(1, state.wobble / SCOOP_STACK.toppleWobble);
+    return Math.min(1, state.wobble / toppleWobbleFor(state));
+}
+
+// The wobble that topples this cone: lower for a small order.
+export function toppleWobbleFor(state: ScoopStackState): number {
+    return state.order.length <= SCOOP_STACK.smallOrderScoops ? SCOOP_STACK.smallOrderToppleWobble : SCOOP_STACK.toppleWobble;
 }
 
 export function wobbleLevel(state: ScoopStackState): WobbleLevel {

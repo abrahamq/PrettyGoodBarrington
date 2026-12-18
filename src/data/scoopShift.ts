@@ -27,7 +27,7 @@ export const SCOOP_SHIFT = {
     nyNeatBonusCents: 25,
 
     // A shift lasts this long; customers keep coming until the clock runs out.
-    shiftMs: 180_000,
+    shiftMs: 120_000,
     // As at Coco's: there are no days yet, so every shift is a Monday shift. When the day loop arrives
     // (PLAN.md Phase 13), 1 in 3 customers on Friday to Sunday is an NY visitor.
     nyVisitorChance: 1 / 10,

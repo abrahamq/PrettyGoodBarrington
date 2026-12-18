@@ -1,7 +1,7 @@
 // Checks the Scoop Stack rules for one cone: landing tolerance, wobble, toppling, sway, the customer's order, patience, winning, and score.
 import { describe, expect, it } from 'vitest';
 import {
-    SCOOP_STACK, dropScoop, land, newScoopStack, patienceFraction, randomOrder, scoopOffsets, scoreFor, selectFlavor, stepFlavor,
+    SCOOP_STACK, dropScoop, land, toppleWobbleFor, newScoopStack, patienceFraction, randomOrder, scoopOffsets, scoreFor, selectFlavor, stepFlavor,
     swayOffset, updateScoopStack, wantedFlavor, wobbleLevel, type Flavor, type ScoopStackState
 } from '../src/logic/scoopStack.ts';
 
@@ -51,6 +51,16 @@ describe('landing', () => {
 
         expect(state.status).toBe('playing');
         expect(state.stack[1].x).toBe(5 + SCOOP_STACK.tolerance);
+    });
+});
+
+describe('small orders', () => {
+    it('topple a 3-scoop cone at a lower wobble than a bigger one', () => {
+        const small = { ...selectFlavor(newScoopStack(['vanilla', 'mintChip', 'vanilla']), 'mintChip'), stack: [{ flavor: 'vanilla' as Flavor, x: 0 }] };
+
+        expect(toppleWobbleFor(small)).toBe(SCOOP_STACK.smallOrderToppleWobble);
+        expect(land({ ...small, wobble: SCOOP_STACK.smallOrderToppleWobble - 2 }, 2).lossReason).toBe('topple');
+        expect(land(withStack([0], SCOOP_STACK.smallOrderToppleWobble - 2), 2).status).toBe('playing');
     });
 });
 

@@ -169,10 +169,10 @@ describe('a shift', () => {
         expect(shift.served).toBe(12);
     });
 
-    it('ends after 3 minutes, even mid-cone, and the unfinished cone pays nothing', () => {
-        const shift = tickShiftClock(tickShiftClock(newScoopShift(1, LOCAL), 179_000), 1_000);
+    it('ends after 2 minutes, even mid-cone, and the unfinished cone pays nothing', () => {
+        const shift = tickShiftClock(tickShiftClock(newScoopShift(1, LOCAL), 119_000), 1_000);
 
-        expect(SCOOP_SHIFT.shiftMs).toBe(180_000);
+        expect(SCOOP_SHIFT.shiftMs).toBe(120_000);
         expect(shift.phase).toBe('done');
         expect(shiftTimeLeftMs(shift)).toBe(0);
         expect([shift.served, shift.payCents]).toEqual([0, 0]);
