@@ -12,13 +12,13 @@ import { GAME_HEIGHT, GAME_WIDTH } from '../../layout.ts';
 import { SCOOP_SHIFT } from '../../data/scoopShift.ts';
 import { formatDollars } from '../../logic/money.ts';
 import {
-    advanceShift, newScoopShift, passedShift, settleCone, taxiMarks, type ScoopShiftState
+    advanceShift, newScoopShift, passedShift, settleCone, shiftTimeLeftMs, taxiMarks, tickShiftClock, type ScoopShiftState
 } from '../../logic/scoopShift.ts';
 import {
     SCOOP_STACK, dropScoop, landingY, scoopOffsets, selectFlavor, stepFlavor, updateScoopStack, wantedFlavor,
     wobbleFraction, wobbleLevel, type Flavor, type LossReason, type ScoopStackState, type WobbleLevel
 } from '../../logic/scoopStack.ts';
-import { colorNumber } from '../../palette.ts';
+import { PALETTE, colorNumber } from '../../palette.ts';
 import type { MinigameResult } from '../../state/progress.ts';
 import { Button } from '../../ui/Button.ts';
 import { showBanner } from '../../ui/Banner.ts';
@@ -40,6 +40,8 @@ const SCOOP_RISE = 14;
 const COUNTER_TOP_Y = 194;
 const MAX_FRAME_MS = 100;
 const END_DELAY_MS = 2400;
+// The shift clock turns red for its last 10 seconds.
+const LOW_TIME_S = 10;
 // Above the lamps, clear of even an 8-scoop stack, so the finished cone stays in view.
 const BANNER_TOP = 8;
 const DROP_KEYS = ['Space', 'Enter', 'NumpadEnter', 'KeyZ', 'KeyA'];
@@ -186,6 +188,12 @@ export class ScoopStack extends Scene {
 
         const delta = Math.min(deltaMs, MAX_FRAME_MS);
 
+        this.shift = tickShiftClock(this.shift, delta);
+        if (this.shift.phase === 'done') {
+            this.endShift();
+            return;
+        }
+
         if (this.shift.phase === 'cone') {
             this.shift = { ...this.shift, cone: updateScoopStack(this.state, delta) };
             if (this.state.status !== 'playing') {
@@ -196,9 +204,6 @@ export class ScoopStack extends Scene {
             this.shift = advanceShift(this.shift, delta);
             if (this.shift.phase === 'cone') {
                 this.nextCone();
-            } else if (this.shift.phase === 'done') {
-                this.endShift();
-                return;
             }
         }
 
@@ -274,8 +279,10 @@ export class ScoopStack extends Scene {
         }
 
         const shift = this.shift;
-        const guest = Math.min(SCOOP_SHIFT.shiftCustomers, shift.served + (shift.phase === 'cone' ? 1 : 0));
-        this.levelText.setText(`LV ${shift.progress.level}  GUEST ${guest}/${SCOOP_SHIFT.shiftCustomers}`);
+        const secondsLeft = Math.ceil(shiftTimeLeftMs(shift) / 1000);
+        const clock = `${Math.floor(secondsLeft / 60)}:${String(secondsLeft % 60).padStart(2, '0')}`;
+        this.levelText.setText(`LV ${shift.progress.level}  TIME ${clock}`);
+        this.levelText.setColor(PALETTE[secondsLeft <= LOW_TIME_S ? 'brick' : 'wood']);
         this.payText.setText(formatDollars(shift.payCents));
         const marks = taxiMarks(shift);
         // NY visitors get taxi tape (black marks on yellow); locals a teal strip that empties from the right.
@@ -458,7 +465,7 @@ export class ScoopStack extends Scene {
 
         this.clearBanner?.();
         const title = passed ? 'SHIFT DONE!' : 'SHIFT OVER';
-        const subtitle = `${shift.counts.good}/${SCOOP_SHIFT.shiftCustomers} CONES  ${formatDollars(shift.payCents)}`;
+        const subtitle = `${shift.counts.good} CONES  ${formatDollars(shift.payCents)}`;
         showBanner(this, CONE_X, BANNER_TOP, title, subtitle, passed ? 'teal' : 'brick');
         this.time.delayedCall(END_DELAY_MS, () =>
             this.finish({ stopId: this.stopId, passed, score: shift.score, scoopLevel: shift.progress.level }));

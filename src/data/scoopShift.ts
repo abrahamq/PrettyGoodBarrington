@@ -26,22 +26,23 @@ export const SCOOP_SHIFT = {
     neatBonusCents: 10,
     nyNeatBonusCents: 25,
 
+    // A shift lasts this long; customers keep coming until the clock runs out.
+    shiftMs: 180_000,
     // As at Coco's: there are no days yet, so every shift is a Monday shift. When the day loop arrives
-    // (PLAN.md Phase 13), Friday to Sunday shifts have 10 customers and 1 in 3 is an NY visitor.
-    shiftCustomers: 8,
+    // (PLAN.md Phase 13), 1 in 3 customers on Friday to Sunday is an NY visitor.
     nyVisitorChance: 1 / 10,
 
     // How long a customer waits per scoop ordered, shown as a strip whose marks tick away: teal for locals,
     // taxi tape for an NY visitor, who also orders one level up. Running out loses the cone.
-    patienceMsPerScoop: 5000,
-    nyPatienceMsPerScoop: 3000,
+    patienceMsPerScoop: 6000,
+    nyPatienceMsPerScoop: 4000,
     taxiMarks: 10,
 
     goodConesToLevelUp: 3,
     ruinedInARowToLevelDown: 2,
 
     // A shift with at least this many finished cones stamps the passport.
-    goodConesToStamp: 4,
+    goodConesToStamp: 6,
 
     // How long each cone's result shows before the next customer.
     resultMs: 1600

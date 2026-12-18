@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { SCOOP_SHIFT } from '../src/data/scoopShift.ts';
 import {
     advanceShift, conePay, newScoopCustomer, newScoopShift, passedShift, scoopLevelAfter, scoopLevelInfo, scoopPlayerLevel,
-    settleCone, taxiMarks, type ScoopShiftState
+    settleCone, shiftTimeLeftMs, taxiMarks, tickShiftClock, type ScoopShiftState
 } from '../src/logic/scoopShift.ts';
 import type { ScoopStackState } from '../src/logic/scoopStack.ts';
 
@@ -48,20 +48,20 @@ describe('pay', () => {
 });
 
 describe('customers', () => {
-    it('gives a local an order at the player level, and 5 s of patience per scoop', () => {
+    it('gives a local an order at the player level, and 6 s of patience per scoop', () => {
         const [customer, cone] = newScoopCustomer({ level: 2, good: 0, ruinedInARow: 0 }, LOCAL);
 
         expect(customer).toEqual({ level: 2, nyVisitor: false });
         expect(cone.order).toHaveLength(scoopLevelInfo(2).scoops);
-        expect(cone.timeLimitMs).toBe(4 * 5000);
+        expect(cone.timeLimitMs).toBe(4 * 6000);
     });
 
-    it('gives an NY visitor one more scoop and only 3 s of patience per scoop', () => {
+    it('gives an NY visitor one more scoop and only 4 s of patience per scoop', () => {
         const [customer, cone] = newScoopCustomer({ level: 5, good: 0, ruinedInARow: 0 }, NY);
 
         expect(customer).toEqual({ level: 6, nyVisitor: true });
         expect(cone.order).toHaveLength(8);
-        expect(cone.timeLimitMs).toBe(8 * 3000);
+        expect(cone.timeLimitMs).toBe(8 * 4000);
     });
 
     it('sends NY visitors 1 time in 10, as at Coco\'s', () => {
@@ -159,23 +159,33 @@ describe('a shift', () => {
         expect(advanceShift(settled, SCOOP_SHIFT.resultMs - 1, LOCAL).phase).toBe('result');
     });
 
-    it('ends after 8 customers and stamps with 4 or more good cones', () => {
+    it('keeps bringing customers until the clock runs out', () => {
         let shift = newScoopShift(1, LOCAL);
-        for (let i = 0; i < SCOOP_SHIFT.shiftCustomers; i++) {
-            shift = nextCustomer(finishCone(shift, i < 4 ? 'won' : 'lost'));
+        for (let i = 0; i < 12; i++) {
+            shift = nextCustomer(finishCone(shift, 'won'));
         }
 
-        expect(shift.phase).toBe('done');
-        expect(shift.counts).toEqual({ good: 4, ruined: 4 });
-        expect(passedShift(shift)).toBe(true);
+        expect(shift.phase).toBe('cone');
+        expect(shift.served).toBe(12);
     });
 
-    it('does not stamp with fewer than 4 good cones', () => {
-        let shift = newScoopShift(1, LOCAL);
-        for (let i = 0; i < SCOOP_SHIFT.shiftCustomers; i++) {
-            shift = nextCustomer(finishCone(shift, i < 3 ? 'won' : 'lost'));
-        }
+    it('ends after 3 minutes, even mid-cone, and the unfinished cone pays nothing', () => {
+        const shift = tickShiftClock(tickShiftClock(newScoopShift(1, LOCAL), 179_000), 1_000);
 
-        expect(passedShift(shift)).toBe(false);
+        expect(SCOOP_SHIFT.shiftMs).toBe(180_000);
+        expect(shift.phase).toBe('done');
+        expect(shiftTimeLeftMs(shift)).toBe(0);
+        expect([shift.served, shift.payCents]).toEqual([0, 0]);
+    });
+
+    it('stamps with 6 or more good cones', () => {
+        let shift = newScoopShift(1, LOCAL);
+        for (let i = 0; i < 8; i++) {
+            shift = nextCustomer(finishCone(shift, i < 6 ? 'won' : 'lost'));
+        }
+        const done = tickShiftClock(shift, SCOOP_SHIFT.shiftMs);
+
+        expect(passedShift(done)).toBe(true);
+        expect(passedShift({ ...done, counts: { good: 5, ruined: 3 } })).toBe(false);
     });
 });

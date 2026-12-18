@@ -1,13 +1,14 @@
 // A Scoop Stack shift at SoCo Creamery: a line of customers, levels and pay. No Phaser here: each function takes
 // a state and returns a new one. The numbers are in src/data/scoopShift.ts; one cone's rules are in scoopStack.ts.
 //
-// A shift is 8 customers. Each one orders a cone, and the player stacks it (scoopStack.ts). A finished cone is
+// A shift lasts 3 minutes, and customers keep coming until the clock runs out. Each one orders a cone, and the player stacks it (scoopStack.ts). A finished cone is
 // good and pays 50 cents a scoop, plus a bonus for each neat landing (bigger from an NY visitor); a spill, a topple, a wrong flavor, or an NY visitor running out of
 // patience ruins it, and that customer pays nothing. Then the next customer steps up.
 //
 // The player's level (1-5) sets how many scoops each order has. 3 good cones (not necessarily in a row) move it
 // up; 2 ruined cones in a row move it down. As at Coco's, an NY visitor orders one level above the player (one
-// more scoop). Every customer waits 5 s per scoop ordered, an NY visitor only 3 s; running out ruins the cone.
+// more scoop). Every customer waits 6 s per scoop ordered, an NY visitor only 4 s; running out ruins the cone.
+// A cone still being stacked when the shift clock runs out pays nothing and doesn't count either way.
 // Money is counted in cents. It's worked out and shown, but nothing banks it yet (no days or money in the save).
 import { SCOOP_SHIFT, type ScoopLevel } from '../data/scoopShift.ts';
 import { newScoopStack, randomOrder, scoreFor, type LossReason, type ScoopStackState } from './scoopStack.ts';
@@ -41,6 +42,8 @@ export interface ScoopShiftState {
     // 'cone' while a cone is being stacked, 'result' while its result shows, 'done' after the last customer.
     phase: 'cone' | 'result' | 'done';
     phaseMs: number;
+    // Time spent in the shift so far; it ends at SCOOP_SHIFT.shiftMs.
+    clockMs: number;
     customer: ScoopCustomer;
     cone: ScoopStackState;
     progress: ScoopProgress;
@@ -113,6 +116,7 @@ export function newScoopShift(level: number, random: () => number = Math.random)
     return {
         phase: 'cone',
         phaseMs: 0,
+        clockMs: 0,
         customer,
         cone,
         progress,
@@ -148,7 +152,20 @@ export function settleCone(state: ScoopShiftState): ScoopShiftState {
     };
 }
 
-// Counts down the result phase; when it ends, the next customer steps up, or the shift is done.
+// Runs the shift clock. When it runs out the shift is done, even in the middle of a cone.
+export function tickShiftClock(state: ScoopShiftState, deltaMs: number): ScoopShiftState {
+    if (state.phase === 'done') {
+        return state;
+    }
+    const clockMs = state.clockMs + deltaMs;
+    return clockMs >= SCOOP_SHIFT.shiftMs ? { ...state, clockMs: SCOOP_SHIFT.shiftMs, phase: 'done', phaseMs: 0 } : { ...state, clockMs };
+}
+
+export function shiftTimeLeftMs(state: ScoopShiftState): number {
+    return Math.max(0, SCOOP_SHIFT.shiftMs - state.clockMs);
+}
+
+// Counts down the result phase; when it ends, the next customer steps up.
 export function advanceShift(state: ScoopShiftState, deltaMs: number, random: () => number = Math.random): ScoopShiftState {
     if (state.phase !== 'result') {
         return state;
@@ -158,10 +175,6 @@ export function advanceShift(state: ScoopShiftState, deltaMs: number, random: ()
     if (phaseMs < SCOOP_SHIFT.resultMs) {
         return { ...state, phaseMs };
     }
-    if (state.served >= SCOOP_SHIFT.shiftCustomers) {
-        return { ...state, phase: 'done', phaseMs: 0 };
-    }
-
     const [customer, cone] = newScoopCustomer(state.progress, random);
     return { ...state, phase: 'cone', phaseMs: 0, customer, cone };
 }
