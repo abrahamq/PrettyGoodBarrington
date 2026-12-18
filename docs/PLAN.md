@@ -190,7 +190,7 @@ Match `SoCo.dc.html`.
 - Each landing adds that offset to a wobble value. The stack sways sinusoidally, and the sway amplitude grows with wobble and stack height.
 - Too much wobble topples the stack.
 
-**Rules:** a 2-minute shift of customers, modeled on Coco's Candy Shop (changed 2026-12-17, see `DECISIONS.md`). Each customer orders a cone, and the player picks each flavor on the flavor board. A finished cone is good and pays; a spill, a topple, a wrong flavor, or running out of patience ruins it, that customer pays nothing, and the next one steps up, until the shift clock runs out; a cone still unfinished then pays nothing. Locals wait 6 s per scoop ordered, on a teal strip that ticks down.
+**Rules:** a 2-minute shift of customers, modeled on Coco's Candy Shop (changed 2026-12-17, see `DECISIONS.md`). Each customer orders a cone, and the player picks each flavor on the flavor board. A finished cone is good and pays; a spill, a topple, a wrong flavor, or running out of patience ruins it, that customer pays nothing, and the next one steps up, until the shift clock runs out; a cone still unfinished then pays nothing. Locals wait 5 s per scoop ordered, on a teal strip that ticks down.
 
 - **Levels.** The player's level (1–5) sets the scoops per order: 3 at level 1, up to 7 at level 5. A 3-scoop cone topples at a wobble of 20 instead of 35. 3 good cones (not necessarily in a row) move the player up; 2 ruined cones in a row move them down. The level is saved between visits (`scoopLevel`).
 - **NY visitors.** 1 in 10 customers, as at Coco's. They order one level above the player (one more scoop, so up to 8) and wait only 4 s per scoop, on a taxi-tape strip whose black marks tick away.

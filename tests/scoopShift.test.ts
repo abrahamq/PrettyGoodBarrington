@@ -48,12 +48,12 @@ describe('pay', () => {
 });
 
 describe('customers', () => {
-    it('gives a local an order at the player level, and 6 s of patience per scoop', () => {
+    it('gives a local an order at the player level, and 5 s of patience per scoop', () => {
         const [customer, cone] = newScoopCustomer({ level: 2, good: 0, ruinedInARow: 0 }, LOCAL);
 
         expect(customer).toEqual({ level: 2, nyVisitor: false });
         expect(cone.order).toHaveLength(scoopLevelInfo(2).scoops);
-        expect(cone.timeLimitMs).toBe(4 * 6000);
+        expect(cone.timeLimitMs).toBe(4 * 5000);
     });
 
     it('gives an NY visitor one more scoop and only 4 s of patience per scoop', () => {

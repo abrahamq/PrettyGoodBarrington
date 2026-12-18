@@ -18,7 +18,7 @@ import {
     SCOOP_STACK, dropScoop, landingY, scoopOffsets, selectFlavor, stepFlavor, updateScoopStack, wantedFlavor,
     wobbleFraction, wobbleLevel, type Flavor, type LossReason, type ScoopStackState, type WobbleLevel
 } from '../../logic/scoopStack.ts';
-import { PALETTE, colorNumber } from '../../palette.ts';
+import { PALETTE, colorNumber, type ColorName } from '../../palette.ts';
 import type { MinigameResult } from '../../state/progress.ts';
 import { Button } from '../../ui/Button.ts';
 import { showBanner } from '../../ui/Banner.ts';
@@ -97,6 +97,14 @@ const ENDINGS: Record<'won' | LossReason, string> = {
     time: 'THEY LEFT!',
     wrongFlavor: 'WRONG FLAVOR!'
 };
+// A splatted scoop's drops: how far each flies sideways, and how high its arc goes.
+const SPLAT_DROPS: [number, number][] = [[-22, 10], [-14, 16], [-7, 8], [8, 12], [15, 17], [23, 9]];
+const SPLAT_COLORS: Record<Flavor, ColorName> = {
+    vanilla: 'vanillaIce',
+    darkChoc: 'bark',
+    strawberry: 'pink',
+    mintChip: 'mintLight'
+};
 const LEVEL_WORDS = { up: 'LEVEL UP!', down: 'LEVEL DOWN' };
 
 // The step between scoops in the ORDER picture, so the whole order fits under the ORDER label.
@@ -124,6 +132,9 @@ export class ScoopStack extends Scene {
     private stackSprites: GameObjects.Image[] = [];
     private orderSprites: GameObjects.Image[] = [];
     private clearBanner: (() => void) | null = null;
+    private splatBits: GameObjects.Rectangle[] = [];
+    // True while a finished cone's result shows, so drawing leaves its scoops to the animations.
+    private frozen = false;
     private sliding!: GameObjects.Image;
     private falling!: GameObjects.Image;
     private flavorBox!: GameObjects.Graphics;
@@ -156,6 +167,8 @@ export class ScoopStack extends Scene {
         this.orderSprites = [];
         this.tape = [];
         this.clearBanner = null;
+        this.splatBits = [];
+        this.frozen = false;
 
         this.add.image(0, 0, TEXTURES.socoBackground).setOrigin(0);
         this.addFlavorBoard();
@@ -198,6 +211,8 @@ export class ScoopStack extends Scene {
             this.shift = { ...this.shift, cone: updateScoopStack(this.state, delta) };
             if (this.state.status !== 'playing') {
                 this.shift = settleCone(this.shift);
+                this.render();
+                this.frozen = true;
                 this.showConeResult();
             }
         } else if (this.shift.phase === 'result') {
@@ -262,9 +277,12 @@ export class ScoopStack extends Scene {
             const scoop = state.stack[this.stackSprites.length];
             this.stackSprites.push(this.add.image(0, 0, SCOOP_TEXTURES[scoop.flavor]).setOrigin(0).setDepth(DEPTH.stack));
         }
-        this.stackSprites.forEach((sprite, i) => {
-            placeScoop(sprite, offsets[i], SCOOP_STACK.coneTopY - i * SCOOP_STACK.scoopStep);
-        });
+        // Once a cone's result shows, its scoops belong to the spill or topple animation.
+        if (!this.frozen) {
+            this.stackSprites.forEach((sprite, i) => {
+                placeScoop(sprite, offsets[i], SCOOP_STACK.coneTopY - i * SCOOP_STACK.scoopStep);
+            });
+        }
 
         const sliding = state.status === 'playing' && !state.falling;
         this.sliding.setTexture(SCOOP_TEXTURES[state.selected]);
@@ -272,7 +290,9 @@ export class ScoopStack extends Scene {
         this.sliding.setVisible(sliding);
         this.drawGuide(sliding);
 
-        this.falling.setVisible(state.falling !== null);
+        if (!this.frozen) {
+            this.falling.setVisible(state.falling !== null);
+        }
         if (state.falling) {
             this.falling.setTexture(SCOOP_TEXTURES[state.falling.flavor]);
             placeScoop(this.falling, state.falling.x, state.falling.y);
@@ -282,7 +302,10 @@ export class ScoopStack extends Scene {
         const secondsLeft = Math.ceil(shiftTimeLeftMs(shift) / 1000);
         const clock = `${Math.floor(secondsLeft / 60)}:${String(secondsLeft % 60).padStart(2, '0')}`;
         this.levelText.setText(`LV ${shift.progress.level}  TIME ${clock}`);
-        this.levelText.setColor(PALETTE[secondsLeft <= LOW_TIME_S ? 'brick' : 'wood']);
+        const clockColor = PALETTE[secondsLeft <= LOW_TIME_S ? 'brick' : 'wood'];
+        if (this.levelText.style.color !== clockColor) {
+            this.levelText.setColor(clockColor);
+        }
         this.payText.setText(formatDollars(shift.payCents));
         const marks = taxiMarks(shift);
         // NY visitors get taxi tape (black marks on yellow); locals a teal strip that empties from the right.
@@ -291,7 +314,7 @@ export class ScoopStack extends Scene {
             if (nyVisitor) {
                 cell.setFillStyle(colorNumber(k % 2 === 1 && (k - 1) / 2 < marks ? 'ink' : 'taxiYellow'));
             } else {
-                cell.setFillStyle(colorNumber(k === 0 || k === TAPE_CELLS - 1 || (k - 1) / 2 < marks ? 'teal' : 'parchment'));
+                cell.setFillStyle(colorNumber((k - 1) / 2 < marks ? 'teal' : 'parchment'));
             }
         });
 
@@ -454,7 +477,10 @@ export class ScoopStack extends Scene {
         this.tweens.killAll();
         this.stackSprites.forEach((sprite) => sprite.destroy());
         this.stackSprites = [];
-        this.falling.setVisible(false).setAngle(0);
+        this.frozen = false;
+        this.falling.setVisible(false).setAngle(0).setScale(1).setOrigin(0);
+        this.splatBits.forEach((bit) => bit.destroy());
+        this.splatBits = [];
         this.drawOrderScoops();
     }
 
@@ -478,7 +504,37 @@ export class ScoopStack extends Scene {
         this.falling.setVisible(true);
         this.falling.setTexture(SCOOP_TEXTURES[flavor]);
         placeScoop(this.falling, x, landingY(this.state));
-        this.tweens.add({ targets: this.falling, x: this.falling.x + Math.sign(x || 1) * 21, y: COUNTER_TOP_Y - SCOOP_RISE, duration: 450 });
+        this.tweens.add({
+            targets: this.falling,
+            x: this.falling.x + Math.sign(x || 1) * 21,
+            y: COUNTER_TOP_Y - SCOOP_RISE,
+            duration: 450,
+            onComplete: () => this.splat(flavor)
+        });
+    }
+
+    // The fallen scoop squashes flat on the counter and flings a few drops, which stay until the next customer.
+    private splat(flavor: Flavor): void {
+        const sprite = this.falling;
+        const centerX = Math.round(sprite.x + SCOOP_STACK.scoopWidth / 2);
+        const color = colorNumber(SPLAT_COLORS[flavor]);
+
+        sprite.setOrigin(0.5, SCOOP_RISE / sprite.height).setPosition(centerX, COUNTER_TOP_Y);
+        this.tweens.add({ targets: sprite, scaleX: 1.5, scaleY: 0.4, duration: 110, ease: 'Quad.easeOut' });
+
+        SPLAT_DROPS.forEach(([dx, rise]) => {
+            const drop = this.add.rectangle(centerX, COUNTER_TOP_Y - 4, 2, 2, color).setOrigin(0).setDepth(DEPTH.moving);
+            this.splatBits.push(drop);
+            this.tweens.addCounter({
+                from: 0,
+                to: 1,
+                duration: 380,
+                onUpdate: (tween) => {
+                    const t = tween.getValue() ?? 0;
+                    drop.setPosition(Math.round(centerX + dx * t), Math.round(COUNTER_TOP_Y - 4 - rise * 4 * t * (1 - t) + 2 * t));
+                }
+            });
+        });
     }
 
     // The stack tips over toward the side it was leaning, higher scoops flying farther.

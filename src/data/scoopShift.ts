@@ -34,7 +34,7 @@ export const SCOOP_SHIFT = {
 
     // How long a customer waits per scoop ordered, shown as a strip whose marks tick away: teal for locals,
     // taxi tape for an NY visitor, who also orders one level up. Running out loses the cone.
-    patienceMsPerScoop: 6000,
+    patienceMsPerScoop: 5000,
     nyPatienceMsPerScoop: 4000,
     taxiMarks: 10,
 
