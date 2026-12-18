@@ -406,8 +406,9 @@ export class Overworld extends Scene {
         }
 
         this.leave();
-        // Coco's starts at the player's saved level; the other games ignore it.
-        this.scene.start(sceneKey, { stopId, level: this.save.candyLevel });
+        // Coco's and Scoop Stack start at the player's saved level there; the other games ignore it.
+        const level = stopId === 'soco' ? this.save.scoopLevel : this.save.candyLevel;
+        this.scene.start(sceneKey, { stopId, level });
     }
 
     private backToTitle(): void {

@@ -190,9 +190,15 @@ Match `SoCo.dc.html`.
 - Each landing adds that offset to a wobble value. The stack sways sinusoidally, and the sway amplitude grows with wobble and stack height.
 - Too much wobble topples the stack.
 
-**Rules:** win at 5 scoops within 30 seconds. A customer orders the five flavors, and the player picks each one on the flavor board (changed 2026-12-13, see `DECISIONS.md`).
+**Rules:** a 2-minute shift of customers, modeled on Coco's Candy Shop (changed 2026-12-17, see `DECISIONS.md`). Each customer orders a cone, and the player picks each flavor on the flavor board. A finished cone is good and pays; a spill, a topple, a wrong flavor, or running out of patience ruins it, that customer pays nothing, and the next one steps up, until the shift clock runs out; a cone still unfinished then pays nothing. Locals wait 5 s per scoop ordered, on a teal strip that ticks down.
 
-**HUD:** title panel with a time bar, a stack counter with scoop icons, a wobble meter (safe/warn/danger zones), a tip line, [A] DROP, and [B] QUIT.
+- **Levels.** The player's level (1–5) sets the scoops per order: 3 at level 1, up to 7 at level 5. A 3-scoop cone topples at a wobble of 20 instead of 35. 3 good cones (not necessarily in a row) move the player up; 2 ruined cones in a row move them down. The level is saved between visits (`scoopLevel`).
+- **NY visitors.** 1 in 10 customers, as at Coco's. They order one level above the player (one more scoop, so up to 8) and wait only 4 s per scoop, on a taxi-tape strip whose black marks tick away.
+- **Pay.** A good cone pays $0.50 a scoop, plus a neat bonus for each scoop that lands within 3.5 px of the one below: $0.10 from a local, $0.25 from an NY visitor. A ruined cone pays nothing, neat or not. So a level-1 cone pays $1.50 to $1.80, and an 8-scoop NY cone $4.00 to $6.00.
+- **Stamp.** A shift with at least 6 good cones stamps the passport.
+- The numbers are in `src/data/scoopShift.ts` and the rules in `src/logic/scoopShift.ts`.
+
+**HUD:** title panel with the level, guest count, the shift's pay and an NY visitor's taxi tape, a stack counter with the order's scoops, a wobble meter (safe/warn/danger zones), a tip line, [A] DROP, and [B] QUIT.
 
 **Logic tests:** landing tolerance, wobble accumulation, topple threshold, win and lose conditions.
 

@@ -292,3 +292,12 @@ Plan: the Claude Doc "Breakfast Rush: build plan".
 ## Clock in 10-minute steps (issue #32, 2026-12-17)
 
 1. **Only the HUD steps.** `clockText` rounds the time down to `CLOCK_STEP_MINUTES` (10), so the clock reads 2:00, 2:10, 2:20, ... and changes every 20 real seconds. Underneath, `dayMinutes` still counts every game minute at the same speed, so the sky tint still fades smoothly, the save still happens every 5 game minutes, and old saves load as they are.
+
+## Scoop Stack shifts and levels (2026-12-17)
+
+1. **A 2-minute shift of customers instead of one 30-second cone.** Meghan asked for Scoop Stack to be harder and to level up like Coco's Candy Shop, and for the shift to run on a 2-minute clock (3 minutes felt too long) rather than a set number of customers. Customers keep coming until the clock runs out; a cone still unfinished then pays nothing and doesn't move the level. 6 good cones stamp the passport; 3 good cones level the player up (Coco's needs 5 perfect bags), and 2 ruined cones in a row level them down, as at Coco's.
+2. **More scoops per level, a flat 50¢ a scoop, and a neat bonus.** Orders grow from 3 scoops at level 1 to 7 at level 5, so bigger orders pay more. Meghan chose a flat 50¢ a scoop over a per-level rate, plus a bonus for good alignment: each scoop landing within 3.5 px (about a quarter of the landing tolerance) adds 10¢, or 25¢ from an NY visitor. A level-1 cone pays $1.50, the same as a perfect level-1 bag at Coco's at $1 a level.
+3. **Patience per scoop instead of a 30-second clock.** Meghan set locals at 5 s per scoop ordered and NY visitors at 4 s, so bigger orders get more time. NY visitors come at Coco's odds (1 in 10), order one level up, and show their patience as a taxi-tape strip like Breakfast Rush's; locals get a teal strip in the same place.
+4. **Big orders squeeze in the ORDER panel.** An 8-scoop order would run into the ORDER label at the full 13px step, so the picture's scoops step closer (down to 8px) for orders over 5.
+5. **Stricter topple for 3 scoops.** Three landings can barely reach the usual topple wobble of 35, so a level-1 cone never toppled. A 3-scoop order now topples at 20, at Meghan's request.
+6. **Score.** 100 points per matching scoop across the shift; the old time bonus went with the 30-second clock.
