@@ -1,10 +1,12 @@
 // The in-game clock. `dayMinutes` counts game minutes since midnight on the first day (a Saturday),
-// so 840 is 2:00 PM on day one. One game minute passes every two real seconds.
+// so 840 is 2:00 PM on day one. One game minute passes every two real seconds, but the HUD shows
+// the time in CLOCK_STEP_MINUTES steps (2:00, 2:10, 2:20, ...), so it changes every 20 real seconds.
 // Also works out the time-of-day tint: clear by day, orange at golden hour, dark blue at night.
 import { colorNumber } from '../palette.ts';
 
 export const MINUTES_PER_DAY = 24 * 60;
 export const REAL_MS_PER_GAME_MINUTE = 2000;
+export const CLOCK_STEP_MINUTES = 10;
 
 const WEEKDAYS = ['SAT', 'SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI'];
 const FADE_MINUTES = 30;
@@ -40,10 +42,11 @@ export function advanceClock(clock: ClockState, deltaMs: number): ClockState {
     };
 }
 
-// Always 11 characters, for example 'SAT  2:40PM'.
+// Always 11 characters, for example 'SAT  2:40PM'. The time is rounded down to CLOCK_STEP_MINUTES.
 export function clockText(dayMinutes: number): string {
     const day = Math.floor(dayMinutes / MINUTES_PER_DAY);
-    const minuteOfDay = dayMinutes - day * MINUTES_PER_DAY;
+    const exactMinuteOfDay = dayMinutes - day * MINUTES_PER_DAY;
+    const minuteOfDay = Math.floor(exactMinuteOfDay / CLOCK_STEP_MINUTES) * CLOCK_STEP_MINUTES;
     const hours24 = Math.floor(minuteOfDay / 60);
     const minutes = minuteOfDay % 60;
     const hours12 = hours24 % 12 === 0 ? 12 : hours24 % 12;

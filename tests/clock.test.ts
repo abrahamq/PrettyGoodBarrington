@@ -16,9 +16,17 @@ describe('clockText', () => {
     });
 
     it('always has 11 characters, so the clock box never changes size', () => {
-        expect(clockText(at(0, 5))).toBe('SAT 12:05AM');
+        expect(clockText(at(0, 10))).toBe('SAT 12:10AM');
         expect(clockText(at(12, 30))).toBe('SAT 12:30PM');
         expect(clockText(at(9, 7))).toHaveLength(11);
+    });
+
+    it('moves in 10-minute steps, rounding down', () => {
+        expect(clockText(at(14, 0))).toBe('SAT  2:00PM');
+        expect(clockText(at(14, 9))).toBe('SAT  2:00PM');
+        expect(clockText(at(14, 10))).toBe('SAT  2:10PM');
+        expect(clockText(at(14, 59))).toBe('SAT  2:50PM');
+        expect(clockText(at(23, 59))).toBe('SAT 11:50PM');
     });
 
     it('moves to the next weekday after midnight', () => {
