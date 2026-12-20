@@ -23,7 +23,7 @@ import type { MinigameResult } from '../../state/progress.ts';
 import { Button } from '../../ui/Button.ts';
 import { showBanner } from '../../ui/Banner.ts';
 import { Panel } from '../../ui/Panel.ts';
-import { addPixelText, centeredX, pixelTextWidth } from '../../ui/text.ts';
+import { addCrispPixelText, addPixelText, centeredX, pixelTextWidth } from '../../ui/text.ts';
 
 interface ScoopStackData {
     stopId?: StopId;
@@ -355,7 +355,7 @@ export class ScoopStack extends Scene {
 
         addPixelText(this, centeredX('FLAVORS', board.titleCenterX), board.titleY, 'FLAVORS', 'gold');
         for (const flavor of SCOOP_STACK.flavors) {
-            addPixelText(this, board.nameX, board.rowY[flavor], FLAVOR_NAMES[flavor], 'cream');
+            addCrispPixelText(this, board.nameX, board.rowY[flavor], FLAVOR_NAMES[flavor], 'cream');
             this.add.zone(ROW_TAP.x, board.rowY[flavor] + ROW_TAP.y, ROW_TAP.width, ROW_TAP.height)
                 .setOrigin(0)
                 .setInteractive({ useHandCursor: true })
