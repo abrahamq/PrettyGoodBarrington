@@ -2,7 +2,7 @@
 
 Dec 13, 2026 · Meghan. Living version: Claude Doc "Main Street Quest: long-term architecture plan". Diagrams below are Mermaid redraws of the doc's figures.
 
-> **Note (2026-12-13).** This was written against commit `b99f56d`. Since then `main` has moved to 480×270 and replaced the Rails leaderboard with a Cloudflare Worker (`worker/`), so "The game today" and the Rails mentions are out of date. `docs/PLAN.md` Phases 11–14 are the build steps for the daily loop. Where the two differ, PLAN.md wins: rent there is due every day, with a rent rise every 7 days, not weekly as proposed below.
+> **Note (2026-12-13).** This was written against commit `b99f56d`. Since then `main` has moved to 480×270 and replaced the Rails leaderboard with a Cloudflare Worker (`worker/`), so "The game today" and the Rails mentions are out of date. `docs/PLAN.md` Phases 11–14 are the build steps for the daily loop. Where the two differ, PLAN.md wins. Rent there is due every Sunday night, as below, with a 4-week lease and the numbers set on 2026-12-20.
 
 ## Summary
 
