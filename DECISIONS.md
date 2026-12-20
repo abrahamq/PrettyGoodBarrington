@@ -292,3 +292,15 @@ Plan: the Claude Doc "Breakfast Rush: build plan".
 ## Clock in 10-minute steps (issue #32, 2026-12-17)
 
 1. **Only the HUD steps.** `clockText` rounds the time down to `CLOCK_STEP_MINUTES` (10), so the clock reads 2:00, 2:10, 2:20, ... and changes every 20 real seconds. Underneath, `dayMinutes` still counts every game minute at the same speed, so the sky tint still fades smoothly, the save still happens every 5 game minutes, and old saves load as they are.
+
+## Steam noodle bar (2026-12-20)
+
+1. **A new stop, not on the map yet.** Steam is a hand-pulled noodle bar. Its scene (`NoodleShop`) is registered and playable in a dev build at `/?scene=NoodleShop`, but no door leads to it: adding the stop to `stops.ts` and the map is a separate step.
+2. **The prototype is the source.** `docs/mocks/SteamNoodles.html` is the playable prototype every rule and number came from, tuned in playtesting on 2026-12-20. Its numbers are in `src/data/noodleShop.ts`.
+3. **One step on screen at a time:** pull, pour, toppings, with a PULL → POUR → TOP tracker. One ticket at a time.
+4. **Pull.** Tap while the dough is stretched tight (a black TAP shows) to double the strands; off the beat it snaps back to 1. There is no Done button: the noodles must reach 128 strands (silky), then drop into the bowl by themselves. The words THICK, MEDIUM, FINE, SILKY show progress instead of a count.
+5. **Pour.** The Stardew-fishing-style hold mechanic: hold to push the jug right, let go and it drifts left, starting in the middle and drifting slowly at first. The bowl wanders the counter. 5 s of on-target pouring fills it; 85% or more on target is a clean pour, under 40% messy.
+6. **Toppings.** The 8 ingredients sit in a row; a tap drops one straight down, and it lands only if the bowl, sweeping end to end at a steady speed, is under it. A miss can be dropped again. Three in and the bowl serves itself; there is no Serve or Toss button.
+7. **Pay.** Every served bowl pays $1.50. All three right adds a $0.50 tip, $0.50 more for a clean pour, half for a messy one, double for a New Yorker. Out of time after the drop, the customer takes the bowl as it is: paid without a tip if two of three are in, otherwise nothing. Out of time while still pulling, they leave. Noodle fineness earns nothing extra: silky is required.
+8. **Difficulty only in timing and the bowl.** Each level (every 3 perfect, non-messy bowls, up to 6) speeds up the pull rhythm, narrows its window, and makes the bowl faster and jumpier. Every customer has the same 56 s of patience. Weekday and weekend differ only in New Yorker odds (1 in 10, 1 in 3); with no days yet, every shift is a weekday.
+9. **Sound** reuses Breakfast Rush's kitchen sounds: a pop for a good pull, a thud for a snap or miss, a sizzle when an item lands, the bell on serve.
