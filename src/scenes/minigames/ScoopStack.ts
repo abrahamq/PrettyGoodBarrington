@@ -23,7 +23,7 @@ import type { MinigameResult } from '../../state/progress.ts';
 import { Button } from '../../ui/Button.ts';
 import { showBanner } from '../../ui/Banner.ts';
 import { Panel } from '../../ui/Panel.ts';
-import { addCrispPixelText, addPixelText, centeredX, pixelTextWidth } from '../../ui/text.ts';
+import { addPixelText, centeredX, pixelTextWidth } from '../../ui/text.ts';
 
 interface ScoopStackData {
     stopId?: StopId;
@@ -53,6 +53,8 @@ const FLAVOR_KEYS: Record<string, Flavor> = Object.fromEntries(
 // A row of the flavor board, around its swatch: the chalk box, and the bigger area that takes a tap.
 const ROW_BOX = { x: -4, y: -3, width: 104, height: 14 };
 const ROW_TAP = { x: 360, y: -5, width: 108, height: 18 };
+// The cream chip behind each flavor name, leaving a dark pixel inside the chalk box all round.
+const NAME_CHIP = { x: 382, y: -1, width: 82, height: 10 };
 
 const DEPTH = { guide: 1, cone: 2, stack: 3, hud: 10, moving: 20 };
 
@@ -355,7 +357,11 @@ export class ScoopStack extends Scene {
 
         addPixelText(this, centeredX('FLAVORS', board.titleCenterX), board.titleY, 'FLAVORS', 'gold');
         for (const flavor of SCOOP_STACK.flavors) {
-            addCrispPixelText(this, board.nameX, board.rowY[flavor], FLAVOR_NAMES[flavor], 'cream');
+            // Each name sits on a cream chip in ink, like the rest of the game's labels: thin light letters on the
+            // dark board were hard to read once the screen is scaled up.
+            const y = board.rowY[flavor];
+            this.add.rectangle(NAME_CHIP.x, y + NAME_CHIP.y, NAME_CHIP.width, NAME_CHIP.height, colorNumber('cream')).setOrigin(0);
+            addPixelText(this, board.nameX, y, FLAVOR_NAMES[flavor], 'ink');
             this.add.zone(ROW_TAP.x, board.rowY[flavor] + ROW_TAP.y, ROW_TAP.width, ROW_TAP.height)
                 .setOrigin(0)
                 .setInteractive({ useHandCursor: true })
@@ -363,7 +369,7 @@ export class ScoopStack extends Scene {
         }
 
         this.flavorBox = this.add.graphics({ x: board.swatchX });
-        this.flavorBox.fillStyle(colorNumber('cream'));
+        this.flavorBox.fillStyle(colorNumber('gold'));
         this.flavorBox.fillRect(ROW_BOX.x, ROW_BOX.y, ROW_BOX.width, 1);
         this.flavorBox.fillRect(ROW_BOX.x, ROW_BOX.y + ROW_BOX.height - 1, ROW_BOX.width, 1);
         this.flavorBox.fillRect(ROW_BOX.x, ROW_BOX.y, 1, ROW_BOX.height);
