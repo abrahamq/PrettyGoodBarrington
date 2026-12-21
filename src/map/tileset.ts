@@ -255,6 +255,95 @@ function door(panel: ColorName, glass: ColorName): TileArt {
     };
 }
 
+// Storefronts are two tiles tall, so a door opening is 24 pixels, as tall as an adult NPC.
+// Each tall picture is 16 x 32 (or wider for shop windows) and is cut into an upper and a lower tile.
+// The upper piece leaves its top rows clear, so the wall behind it shows through: it goes in the decor layer.
+const TALL_TOP = 7;
+
+function tallDoorPicture(panel: ColorName, glass: ColorName): Layer[] {
+    return [
+        { color: 'ink', path: rectPath(1, TALL_TOP, 14, 32 - TALL_TOP) },
+        { color: panel, path: rectPath(2, TALL_TOP + 1, 12, 31 - TALL_TOP) },
+        { color: glass, path: rectPath(4, TALL_TOP + 3, 8, 9) },
+        { color: 'amber', path: rectPath(11, 21, 1, 3) }
+    ];
+}
+
+const TALL_GLASS_DOOR: Layer[] = [
+    { color: 'ink', path: rectPath(0, TALL_TOP, 16, 32 - TALL_TOP) },
+    { color: 'sky', path: `${rectPath(1, TALL_TOP + 1, 6, 31 - TALL_TOP)} ${rectPath(9, TALL_TOP + 1, 6, 31 - TALL_TOP)}` },
+    { color: 'glassLight', path: `${rectPath(2, TALL_TOP + 3, 1, 9)} ${rectPath(10, TALL_TOP + 3, 1, 9)}` },
+    { color: 'amber', path: `${rectPath(6, 18, 1, 4)} ${rectPath(9, 18, 1, 4)}` }
+];
+
+// A shop window as tall as the door, with the display sitting on the counter in the lower tile.
+function tallShopWindow(width: number, glass: ColorName, display: Layer[]): Layer[] {
+    return [
+        { color: 'ink', path: rectPath(1, TALL_TOP + 2, width - 2, 30 - TALL_TOP - 1) },
+        { color: glass, path: rectPath(2, TALL_TOP + 3, width - 4, 28 - TALL_TOP - 1) },
+        ...display.map((layer) => ({ ...layer, path: movedDown(layer.path, 16) }))
+    ];
+}
+
+// The display paths use absolute moves (M) and relative lines, so moving every M moves the whole shape.
+function movedDown(path: string, dy: number): string {
+    return path.replace(/M(-?\d+) (-?\d+)/g, (_match, x: string, y: string) => `M${x} ${Number(y) + dy}`);
+}
+
+const TALL_PINK_WINDOW: Layer[] = [
+    { color: 'whiteCream', path: `${rectPath(0, TALL_TOP + 2, 3, 22)} ${rectPath(13, TALL_TOP + 2, 3, 22)}` },
+    { color: 'ink', path: rectPath(3, TALL_TOP + 2, 10, 22) },
+    { color: 'gold', path: rectPath(4, TALL_TOP + 3, 8, 20) },
+    { color: 'whiteCream', path: `${rectPath(7, TALL_TOP + 3, 1, 20)} ${rectPath(4, 19, 8, 1)}` }
+];
+
+// A one-tile-wide diner window as tall as the door, with a steel counter and something on it.
+function dinerWindow(onCounter: Layer[]): Layer[] {
+    return [
+        { color: 'ink', path: rectPath(2, TALL_TOP + 2, 12, 23) },
+        { color: 'glassLight', path: rectPath(3, TALL_TOP + 3, 10, 21) },
+        { color: 'whiteCream', path: rectPath(4, TALL_TOP + 4, 1, 5) },
+        { color: 'counterSteel', path: rectPath(3, 24, 10, 6) },
+        ...onCounter
+    ];
+}
+
+// Two tiles wide: one big diner window on each side of the GB Eats door, a plate and a mug on the counter.
+const DINER_WIDE_WINDOW: Layer[] = [
+    { color: 'ink', path: rectPath(2, TALL_TOP + 2, 28, 23) },
+    { color: 'glassLight', path: rectPath(3, TALL_TOP + 3, 26, 21) },
+    { color: 'whiteCream', path: `${rectPath(4, TALL_TOP + 4, 1, 5)} ${rectPath(6, TALL_TOP + 4, 1, 3)}` },
+    { color: 'counterSteel', path: rectPath(3, 24, 26, 6) },
+    { color: 'whiteCream', path: 'M6 23h8v1h-8z M7 22h6v1h-6z M20 20h4v4h-4z M24 21h1v2h-1z' },
+    { color: 'amber', path: 'M9 22h2v1h-2z' },
+    { color: 'bark', path: 'M21 20h2v1h-2z' }
+];
+
+// Steam's front window: two noodle bowls on the counter with steam rising off them, two tiles wide.
+const STEAM_WINDOW_PICTURE = tallShopWindow(32, 'cocoa', [
+    { color: 'white', path: 'M5 8h1v2h-1z M6 6h1v2h-1z M9 7h1v3h-1z M20 8h1v2h-1z M21 6h1v2h-1z M24 7h1v3h-1z' },
+    { color: 'broth', path: 'M4 10h9v1h-9z M19 10h9v1h-9z' },
+    { color: 'noodle', path: 'M5 10h2v1h-2z M9 10h3v1h-3z M20 10h3v1h-3z M25 10h2v1h-2z' },
+    { color: 'white', path: 'M4 11h9v1h-9z M5 12h7v1h-7z M19 11h9v1h-9z M20 12h7v1h-7z' },
+    { color: 'steamOrangeDark', path: 'M4 11h9v1h-9z M19 11h9v1h-9z' },
+    { color: 'gold', path: 'M14 4h1v7h-1z M16 5h1v6h-1z' }
+]);
+// The window frame is orange, like the rest of Steam's trim.
+const STEAM_WINDOW = STEAM_WINDOW_PICTURE.map((layer, index) => (index === 0 ? { ...layer, color: 'steamOrangeDark' as ColorName } : layer));
+
+function upperAndLower(picture: Layer[], col = 0): [TileArt, TileArt] {
+    return [{ blocks: false, layers: piece(picture, col, 0) }, { blocks: false, layers: piece(picture, col, 1) }];
+}
+
+const BABA_TALL = tallShopWindow(48, 'ovenGlow', BABA_WINDOW.slice(2));
+const SOCO_TALL = tallShopWindow(32, 'glassLight', SOCO_WINDOW.slice(2));
+const GB_EATS_TALL = tallShopWindow(48, 'glassLight', GB_EATS_WINDOW.slice(2));
+
+function tallTiles<Name extends string>(name: Name, picture: Layer[], col = 0): Record<`${Name}Upper` | `${Name}Lower`, TileArt> {
+    const [upper, lower] = upperAndLower(picture, col);
+    return { [`${name}Upper`]: upper, [`${name}Lower`]: lower } as Record<`${Name}Upper` | `${Name}Lower`, TileArt>;
+}
+
 export const TILE_ART = {
     // Ground
     grass: { blocks: false, layers: GRASS },
@@ -490,17 +579,67 @@ export const TILE_ART = {
     awningBlack: awning('ink', 'whiteCream'),
     doorBlack: door('shingleBlack', 'glassLight'),
 
-    // Steam: orange with white trim and white five-petal flowers. Added at the end, so every tile above keeps its id.
-    wallOrangeTrimWest: wall('steamOrange', { color: 'whiteCream', path: 'M0 0h3v16h-3z' }),
-    wallOrange: wall('steamOrange'),
-    wallOrangeTrimEast: wall('steamOrange', { color: 'whiteCream', path: 'M13 0h3v16h-3z' }),
-    steamFlower: {
+    // Two-tile storefronts (doors as tall as the NPCs). Added at the end, so every tile above keeps its id.
+    // Door tiles keep the `door` prefix: the map test looks for it under every doorway.
+    ...tallTiles('doorBark', tallDoorPicture('bark', 'gold')),
+    ...tallTiles('doorTealTall', tallDoorPicture('shutter', 'gold')),
+    ...tallTiles('doorRedTall', tallDoorPicture('red', 'glassLight')),
+    ...tallTiles('doorWhiteTall', tallDoorPicture('whiteCream', 'glassLight')),
+    ...tallTiles('doorBlackTall', tallDoorPicture('shingleBlack', 'glassLight')),
+    ...tallTiles('doorGlassTall', TALL_GLASS_DOOR),
+    ...tallTiles('windowPinkTall', TALL_PINK_WINDOW),
+    ...tallTiles('shopBabaLeftTall', BABA_TALL, 0),
+    ...tallTiles('shopBabaMiddleTall', BABA_TALL, 1),
+    ...tallTiles('shopBabaRightTall', BABA_TALL, 2),
+    ...tallTiles('shopSocoLeftTall', SOCO_TALL, 0),
+    ...tallTiles('shopSocoRightTall', SOCO_TALL, 1),
+    ...tallTiles('shopGbEatsLeftTall', GB_EATS_TALL, 0),
+    ...tallTiles('shopGbEatsMiddleTall', GB_EATS_TALL, 1),
+    ...tallTiles('shopGbEatsRightTall', GB_EATS_TALL, 2),
+
+    // GB Eats in black with a green awning: the door in the middle, two diner windows on each side.
+    wallDiner: wall('shingleBlack'),
+    wallDinerTop: wall('shingleBlack', { color: 'whiteCream', path: 'M0 0h16v2h-16z' }),
+    wallDinerBand: wall('shingleBlack', { color: 'steel', path: 'M0 0h16v2h-16z' }, { color: 'whiteCream', path: 'M0 2h16v2h-16z' }),
+    awningGreen: awning('signGreen', 'signGreen'),
+    ...tallTiles('windowDinerPlateTall', dinerWindow([
+        { color: 'whiteCream', path: 'M4 23h8v1h-8z M5 22h6v1h-6z' },
+        { color: 'amber', path: 'M7 22h2v1h-2z' }
+    ])),
+    ...tallTiles('windowDinerMugTall', dinerWindow([
+        { color: 'whiteCream', path: 'M6 20h4v4h-4z M10 21h1v2h-1z' },
+        { color: 'bark', path: 'M7 20h2v1h-2z' }
+    ])),
+    ...tallTiles('windowDinerWideLeftTall', DINER_WIDE_WINDOW, 0),
+    ...tallTiles('windowDinerWideRightTall', DINER_WIDE_WINDOW, 1),
+
+    // Steam, the noodle bar: grey walls with dark grey edges, orange shutters, an orange scallop band and a reddish-orange door.
+    roofSteam: roof('steamGreyDark', 'steamGreyLine', 'steamGreyLine'),
+    wallSteam: wall('steamGrey'),
+    wallSteamTrimWest: wall('steamGrey', { color: 'steamGreyLine', path: 'M0 0h3v16h-3z' }),
+    wallSteamTrimEast: wall('steamGrey', { color: 'steamGreyLine', path: 'M13 0h3v16h-3z' }),
+    windowLitOrange: {
         blocks: false,
         layers: [
-            { color: 'whiteCream', path: 'M6 5h3v1h-3z M6 6h3v1h-3z M4 7h2v1h-2z M7 7h1v1h-1z M9 7h2v1h-2z M4 8h2v1h-2z M9 8h2v1h-2z M5 10h2v1h-2z M8 10h2v1h-2z M5 11h2v1h-2z M8 11h2v1h-2z' },
-            { color: 'steamOrangeDark', path: 'M6 8h3v1h-3z M6 9h3v1h-3z' }
+            { color: 'steamOrange', path: 'M0 2h3v12h-3z M13 2h3v12h-3z' },
+            { color: 'ink', path: 'M3 2h10v12h-10z' },
+            { color: 'gold', path: 'M4 3h8v10h-8z' },
+            { color: 'bark', path: 'M7 3h1v10h-1z M4 7h8v1h-8z' }
         ]
-    }
+    },
+    ...tallTiles('doorSteamTall', tallDoorPicture('steamRed', 'glassLight')),
+    // An orange scalloped band, a decoration across Steam's front between the sign and the door.
+    scallopOrange: {
+        blocks: false,
+        layers: [
+            { color: 'steamOrange', path: 'M0 6h16v2h-16z M0 8h4v1h-4z M1 9h2v1h-2z M4 8h4v1h-4z M5 9h2v1h-2z M8 8h4v1h-4z M9 9h2v1h-2z M12 8h4v1h-4z M13 9h2v1h-2z' }
+        ]
+    },
+    // The band's ends stop half a tile short of the building's edges.
+    scallopOrangeWestEnd: { blocks: false, layers: [{ color: 'steamOrange', path: 'M8 6h8v2h-8z M8 8h4v1h-4z M9 9h2v1h-2z M12 8h4v1h-4z M13 9h2v1h-2z' }] },
+    scallopOrangeEastEnd: { blocks: false, layers: [{ color: 'steamOrange', path: 'M0 6h8v2h-8z M0 8h4v1h-4z M1 9h2v1h-2z M4 8h4v1h-4z M5 9h2v1h-2z' }] },
+    ...tallTiles('shopSteamLeftTall', STEAM_WINDOW, 0),
+    ...tallTiles('shopSteamRightTall', STEAM_WINDOW, 1)
 } satisfies Record<string, TileArt>;
 
 export type TileName = keyof typeof TILE_ART;

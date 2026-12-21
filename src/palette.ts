@@ -426,7 +426,13 @@ export const SCENERY = {
     scallionPale: '#d8f0b0',
     chiliOil: '#7a140c',
     chiliOilDark: '#55090a',
-    cupPleat: '#dcd6dc'
+    cupPleat: '#dcd6dc',
+
+    // Steam's storefront: grey walls and roof, and its reddish-orange door.
+    steamGrey: '#8d9097',
+    steamGreyDark: '#5f626a',
+    steamGreyLine: '#4b4e55',
+    steamRed: '#d2492a'
 } as const;
 
 const COLORS = { ...PALETTE, ...SCENERY };
