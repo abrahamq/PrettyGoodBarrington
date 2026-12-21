@@ -3,7 +3,7 @@
 import { isRecord } from '../state/storage.ts';
 import { ApiClient, browserBaseUrl, type Result } from './api.ts';
 
-export const PASSWORD_MIN_LENGTH = 5;
+export const PASSWORD_MIN_LENGTH = 4;
 export const PASSWORD_MAX_LENGTH = 72;
 
 export interface Session {

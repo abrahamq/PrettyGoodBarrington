@@ -109,7 +109,7 @@ describe('POST /accounts', () => {
         ['a taken name', { username: 'TAKEN', password: newPassword() }, 'name_taken'],
         ['a name with other characters', { username: 'A!', password: newPassword() }, 'name_invalid'],
         ['a rude name', { username: 'SHITHEAD', password: newPassword() }, 'name_not_allowed'],
-        ['a short password', { username: 'BOB', password: faker.string.alphanumeric(4) }, 'password_invalid'],
+        ['a short password', { username: 'BOB', password: faker.string.alphanumeric(3) }, 'password_invalid'],
         ['no password', { username: 'BOB' }, 'password_invalid'],
         ['no name', { password: newPassword() }, 'name_invalid']
     ])('answers 422 for %s', async (_case, body, error) => {

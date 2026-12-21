@@ -51,7 +51,7 @@ describe('signUp', () => {
     });
 
     it.each([
-        ['too short', faker.string.alphanumeric(4)],
+        ['too short', faker.string.alphanumeric(3)],
         ['too long', faker.string.alphanumeric(73)],
         ['missing', undefined]
     ])('refuses a password that is %s', async (_case, password) => {

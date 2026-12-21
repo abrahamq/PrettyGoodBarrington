@@ -4,12 +4,12 @@ import { ITERATIONS, hashPassword, isValidPassword, passwordMatches } from '../s
 import { newPassword } from './helpers.ts';
 
 describe('isValidPassword', () => {
-    it.each([5, 72])('accepts %i characters', (length) => {
+    it.each([4, 72])('accepts %i characters', (length) => {
         expect(isValidPassword(faker.string.alphanumeric(length))).toBe(true);
     });
 
     it.each([
-        ['4 characters', faker.string.alphanumeric(4)],
+        ['3 characters', faker.string.alphanumeric(3)],
         ['73 characters', faker.string.alphanumeric(73)],
         ['a number', 12345678],
         ['nothing', undefined]

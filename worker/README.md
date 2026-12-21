@@ -51,7 +51,7 @@ Error codes: `name_taken`, `name_not_allowed`, `name_invalid`, `password_invalid
 Rules:
 
 - **Names** are 3-10 letters, digits, and single spaces, stored in capitals, unique, and checked against a short list of rude words.
-- **Passwords** are 5-72 characters. The database keeps a PBKDF2-SHA256 digest (100,000 rounds) and a random salt for each account, never the password.
+- **Passwords** are 4-72 characters. The database keeps a PBKDF2-SHA256 digest (100,000 rounds) and a random salt for each account, never the password.
 - **Sessions** end after 30 days. The database keeps only the SHA-256 digest of each token.
 - **Wrong passwords:** 5 wrong tries lock that name for 15 minutes, also for the right password. The count is taken before the password check, in one SQL statement, so tries that arrive together cannot pass the limit.
 - **Scores:** stamps are 0-8; tips are 0-100,000 cents.
