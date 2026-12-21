@@ -422,7 +422,9 @@ function text(str, x, y, size, col, align = 'left', font = 'VT323', maxW = 0) {
   c.fillText(str, x, y);
 }
 function outlined(str, x, y, size, col, font = 'VT323') {
-  for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) text(str, x + dx, y + dy, size, C.ink, 'center', font);
+  // Dark words get a white outline so they stay readable; light words get an ink one.
+  const edge = col === C.ink ? C.wh : C.ink;
+  for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, 1], [-1, 1], [1, -1]]) text(str, x + dx, y + dy, size, edge, 'center', font);
   text(str, x, y, size, col, 'center', font);
 }
 

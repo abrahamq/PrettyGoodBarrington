@@ -317,8 +317,9 @@ export class NoodleShop extends Scene {
     }
 
     private pop(text: string, centerX: number, y: number, color: ColorName): void {
+        // Dark words get a white outline so they stay readable; light words get an ink one.
         const object = addPixelText(this, centeredX(text, centerX), y, text, color)
-            .setStroke(colorHex('ink'), 3).setDepth(DEPTH.pop);
+            .setStroke(colorHex(color === 'ink' ? 'whiteCream' : 'ink'), 4).setDepth(DEPTH.pop);
         this.pops.push({ text: object, lifeMs: 1000 });
     }
 
