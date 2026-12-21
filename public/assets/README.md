@@ -36,8 +36,12 @@ All sizes are in game pixels. The game draws at 480x270 and scales up with neare
 | `cocos-bg` | 480x270 | Coco's: pink wall, two shelves of 5 jars (each filled with its candy), the window onto the street, the counter. Jar tap areas are `JAR_AREAS` in `src/art/candyShop.ts`. | Coco's Candy Shop |
 | `candy-bag` | 46x50 | The brown paper bag. Thrown candies drop behind it, so its top edge hides what is inside. | Coco's Candy Shop |
 | `candy-gumball`, `candy-sunrise`, `candy-lollipop`, `candy-truffle`, `candy-gummy`, `candy-toffee`, `candy-jellybean`, `candy-gummycluster`, `candy-maple`, `candy-licorice` | 12x12 each | One candy, for the order bubble, the throw, and the result rows. | Coco's Candy Shop |
+| `steam-bg` | 480x270 | Steam: orange wall with five-petal flowers, the ticket rail, the black sign board, the counter with its row of black flowers. | Steam |
+| `steam-bowl` | 116x53 | The empty bowl: white with an orange band of flowers. Its middle is x 58 and its rim y 7 (`BOWL_ORIGIN` in `src/art/noodleShop.ts`); the scene draws broth, noodles and toppings on it. | Steam |
+| `steam-jug` | 52x40 | The broth jug on its rail trolley. The stream pours from (2, 16); x 8 is the point the rules track (`JUG_ORIGIN_X`). | Steam |
+| `steam-pork`, `steam-beef`, `steam-shrimp`, `steam-egg`, `steam-nori`, `steam-corn`, `steam-scallion`, `steam-chili` | 16x16 each | One ingredient, for the ticket (1x), the row over the bowl and the bowl itself (2x). | Steam |
 | `npc-jack` | 20x44 | `sprites/jack_sprite.png`, painted only (no code placeholder): two 20x22 frames stacked top to bottom. The game shows only the top frame. Feet on the bottom row of each frame. | Overworld |
-| `npc-scooper`, `npc-grillcook`, `npc-usher`, `npc-pizzaiolo`, `npc-projectionist`, `npc-grocer`, `npc-confectioner`, `npc-ranger`, `npc-local`, `npc-dog` | 16x24 each | One standing frame, facing down (the local faces up). Feet on the bottom row. | Overworld |
+| `npc-scooper`, `npc-grillcook`, `npc-usher`, `npc-pizzaiolo`, `npc-projectionist`, `npc-grocer`, `npc-confectioner`, `npc-noodlecook`, `npc-ranger`, `npc-local`, `npc-dog` | 16x24 each | One standing frame, facing down (the local faces up). Feet on the bottom row. | Overworld |
 
 ## Map
 

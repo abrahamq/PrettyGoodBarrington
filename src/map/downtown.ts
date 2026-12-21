@@ -1,6 +1,6 @@
 // Lays out the downtown map (60x24 tiles) in Tiled's JSON format. `npm run build:map` saves it to
 // public/maps/downtown.json. Stylized, not exact: Main Street runs east-west across rows 13-16,
-// Railroad Street goes north from it at columns 30-33, Castle Street is a lane at the west end,
+// Railroad Street goes north from it at columns 22-25, Castle Street is a lane at the west end,
 // Bridge Street goes south to the river, and the River Walk boardwalk runs along the water.
 // At the east end, north of Main Street, Jack mows the town lawn next to the GB hedge.
 // A fence runs along the north edge. Buildings stand with their doors on the bottom row, facing south.
@@ -173,20 +173,20 @@ function layGround(map: MapBuilder): void {
     map.fill('ground', 0, 16, MAP_WIDTH, 1, 'paverCurbNorth');
 
     // Railroad Street, with a dashed center line and a crosswalk over Main Street
-    map.fill('ground', 30, 0, 1, 13, 'paverCurbEast');
-    map.fill('ground', 31, 0, 1, 13, 'roadDashEast');
-    map.fill('ground', 32, 0, 1, 13, 'roadDashWest');
-    map.fill('ground', 31, 13, 2, 1, 'road');
-    map.fill('ground', 33, 0, 1, 13, 'paverCurbWest');
-    map.set('ground', 30, 13, 'paverCurbSouthEast');
-    map.set('ground', 33, 13, 'paverCurbSouthWest');
-    map.fill('ground', 31, 14, 1, 2, 'crosswalkWest');
-    map.fill('ground', 32, 14, 1, 2, 'crosswalkEast');
+    map.fill('ground', 22, 0, 1, 13, 'paverCurbEast');
+    map.fill('ground', 23, 0, 1, 13, 'roadDashEast');
+    map.fill('ground', 24, 0, 1, 13, 'roadDashWest');
+    map.fill('ground', 23, 13, 2, 1, 'road');
+    map.fill('ground', 25, 0, 1, 13, 'paverCurbWest');
+    map.set('ground', 22, 13, 'paverCurbSouthEast');
+    map.set('ground', 25, 13, 'paverCurbSouthWest');
+    map.fill('ground', 23, 14, 1, 2, 'crosswalkWest');
+    map.fill('ground', 24, 14, 1, 2, 'crosswalkEast');
 
     // Castle Street lane, forecourts, and the park path down to the river
     map.fill('ground', 11, 0, 2, 13, 'paver');
-    map.fill('ground', 22, 6, 8, 1, 'paver');
-    map.fill('ground', 34, 6, 7, 1, 'paver');
+    map.fill('ground', 14, 6, 8, 1, 'paver');
+    map.fill('ground', 26, 6, 8, 1, 'paver');
     map.fill('ground', 24, 17, 1, 3, 'paver');
 
     // Bridge Street, down to a bridge over the river
@@ -205,87 +205,124 @@ function layGround(map: MapBuilder): void {
     map.set('ground', 20, 21, 'boardwalk');
 }
 
-// Storefronts follow the mockup from the top down: roof, upper windows, name board, awning, then the shop row.
+// Places a two-tile picture (a tall door or shop window): the upper piece on the row above, the lower on `row`.
+function addTall(map: MapBuilder, col: number, row: number, name: string): void {
+    map.set('decor', col, row - 1, `${name}Upper` as TileName);
+    map.set('decor', col, row, `${name}Lower` as TileName);
+}
+
+// Storefronts follow the mockup from the top down: roof, upper windows, name board, awning, then the shop.
+// The shop is two rows tall, so its doors are 24 pixels, as tall as the NPCs who stand in them.
 function layBuildings(map: MapBuilder): void {
     const mahaiwe: Building = {
-        col: 2, row: 8, width: 9, height: 5, roof: 'roofPurple', wall: 'wallCream', wallEdges: ['wallCreamWest', 'wallCreamEast']
+        col: 2, row: 7, width: 9, height: 6, roof: 'roofPurple', wall: 'wallCream', wallEdges: ['wallCreamWest', 'wallCreamEast']
     };
     addBuilding(map, mahaiwe);
-    addDecorRow(map, 9, [4, 6, 8], 'window');
-    addDecorRun(map, 4, 11, ['marqueeLeft', 'marquee', 'marquee', 'marquee', 'marqueeRight']);
+    addDecorRow(map, 8, [4, 6, 8], 'window');
+    addDecorRun(map, 4, 10, ['marqueeLeft', 'marquee', 'marquee', 'marquee', 'marqueeRight']);
     addDecorRow(map, 12, [3, 9], 'poster');
-    addDecorRow(map, 12, [5, 6, 7], 'doorGlass');
+    for (const col of [5, 6, 7]) {
+        addTall(map, col, 12, 'doorGlassTall');
+    }
     addStopDoor(map, 'mahaiwe', 'npc-usher', 5, 12, 3);
-    addNameplate(map, 'mahaiwe', 'red', mahaiwe, 10);
+    addNameplate(map, 'mahaiwe', 'red', mahaiwe, 9);
 
-    // Coco's, the candy shop: pink with white trim, on the old Town Hall lot.
-    const cocos: Building = {
-        col: 13, row: 8, width: 7, height: 5, roof: 'roofPink', wall: 'wallPink', wallEdges: ['wallPinkTrimWest', 'wallPinkTrimEast']
-    };
-    addBuilding(map, cocos);
-    addDecorRow(map, 10, [14, 18], 'windowPink');
-    addDecorRow(map, 11, [13, 14, 15, 16, 17, 18, 19], 'awningPink');
-    addDecorRow(map, 12, [14, 15, 17, 18], 'windowPink');
-    map.set('decor', 16, 12, 'doorWhite');
-    addStopDoor(map, 'cocos', 'npc-confectioner', 16, 12);
-    addNameplate(map, 'cocos', 'pink', cocos, 9);
-
-    const baba: Building = { col: 22, row: 8, width: 7, height: 5, roof: 'roofRed', wall: 'wallBrick' };
+    // Railroad Street (columns 22-25) goes north from Main Street. On its west side: Baba Louie's on the corner,
+    // SoCo above it. On its east side: Coco's on the corner, the Triplex above it, then GB Eats along Main Street.
+    const baba: Building = { col: 14, row: 7, width: 7, height: 6, roof: 'roofRed', wall: 'wallBrick' };
     addBuilding(map, baba);
-    addDecorRow(map, 9, [23, 27], 'windowLit');
-    addDecorRow(map, 11, [22, 23, 24, 25, 26, 27, 28], 'awningRed');
-    addDecorRun(map, 22, 12, ['shopBabaLeft', 'shopBabaMiddle', 'shopBabaRight']);
-    map.set('decor', 26, 12, 'doorTeal');
-    map.set('decor', 28, 12, 'planter');
-    addStopDoor(map, 'baba', 'npc-pizzaiolo', 26, 12);
-    addNameplate(map, 'baba', 'ink', baba, 10);
-
-    const triplex: Building = { col: 22, row: 1, width: 7, height: 5, roof: 'roofSlate', wall: 'wallNavy' };
-    addBuilding(map, triplex);
-    addDecorRow(map, 2, [23, 25, 27], 'windowLit');
-    addDecorRun(map, 23, 4, ['marqueeLeft', 'marquee', 'marquee', 'marquee', 'marqueeRight']);
-    addDecorRow(map, 5, [22, 28], 'poster');
-    addDecorRow(map, 5, [24, 25, 26], 'doorGlass');
-    addStopDoor(map, 'triplex', 'npc-projectionist', 24, 5, 3);
-    addNameplate(map, 'triplex', 'red', triplex, 3);
+    addDecorRow(map, 8, [15, 19], 'windowLit');
+    addDecorRow(map, 10, [14, 15, 16, 17, 18, 19, 20], 'awningRed');
+    ['shopBabaLeftTall', 'shopBabaMiddleTall', 'shopBabaRightTall'].forEach((name, index) => addTall(map, 14 + index, 12, name));
+    addTall(map, 18, 12, 'doorTealTall');
+    map.set('decor', 20, 12, 'planter');
+    addStopDoor(map, 'baba', 'npc-pizzaiolo', 18, 12);
+    addNameplate(map, 'baba', 'ink', baba, 9);
 
     const soco: Building = {
-        col: 35, row: 2, width: 6, height: 4, roof: 'roofBlack', wall: 'wallTan', wallEdges: ['wallTanWest', 'wallTanEast']
+        col: 15, row: 1, width: 6, height: 5, roof: 'roofBlack', wall: 'wallTan', wallEdges: ['wallTanWest', 'wallTanEast']
     };
     addBuilding(map, soco);
-    addDecorRow(map, 4, [35, 36, 37, 38, 39, 40], 'awningBlack');
-    addDecorRun(map, 36, 5, ['shopSocoLeft', 'shopSocoRight']);
-    map.set('decor', 38, 5, 'doorBlack');
-    map.set('buildings', 41, 6, 'sandwichBoard');
-    addStopDoor(map, 'soco', 'npc-scooper', 38, 5);
-    addNameplate(map, 'soco', 'ink', soco, 3);
+    addDecorRow(map, 3, [15, 16, 17, 18, 19, 20], 'awningBlack');
+    addTall(map, 16, 5, 'shopSocoLeftTall');
+    addTall(map, 17, 5, 'shopSocoRightTall');
+    addTall(map, 18, 5, 'doorBlackTall');
+    map.set('buildings', 21, 6, 'sandwichBoard');
+    addStopDoor(map, 'soco', 'npc-scooper', 18, 5);
+    addNameplate(map, 'soco', 'ink', soco, 2);
 
-    const gbEats: Building = { col: 36, row: 9, width: 7, height: 4, roof: 'roofSlate', wall: 'wallTeal' };
+    // Coco's, the candy shop: pink with white trim, on the corner of Main and Railroad.
+    const cocos: Building = {
+        col: 27, row: 7, width: 7, height: 6, roof: 'roofPink', wall: 'wallPink', wallEdges: ['wallPinkTrimWest', 'wallPinkTrimEast']
+    };
+    addBuilding(map, cocos);
+    addDecorRow(map, 9, [28, 32], 'windowPink');
+    addDecorRow(map, 10, [27, 28, 29, 30, 31, 32, 33], 'awningPink');
+    for (const col of [28, 29, 31, 32]) {
+        addTall(map, col, 12, 'windowPinkTall');
+    }
+    addTall(map, 30, 12, 'doorWhiteTall');
+    addStopDoor(map, 'cocos', 'npc-confectioner', 30, 12);
+    addNameplate(map, 'cocos', 'pink', cocos, 8);
+
+    // The Triplex stands behind Coco's and backs onto the north edge of the map, where the fence stops for it.
+    const triplex: Building = { col: 27, row: 0, width: 7, height: 6, roof: 'roofSlate', wall: 'wallNavy' };
+    addBuilding(map, triplex);
+    addDecorRow(map, 1, [28, 30, 32], 'windowLit');
+    addDecorRun(map, 28, 3, ['marqueeLeft', 'marquee', 'marquee', 'marquee', 'marqueeRight']);
+    addDecorRow(map, 5, [27, 33], 'poster');
+    for (const col of [29, 30, 31]) {
+        addTall(map, col, 5, 'doorGlassTall');
+    }
+    addStopDoor(map, 'triplex', 'npc-projectionist', 29, 5, 3);
+    addNameplate(map, 'triplex', 'red', triplex, 2);
+
+    // Steam, the noodle bar, between Coco's and GB Eats: a narrow grey building with heavy orange accents.
+    // Like Coco's it pays but never stamps the passport; the noodle cook stands in the door.
+    const steam: Building = {
+        col: 35, row: 7, width: 5, height: 6, roof: 'roofSteam', wall: 'wallSteam', wallEdges: ['wallSteamTrimWest', 'wallSteamTrimEast']
+    };
+    addBuilding(map, steam);
+    addDecorRow(map, 8, [36, 38], 'windowLitOrange');
+    addDecorRun(map, 35, 10, ['scallopOrangeWestEnd', 'scallopOrange', 'scallopOrange', 'scallopOrange', 'scallopOrangeEastEnd']);
+    addTall(map, 36, 12, 'shopSteamLeftTall');
+    addTall(map, 37, 12, 'shopSteamRightTall');
+    addTall(map, 38, 12, 'doorSteamTall');
+    addStopDoor(map, 'steam', 'npc-noodlecook', 38, 12);
+    addNameplate(map, 'steam', 'steam', steam, 9);
+
+    // GB Eats: black with a green awning and white lettering, the door in the middle and a big window on each side.
+    const gbEats: Building = { col: 41, row: 8, width: 7, height: 5, roof: 'roofSlate', wall: 'wallDiner' };
     addBuilding(map, gbEats);
-    map.fill('buildings', gbEats.col, 10, gbEats.width, 1, 'wallTealTop');
-    map.fill('buildings', gbEats.col, 11, gbEats.width, 1, 'wallTealBand');
-    addDecorRow(map, 11, [36, 37, 38, 39, 40, 41, 42], 'awningAmber');
-    addDecorRun(map, 37, 12, ['shopGbEatsLeft', 'shopGbEatsMiddle', 'shopGbEatsRight']);
-    map.set('decor', 40, 12, 'doorRed');
-    map.set('buildings', 44, 12, 'bistroTable');
-    addStopDoor(map, 'gbeats', 'npc-grillcook', 40, 12);
-    addNameplate(map, 'gbeats', 'cream', gbEats, 10);
+    map.fill('buildings', gbEats.col, 9, gbEats.width, 1, 'wallDinerTop');
+    map.fill('buildings', gbEats.col, 10, gbEats.width, 1, 'wallDinerBand');
+    addDecorRow(map, 10, [41, 42, 43, 44, 45, 46, 47], 'awningGreen');
+    for (const col of [42, 45]) {
+        addTall(map, col, 12, 'windowDinerWideLeftTall');
+        addTall(map, col + 1, 12, 'windowDinerWideRightTall');
+    }
+    addTall(map, 44, 12, 'doorRedTall');
+    map.set('buildings', 48, 12, 'bistroTable');
+    addStopDoor(map, 'gbeats', 'npc-grillcook', 44, 12);
+    addNameplate(map, 'gbeats', 'white', gbEats, 9);
 
+    // The Co-op sits between Main Street and the river, so it cannot grow taller: its name board hangs on the roof.
     const coop: Building = { col: 51, row: 17, width: 7, height: 3, roof: 'roofGreen', wall: 'wallSage' };
     addBuilding(map, coop);
     addDecorRow(map, 19, [52, 53], 'windowLit');
     addDecorRow(map, 19, [57], 'window');
-    map.set('decor', 55, 19, 'door');
+    addTall(map, 55, 19, 'doorBark');
     addStopDoor(map, 'coop', 'npc-grocer', 55, 19);
-    addNameplate(map, 'coop', 'cream', coop, 18);
+    addNameplate(map, 'coop', 'cream', coop, 17);
 }
 
-// A fence closes the north edge of the map, with gaps where Castle Street and Railroad Street leave town.
+// A fence closes the north edge of the map, with gaps where Castle Street and Railroad Street leave town
+// and where the Triplex backs onto the edge.
 function layFence(map: MapBuilder): void {
-    const streetCols = [11, 12, 30, 31, 32, 33];
+    const openCols = [11, 12, 22, 23, 24, 25, 27, 28, 29, 30, 31, 32, 33];
 
     for (let col = 0; col < MAP_WIDTH; col++) {
-        if (!streetCols.includes(col)) {
+        if (!openCols.includes(col)) {
             map.set('buildings', col, 0, 'fence');
         }
     }
@@ -295,17 +332,17 @@ function layStreetLife(map: MapBuilder): void {
     layFence(map);
 
     const trees = [
-        [1, 6], [4, 3], [8, 2], [9, 6], [14, 4], [17, 6], [20, 3], [0, 12],
-        [44, 4], [47, 7], [50, 2], [53, 6], [56, 3], [46, 12], [50, 11],
+        [1, 6], [4, 3], [8, 2], [9, 6], [0, 12],
+        [36, 4], [40, 2], [42, 6], [44, 4], [47, 7], [50, 2], [53, 6], [56, 3], 
         [2, 19], [6, 18], [10, 19], [14, 18], [18, 19], [28, 19], [32, 18], [36, 19], [40, 18], [44, 19]
     ];
     for (const [col, row] of trees) {
         addTree(map, col, row);
     }
 
-    addLamp(map, 20, 12);
+    addLamp(map, 13, 12);
     addLamp(map, 34, 12);
-    addLamp(map, 43, 12);
+    addLamp(map, 40, 12);
 
     for (const col of [3, 14, 34, 43]) {
         map.set('buildings', col, 16, 'planter');
@@ -315,7 +352,7 @@ function layStreetLife(map: MapBuilder): void {
     map.set('buildings', 6, 15, 'carLeft');
     map.set('buildings', 7, 15, 'carRight');
 
-    addSign(map, 'sign-railroad', 29, 12);
+    addSign(map, 'sign-railroad', 21, 12);
     addSign(map, 'sign-river', 23, 19);
     addSign(map, 'sign-bridge', 46, 17);
 
@@ -351,7 +388,7 @@ function layJacksLawn(map: MapBuilder): void {
 
 // Checked in order: the first zone that contains the player names the street. MAIN ST catches the rest.
 function layZones(map: MapBuilder): void {
-    map.addObject('zones', 'zone', 'RAILROAD ST', tileArea(20, 0, 24, 13));
+    map.addObject('zones', 'zone', 'RAILROAD ST', tileArea(13, 0, 21, 13));
     map.addObject('zones', 'zone', 'CASTLE ST', tileArea(0, 0, 13, 13));
     map.addObject('zones', 'zone', 'BRIDGE ST', tileArea(46, 17, 14, 7));
     map.addObject('zones', 'zone', 'RIVER WALK', tileArea(0, 20, MAP_WIDTH, 4));
