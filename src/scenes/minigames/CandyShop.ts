@@ -1,13 +1,14 @@
 // Coco's Candy Shop (docs/mocks/CocosCandy.dc.html). The rules live in src/logic/candyShop.ts; this scene draws the
 // current state every frame and passes on input.
-// Fill the bag: tap a jar; or move the cursor with the arrow keys and press A, Space, Enter, or Z.
+// Fill the bag: tap a jar; or move the cursor with the arrow keys and press A, Space, Enter, or Z. A tap while the
+// order shows hides it.
 // Quit: tap [B] QUIT, or press Escape, Backspace, X, or B.
 // There are no days yet (DECISIONS.md, "Coco's Candy Shop"): every shift is a Monday shift, and the pay is shown
 // but not kept. The level the player ends on goes back to the Overworld, which saves it for the next visit.
 import { Scene, type GameObjects, type Input } from 'phaser';
 import {
-    BAG_DROP, BAG_POSITION, BAG_WIDTH, CANDY_SIZE, CUSTOMER_CROP_HEIGHT, JAR_AREAS, JAR_HEIGHT, JAR_WIDTH, jarAt,
-    pickCustomerLook
+    BAG_DROP, BAG_POSITION, BAG_WIDTH, CANDY_SIZE, COUNTER_TOP_Y, CUSTOMER_CROP_HEIGHT, JAR_AREAS, JAR_HEIGHT, JAR_WIDTH, jarAt,
+    pickCustomerLook, WINDOW_DROP
 } from '../../art/candyShop.ts';
 import { drawLayers, graphicsTarget } from '../../art/paint.ts';
 import { CHARACTER_WIDTH, customerLayers, type CustomerLook, type Mood } from '../../art/people.ts';
@@ -15,10 +16,10 @@ import { CANDY_TEXTURES, TEXTURES } from '../../art/textures.ts';
 import { CANDY_SHOP, type CandyId } from '../../data/candyShop.ts';
 import { GAME_HEIGHT, GAME_WIDTH } from '../../layout.ts';
 import {
-    bubbleOpacity, moveCursor, newCandyShop, tapJar, updateCandyShop, type CandyShopState, type Customer, type CursorMove,
+    bubbleOpacity, moveCursor, newCandyShop, tapJar, timeLeftMs, updateCandyShop, type CandyShopState, type Customer, type CursorMove,
     type Outcome
 } from '../../logic/candyShop.ts';
-import { colorNumber, type ColorName } from '../../palette.ts';
+import { colorHex, colorNumber, type ColorName } from '../../palette.ts';
 import type { CandyShopResult } from '../../state/progress.ts';
 import { Button } from '../../ui/Button.ts';
 import { Panel } from '../../ui/Panel.ts';
@@ -42,7 +43,6 @@ const CURSOR_KEYS: Record<string, CursorMove> = {
 const CUSTOMER_SCALE = 3;
 const CUSTOMER_X = 369;
 const CUSTOMER_OFFSTAGE_X = GAME_WIDTH + 8;
-const COUNTER_TOP_Y = 196;
 const CUSTOMER_Y = COUNTER_TOP_Y - CUSTOMER_CROP_HEIGHT * CUSTOMER_SCALE;
 const WALK_OUT_AFTER_MS = 1800;
 
@@ -51,7 +51,7 @@ const ARC_HEIGHT = 34;
 const GLOW_MS = 220;
 
 // The order bubble and the result card share a spot over the window.
-const BUBBLE = { x: 300, y: 30, width: 160 };
+const BUBBLE = { x: 300, y: 30 + WINDOW_DROP, width: 160 };
 const BUBBLE_PADDING = 8;
 const ICON_SCALE = 2;
 const ICON_STEP = CANDY_SIZE * ICON_SCALE + 4;
@@ -59,7 +59,8 @@ const ICONS_PER_ROW = 5;
 const RESULT_SHOWN_MS = 2000;
 
 const HUD = { x: 6, y: 4, width: 228, height: 34 };
-const SHIFT = { x: 8, y: GAME_HEIGHT - 8 - 34, width: 168, height: 34 };
+// The shift clock and the pay share a panel in the top right corner, above the window.
+const SHIFT = { x: GAME_WIDTH - 6 - 112, y: 4, width: 112, height: 34 };
 const QUIT_BUTTON = { x: GAME_WIDTH - 8 - 80, y: GAME_HEIGHT - 8 - 26, width: 80, height: 26 };
 
 const OUTCOME_COLORS: Record<Outcome, ColorName> = { perfect: 'teal', ok: 'amber', upset: 'red' };
@@ -91,7 +92,7 @@ export class CandyShop extends Scene {
     private pips: GameObjects.Rectangle[] = [];
     private perfectDots: GameObjects.Rectangle[] = [];
     private upsetDots: GameObjects.Rectangle[] = [];
-    private guestText!: GameObjects.Text;
+    private timeText!: GameObjects.Text;
     private payText!: GameObjects.Text;
     private bubble!: GameObjects.Container;
     private result!: GameObjects.Container;
@@ -252,8 +253,10 @@ export class CandyShop extends Scene {
         this.perfectDots.forEach((dot, i) => dot.setFillStyle(colorNumber(i < perfects ? 'teal' : 'paver')));
         this.upsetDots.forEach((dot, i) => dot.setFillStyle(colorNumber(i < upsetsInARow ? 'red' : 'paver')));
 
-        const guest = Math.min(CANDY_SHOP.shiftCustomers, state.served + (state.phase === 'result' || state.phase === 'done' ? 0 : 1));
-        this.guestText.setText(`GUEST ${guest}/${CANDY_SHOP.shiftCustomers}`);
+        // The shift clock, rounded up to the second: 2:00 at the start, red for the last 30 seconds.
+        const leftSec = Math.ceil(timeLeftMs(state) / 1000);
+        this.timeText.setText(`TIME ${Math.floor(leftSec / 60)}:${String(leftSec % 60).padStart(2, '0')}`);
+        this.timeText.setColor(colorHex(timeLeftMs(state) <= CANDY_SHOP.hurryMs ? 'hurryRed' : 'ink'));
         this.payText.setText(`PAY ${dollars(state.payCents)}`);
     }
 
@@ -426,7 +429,7 @@ export class CandyShop extends Scene {
     // Three pulsing dots by the customer while they wait for their bag.
     private addWaiting(): GameObjects.Container {
         const x = 398;
-        const y = 100;
+        const y = 100 + WINDOW_DROP;
         const parts: GameObjects.GameObject[] = [
             this.add.rectangle(0, 0, 36, 16, colorNumber('ink')).setOrigin(0),
             this.add.rectangle(2, 2, 32, 12, colorNumber('whiteCream')).setOrigin(0)
@@ -463,7 +466,7 @@ export class CandyShop extends Scene {
 
     private addShiftPanel(): void {
         new Panel(this, SHIFT.x, SHIFT.y, SHIFT.width, SHIFT.height, { shadow: true }).setDepth(DEPTH.hud);
-        this.guestText = addPixelText(this, SHIFT.x + 7, SHIFT.y + 7, '', 'ink').setDepth(DEPTH.hud);
+        this.timeText = addPixelText(this, SHIFT.x + 7, SHIFT.y + 7, '', 'ink').setDepth(DEPTH.hud);
         this.payText = addPixelText(this, SHIFT.x + 7, SHIFT.y + 19, '', 'teal').setDepth(DEPTH.hud);
     }
 

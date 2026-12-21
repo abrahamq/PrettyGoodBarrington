@@ -52,13 +52,15 @@ The candies are 12×12 sprites:
 | Level | Candies | Pop-up time | Doubles |
 |---|---|---|---|
 | 1 | 3 | 4.0 s | No |
-| 2 | 4 | 3.5 s | No |
-| 3 | 5 | 3.0 s | Yes |
-| 4 | 6 | 2.6 s | Yes |
-| 5 | 7 | 2.2 s | Yes |
-| 6 | 8 | 1.8 s | Yes |
-| 7 (NY visitors only) | 10 | 1.6 s | Yes |
+| 2 | 4 | 4.0 s | No |
+| 3 | 5 | 4.0 s | Yes |
+| 4 | 6 | 4.0 s | Yes |
+| 5 | 7 | 4.0 s | Yes |
+| 6 | 8 | 4.0 s | Yes |
+| 7 (NY visitors only) | 10 | 4.0 s | Yes |
 
+- **Pop-up time (changed 2026-12-17, issue #38):** 4.0 s at every level; a jar tap while the bubble shows hides it and counts as the first candy.
+- **Shift (changed 2026-12-17):** 2 minutes instead of a set number of customers; the customer at the counter when time runs out is still served.
 - **Doubles:** an order may ask for the same candy more than once, up to 3 of one candy.
 - **Level up:** after 5 perfect bags. They need not be in a row, and the count resets when the level changes.
 - **Level down:** after 2 upset customers in a row. An accepted bag that is not perfect breaks the row.
