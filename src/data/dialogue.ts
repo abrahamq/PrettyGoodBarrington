@@ -75,7 +75,19 @@ export const STOP_SCRIPTS: Record<StopId, StopScript> = {
         win: ['Nice shift! The customers paid {pay}.'],
         lose: ['Come back for another shift any time.']
     },
-    riverwalk: { kind: 'stub', speaker: 'RANGER', text: ['The trail crew is still building this stop. Come back soon!'] }
+    riverwalk: { kind: 'stub', speaker: 'RANGER', text: ['The trail crew is still building this stop. Come back soon!'] },
+    // Steam never stamps the passport. After a full shift the noodle cook says `win`, with {pay} filled in;
+    // quitting gets no line.
+    steam: {
+        kind: 'playable',
+        speaker: 'NOODLE COOK',
+        intro: ['Welcome to {steam}! Pull the dough until it is silky, pour the broth, then drop in what the ticket asks for.'],
+        again: ['Ready for another shift at the noodle bar?'],
+        accept: 'START SHIFT',
+        decline: 'NOT NOW',
+        win: ['Nice shift! The customers paid {pay}.'],
+        lose: ['Come back for another shift any time.']
+    }
 };
 
 // A side game's lines. After a round, one ending is said: `lost` when the time ran out, `great` for a finished

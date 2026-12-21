@@ -230,6 +230,13 @@ Choices that `docs/PLAN.md` does not cover. Each entry says what we chose and wh
 8. **No patience cue for now.** Filling the bag has no time limit.
 9. **Keyboard: a cursor over the jars.** Arrow keys move a highlight over the 2×5 jars and A drops a candy. There are no number-key shortcuts.
 10. **Rules first.** `src/data/candyShop.ts` holds every number, `src/logic/candyShop.ts` the rules, with tests in `tests/candyShop.test.ts`. Time is passed in (`updateCandyShop(state, deltaMs)`), so tests play a whole shift without a clock. Orders and NY visitors come from a seeded generator, now shared in `src/logic/random.ts` (moved out of `orderUp.ts`).
+## Coco's Candy Shop: steady timing, tap to start, 2-minute shift (2026-12-17, issue #38)
+
+1. **The pop-up time is 4.0 s at every level.** It used to shrink from 4.0 s to 1.6 s. Bigger orders make the levels harder; the candy counts and doubles are unchanged. (Two customers at once from level 4 was tried and dropped.)
+2. **A jar tap hides the order.** Tapping a jar (or pressing A) while the bubble shows ends the pop-up time at once, and that tap counts as the first candy.
+3. **A shift lasts 2 minutes, not 8 customers.** Customers keep coming until the shift clock passes 2:00; then no one new walks in, but the customer at the counter is served (filling a bag has no time limit, so a bag is never cut off). The HUD shows the time left counting down in place of GUEST n/8, red for the last 30 seconds. Point 4 of the first Coco's entry (8 customers a shift) no longer applies.
+4. **Layout.** The shift clock and the pay moved to one panel in the top right corner (TIME 1:59 over PAY $0.00); the bottom left is empty now. The counter (with the bag, register and glass) sits 16 pixels lower than in the mockup, and the window and its awning move down 16 and grow 16 taller, so the order bubble has more room above the customer.
+
 ## Pull request previews (2026-12-14)
 
 1. **Cloudflare Workers Previews.** You asked for an environment for each branch. `wrangler preview` makes a named copy of the Worker with the game's files and the API on one address, so it matches the live setup. The feature is in open beta.
@@ -301,3 +308,22 @@ Plan: the Claude Doc "Breakfast Rush: build plan".
 4. **Big orders squeeze in the ORDER panel.** An 8-scoop order would run into the ORDER label at the full 13px step, so the picture's scoops step closer (down to 8px) for orders over 5.
 5. **Stricter topple for 3 scoops.** Three landings can barely reach the usual topple wobble of 35, so a level-1 cone never toppled. A 3-scoop order now topples at 20, at Meghan's request.
 6. **Score.** 100 points per matching scoop across the shift; the old time bonus went with the 30-second clock.
+
+## Steam noodle bar (2026-12-20)
+
+1. **A ninth stop that never stamps.** Steam is a hand-pulled noodle bar, added to `stops.ts` after the eight passport stops. Like Coco's it pays but never stamps, so the passport still counts 8. On the map it stands on the north side of Main Street between Coco's and GB Eats (see the downtown layout below): a narrow grey building, 5 tiles wide, with dark grey edges and roof, orange-shuttered upstairs windows, a white name board with orange letters, an orange scalloped band under the sign, one orange-framed noodle window and a reddish-orange door. The noodle cook (`npc-noodlecook`, orange shirt, black apron, white headband) stands in the door and offers a shift; after a full shift they name the pay (`NoodleShopResult`). The level starts at 1 every shift, so nothing is saved.
+2. **The prototype is the source.** `docs/mocks/SteamNoodles.html` is the playable prototype every rule and number came from, tuned in playtesting on 2026-12-20. Its numbers are in `src/data/noodleShop.ts`.
+3. **One step on screen at a time:** pull, pour, toppings, with a PULL → POUR → TOP tracker. One ticket at a time.
+4. **Pull.** Tap while the dough is stretched tight (a black TAP shows) to double the strands; off the beat it snaps back to 1. There is no Done button: the noodles must reach 128 strands (silky), then drop into the bowl by themselves. The words THICK, MEDIUM, FINE, SILKY show progress instead of a count.
+5. **Pour.** The Stardew-fishing-style hold mechanic: hold to push the jug right, let go and it drifts left, starting in the middle and drifting slowly at first. The bowl wanders the counter. 5 s of on-target pouring fills it; 85% or more on target is a clean pour, under 40% messy.
+6. **Toppings.** The 8 ingredients sit in a row; a tap drops one straight down, and it lands only if the bowl, sweeping end to end at a steady speed, is under it. A miss can be dropped again. Three in and the bowl serves itself; there is no Serve or Toss button.
+7. **Pay.** Every served bowl pays $1.50. All three right adds a $0.50 tip, $0.50 more for a clean pour, half for a messy one, double for a New Yorker. Out of time after the drop, the customer takes the bowl as it is: paid without a tip if two of three are in, otherwise nothing. Out of time while still pulling, they leave. Noodle fineness earns nothing extra: silky is required.
+8. **Difficulty only in timing and the bowl.** Each level (every 3 perfect, non-messy bowls, up to 6) speeds up the pull rhythm, narrows its window, and makes the bowl faster and jumpier. Every customer has the same 56 s of patience. Weekday and weekend differ only in New Yorker odds (1 in 10, 1 in 3); with no days yet, every shift is a weekday.
+9. **Sound** reuses Breakfast Rush's kitchen sounds: a pop for a good pull, a thud for a snap or miss, a sizzle when an item lands, the bell on serve.
+
+## Downtown layout and storefronts (2026-12-20, decided with Meghan on the art canvas)
+
+1. **Doors as tall as the NPCs.** Every shop's ground floor is two tiles tall, so door openings are 24 px, the height of an NPC. Doors, shop windows and the theatre glass doors are tall two-tile pictures (an upper piece in the decor layer over the wall, a lower piece on the door row). Each building grew one row upward; door rows did not move. The Co-op cannot grow (Main Street above, the river below), so its name board sits on its roof.
+2. **Railroad Street moved west, to columns 22-25.** Walking north from Main Street: Baba Louie's on the west corner with SoCo above it; Coco's on the east corner with the Triplex above it (the Triplex backs onto the north edge, where the fence stops for it). Then Steam and GB Eats continue east along Main Street. The Mahaiwe and the Co-op did not move. Trees and a lamp moved to make room.
+3. **GB Eats** is black with a solid green awning and a white-lettered black name board, the red door in the middle and one big diner window on each side.
+

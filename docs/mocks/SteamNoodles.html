@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Steam noodle pull</title>
+<meta name="claude:search" content="A playable pixel-art prototype of a hand-pulled noodle minigame for a ramen shop called Steam. Tap in rhythm to fold and pull dough, doubling the strands up to 128, then hold to steer a jug and keep the broth stream over a bowl that slides along the counter, then drop one meat and two toppings into the moving bowl and serve. Orange, white and black noodle-bar look with small flower decals, like a retro cooking game.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#2b2230;--ink:#fffaf3;--or:#e8732a;--mute:#cdbfb4}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 VT323,monospace;overflow-x:clip}
+h1,h2{font-family:'Press Start 2P',monospace;font-weight:400;line-height:1.3;margin:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{max-width:1000px;margin:0 auto;padding:22px 16px 12px;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline}
+header h1{font-size:22px;color:var(--or)}
+header p{margin:0;font-size:20px;color:var(--mute)}
+.frame{max-width:1000px;margin:0 auto;padding:0 16px}
+.case{background:var(--or);padding:12px;border:3px solid #fffaf3;box-shadow:0 0 0 3px #111}
+canvas{display:block;width:100%;aspect-ratio:16/9;image-rendering:pixelated;touch-action:none;background:#e8732a;cursor:pointer;user-select:none;-webkit-user-select:none}
+.keys{margin:8px 0 0;color:var(--mute);font-size:18px}
+</style>
+<header><h1>Steam</h1><p>Hand-pulled noodles · minigame prototype</p></header>
+<div class="frame">
+  <div class="case"><canvas id="game" width="960" height="540" aria-label="Noodle pulling game"></canvas></div>
+  <p class="keys">Keyboard: Space pulls, hold Space to pour, 1–8 drop toppings.</p>
+</div>
+
+<style>
+.notes{max-width:1000px;margin:0 auto;padding:26px 16px 48px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:26px}
+.notes h2{font-size:12px;color:var(--or);margin-bottom:12px}
+.notes p{margin:0 0 10px}
+.row{display:flex;justify-content:space-between;gap:12px;border-bottom:1px dashed #5a4d5e;padding:3px 0}
+.row b{font-weight:400;color:var(--or);white-space:nowrap}
+.small{color:var(--mute);font-size:15px;margin-top:10px}
+</style>
+<section class="notes">
+  <div>
+    <h2>One step at a time</h2>
+    <p><b style="color:var(--or);font-weight:400">Pull.</b> Only the hands and dough are on screen. Tap when the dough goes taut and TAP appears: each good pull doubles the strands, from 1 up to 128, and speeds up the rhythm. Off the beat, it snaps and you start again. There is no Done button: the noodles have to reach 128 strands, silky, and then they go straight to the pour.</p>
+    <p><b style="color:var(--or);font-weight:400">Pour.</b> The noodles drop into a bowl that starts sliding along the counter. Hold to push the jug right; let go and it drifts left. Keep the broth stream over the bowl until it is full. Broth that misses splashes on the counter.</p>
+    <p><b style="color:var(--or);font-weight:400">Toppings.</b> The eight toppings appear across the top, shown as pictures like on the ticket. Tap one to drop it straight down; the bowl sweeps steadily from end to end under the row, so time your drop; it lands only if the bowl is underneath. A miss falls on the counter and can be dropped again. Once three toppings are in, the bowl serves itself. If the customer's tape runs out first, whatever bowl you have is served as it is.</p>
+  </div>
+  <div>
+    <h2>Pay per bowl</h2>
+    <div class="row"><span>Any served bowl</span><b>$1.50</b></div>
+    <div class="row"><span>Perfect, all 3 toppings right</span><b>+$0.50 tip</b></div>
+    <div class="row"><span>Clean pour, 85%+ on target</span><b>+$0.50</b></div>
+    <div class="row"><span>Messy pour, under 40%</span><b>tip halved</b></div>
+    <div class="row"><span>A wrong topping</span><b>$1.50, no tip</b></div>
+    <div class="row"><span>Time out, 2 of 3 right</span><b>$1.50, no tip</b></div>
+    <div class="row"><span>Time out, fewer right</span><b>no pay</b></div>
+    <div class="row"><span>Time out before Done</span><b>they leave</b></div>
+    <div class="row"><span>New Yorker</span><b>tip ×2</b></div>
+  </div>
+  <div>
+    <h2>Shift and difficulty</h2>
+    <div class="row"><span>Shift length</span><b>2 min</b></div>
+    <div class="row"><span>Patience, every customer</span><b>56 s</b></div>
+    <div class="row"><span>New Yorker odds, weekday</span><b>1 in 10</b></div>
+    <div class="row"><span>New Yorker odds, weekend</span><b>1 in 3</b></div>
+    <div class="row"><span>Pour: bowl wanders at</span><b>42 px/s</b></div>
+    <div class="row"><span>Toppings: bowl sweeps at</span><b>110 px/s</b></div>
+    <div class="row"><span>New Yorker bowl</span><b>25–30% faster</b></div>
+    <div class="row"><span>Pour to full, on target</span><b>5 s</b></div>
+    <div class="row"><span>Pull window, level 1</span><b>about a third of each stretch</b></div>
+    <div class="row"><span>Level up</span><b>every 3 perfect bowls</b></div>
+    <div class="row"><span>Each level</span><b>tighter, faster pulls; faster, jumpier bowl</b></div>
+    <p class="small">Weekday and weekend differ only in how many New Yorkers come in. All the numbers are first guesses for tuning.</p>
+  </div>
+</section>
+
+<script>
+{
+const cv = document.getElementById('game');
+const c = cv.getContext('2d');
+const W = 480, H = 270;
+c.setTransform(2, 0, 0, 2, 0, 0);
+c.imageSmoothingEnabled = false;
+
+const bgc = document.createElement('canvas');
+bgc.width = W; bgc.height = H;
+const bg = bgc.getContext('2d');
+let g = bg;
+
+const C = {
+  or: '#e8732a', orL: '#f39a55', orD: '#b8531a', wh: '#fffaf3', ink: '#2b2230', ink2: '#3a2f3f',
+  st: '#cfc9cf', stD: '#8f8896', dough: '#efd9a8', doughD: '#d2b47c', broth: '#e0a95a', brothD: '#c98d3f',
+  skin: '#f0c39a', skinD: '#d39f74', red: '#d23a2a', teal: '#3f8f7a', taxi: '#f7d24a', noodle: '#f8ebc2', glass: '#bfe3ef'
+};
+
+const R = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
+const disc = (cx, cy, r, col) => { for (let dy = -r; dy <= r; dy++) { const w = Math.floor(Math.sqrt(r * r - dy * dy) + 0.35); R(cx - w, cy + dy, 2 * w + 1, 1, col); } };
+const oval = (cx, cy, rx, ry, col) => { for (let dy = -ry; dy <= ry; dy++) { const w = Math.round(rx * Math.sqrt(Math.max(0, 1 - (dy / (ry + 0.5)) ** 2))); R(cx - w, cy + dy, 2 * w, 1, col); } };
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+// Simple five-petal flower, 7x7. (x, y) + 2 is its middle.
+const FLOWER = ['..###..', '..###..', '##.#.##', '##ooo##', '..ooo..', '.##.##.', '.##.##.'];
+function flower(x, y, p, ctr) {
+  FLOWER.forEach((row, j) => { for (let i = 0; i < 7; i++) { const ch = row[i]; if (ch !== '.') R(x - 1 + i, y - 1 + j, 1, 1, ch === 'o' ? ctr : p); } });
+}
+
+const MEATS = ['pork', 'beef', 'shrimp'];
+const TOPS = ['egg', 'nori', 'corn', 'scallion', 'chili'];
+const BINS = [...MEATS, ...TOPS];
+const NAME = { pork: 'Pork', beef: 'Ground beef', shrimp: 'Shrimp', egg: 'Egg', nori: 'Nori', corn: 'Sweet corn', scallion: 'Scallions', chili: 'Chili oil' };
+
+function icon(id, ox, oy, s) {
+  const P = (x, y, w, h, col) => R(ox + x * s, oy + y * s, w * s, h * s, col);
+  const D = (cx, cy, r, col) => { for (let dy = -r; dy <= r; dy++) { const w = Math.floor(Math.sqrt(r * r - dy * dy) + 0.35); P(cx - w, cy + dy, 2 * w + 1, 1, col); } };
+  if (id === 'pork') { D(8, 8, 7, '#8a4a35'); D(8, 8, 6, '#c97a5c'); D(8, 8, 4, '#f1c7a8'); D(8, 8, 2, '#c97a5c'); P(8, 7, 1, 1, '#f1c7a8'); }
+  else if (id === 'beef') { [[3,6],[6,3],[9,5],[12,4],[4,9],[7,8],[10,9],[3,12],[6,12],[9,12],[12,11]].forEach(([x, y], i) => { P(x, y, 3, 3, '#6e3a24'); P(x, y, 2, 1, i % 2 ? '#a35a35' : '#8a4a2c'); }); }
+  else if (id === 'shrimp') {
+    for (let k = 0; k <= 13; k++) { const a = -2.2 + k * 0.29; const x = Math.round(8 + Math.cos(a) * 5), y = Math.round(8 + Math.sin(a) * 5); P(x - 1, y - 1, 3, 3, '#f08a5d'); }
+    for (let k = 1; k <= 13; k += 3) { const a = -2.2 + k * 0.29; P(Math.round(8 + Math.cos(a) * 5), Math.round(8 + Math.sin(a) * 5), 1, 1, '#fff1e6'); }
+    P(1, 10, 3, 2, '#e0553a'); P(0, 12, 3, 2, '#e0553a'); P(5, 2, 1, 1, C.ink);
+  }
+  else if (id === 'egg') {
+    for (let dy = -7; dy <= 7; dy++) { const w = Math.round(6 * Math.sqrt(Math.max(0, 1 - (dy / 7.5) ** 2))); P(8 - w, 8 + dy, 2 * w + 1, 1, C.ink); }
+    for (let dy = -6; dy <= 6; dy++) { const w = Math.round(5 * Math.sqrt(Math.max(0, 1 - (dy / 6.5) ** 2))); P(8 - w, 8 + dy, 2 * w + 1, 1, '#fffaf3'); }
+    D(8, 9, 3, '#f2a23a'); D(8, 9, 1, '#f9c95c');
+  }
+  else if (id === 'nori') { P(3, 1, 10, 14, '#173025'); P(4, 2, 8, 12, '#1f3a2b'); P(5, 2, 1, 12, '#2f5440'); P(9, 2, 1, 12, '#2f5440'); }
+  else if (id === 'corn') {
+    const K = ['.kkkk.', 'kllyyk', 'kyyyYk', '.kyYk.', '..kk..'], col = { k: C.ink, l: '#fff0a0', y: '#f7d24a', Y: '#d9a520' };
+    [[1, 1], [9, 1], [5, 6], [1, 11], [10, 11]].forEach(([x, y]) => K.forEach((row, j) => { for (let i = 0; i < 6; i++) if (row[i] !== '.') P(x + i, y + j, 1, 1, col[row[i]]); }));
+  }
+  else if (id === 'scallion') { [[4,4],[11,4],[7,9],[12,12],[3,12]].forEach(([x, y]) => { D(x, y, 2, '#4f9a32'); P(x, y, 1, 1, '#d8f0b0'); }); }
+  else if (id === 'chili') {
+    const G = ['', '', '...kkkkkkkkkk...', '..kwwwwwwwwwwk..', '.kwDDEDDoDDEDwk.', '.kwDyDDEDDyDDwk.', '.kwEDoDDyDDoEwk.', '..kwwwwwwwwwwk..', '..kwswswswswsk..', '..kwswswswswsk..', '...kwswswswsk...', '...kwswswswsk...', '....kwswswsk....', '....kkkkkkkk....'];
+    const col = { k: C.ink, w: '#fffaf3', s: '#dcd6dc', D: '#7a140c', E: '#55090a', o: '#f39a55', y: '#f7d24a' };
+    G.forEach((row, j) => { for (let i = 0; i < row.length; i++) if (row[i] !== '.') P(i, j, 1, 1, col[row[i]]); });
+  }
+}
+
+// ---------- layout ----------
+const TX = 12, TY = 12, TW = 112, TH = 76;
+const WALL_END = 214;
+const DONE = { x: 180, y: 232, w: 120, h: 28 };
+const PULL_CX = 240, PULL_Y = 168;
+const BOWL_REST = 240, BOWL_TOP = 168, BOWL_RX = 56;
+const LANE = { min: 92, max: 388 };
+const JUG = { min: 64, max: 416, y: 96 };
+const TOP_SLOT = i => ({ x: 42 + i * 50, y: 96, w: 44, h: 38 });
+const SWEEP = { min: 64, max: 416 };
+const inR = (p, r) => p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h;
+
+function drawBackground() {
+  g = bg;
+  R(0, 0, W, WALL_END, C.or);
+  for (let row = 0, y = 100; y < WALL_END - 10; y += 20, row++) {
+    for (let x = (row % 2) * 14 + 8; x < W; x += 28) {
+      const white = ((x * 7 + y * 3) % 5) === 0;
+      flower(x, y, white ? C.wh : C.orL, white ? C.or : C.orD);
+    }
+  }
+  R(0, 90, W, 2, C.orD);
+  R(4, 8, 126, 3, C.ink); R(36, 6, 2, 3, C.ink); R(98, 6, 2, 3, C.ink);
+  R(328, 3, 149, 86, C.wh); R(330, 5, 145, 82, C.ink);
+  flower(334, 9, C.wh, C.or); flower(466, 9, C.wh, C.or); flower(334, 77, C.wh, C.or); flower(466, 77, C.wh, C.or);
+  R(336, 40, 133, 1, C.or);
+  R(0, WALL_END, W, 6, C.ink);
+  R(0, WALL_END + 6, W, H - WALL_END - 6, C.wh);
+  R(0, WALL_END + 6, W, 3, C.or);
+  for (let x = 0; x < W; x += 16) R(x, WALL_END + 9, 1, H, '#eadfd3');
+  for (let y = WALL_END + 22; y < H; y += 16) R(0, y, W, 1, '#eadfd3');
+  for (let x = 40; x < W; x += 120) flower(x, 263, C.ink, C.wh);
+}
+
+// ---------- state ----------
+let S;
+let best = 0;
+const rnd = (a, b) => a + Math.random() * (b - a);
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const weekend = () => S.day === 'weekend';
+const emptyBowl = () => ({ noodles: 0, fill: 0, pourQ: null, items: [], x: BOWL_REST });
+const freshPull = () => ({ phase: 0, strands: 1, pulls: 0, lastCycle: -1, snapT: 0, flashT: 0 });
+
+function newState(day) {
+  return {
+    mode: 'play', day, t: 120, money: 0, tips: 0, served: 0, level: 1, perfectRun: 0, bestPull: 0, nextId: 1,
+    ticket: null, nextT: 0.4, stage: 'pull', stageT: 0,
+    pull: freshPull(), bowl: emptyBowl(), pour: null, wander: null,
+    falling: [], splats: [], spills: [], pops: [], steam: [], drops: []
+  };
+}
+
+function newTicket() {
+  const tops = [...TOPS].sort(() => Math.random() - 0.5).slice(0, 2);
+  const ny = Math.random() < (weekend() ? 1 / 3 : 1 / 10); // the only weekday/weekend difference
+  const pat = PATIENCE;
+  return { id: S.nextId++, meat: pick(MEATS), tops, ny, patience: pat, maxPatience: pat, age: 0, leave: null };
+}
+
+// Difficulty lives only in the noodle tap timing and the bowl's speed and erraticness.
+const PATIENCE = 56;
+const period = () => 1.5 * 0.92 ** S.pull.pulls * 0.94 ** (S.level - 1);
+const thresh = () => Math.min(0.95, 0.72 + 0.012 * S.pull.pulls + 0.025 * (S.level - 1));
+const stretch = () => (1 - Math.cos(S.pull.phase)) / 2;
+const cycleOf = ph => Math.floor(ph / (2 * Math.PI));
+function grade(n) {
+  if (n >= 128) return { name: 'Silky' };
+  if (n >= 64) return { name: 'Fine' };
+  if (n >= 16) return { name: 'Medium' };
+  if (n >= 2) return { name: 'Thick' };
+  return { name: '' };
+}
+const money = v => '$' + v.toFixed(2);
+function pop(text, x, y, col) { S.pops.push({ text, x, y, t: 1, col: col || C.wh }); }
+function setStage(st) { S.stage = st; S.stageT = 0; }
+
+// ---------- sound ----------
+let ac = null;
+function tone(f, d, type = 'square', v = 0.05, slide = 0) {
+  if (!ac) return;
+  const o = ac.createOscillator(), gn = ac.createGain();
+  o.type = type; o.frequency.value = f;
+  if (slide) o.frequency.exponentialRampToValueAtTime(f * slide, ac.currentTime + d);
+  gn.gain.setValueAtTime(v, ac.currentTime); gn.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + d);
+  o.connect(gn).connect(ac.destination); o.start(); o.stop(ac.currentTime + d);
+}
+function wakeAudio() { try { if (!ac) ac = new AudioContext(); if (ac.state === 'suspended') ac.resume(); } catch (e) { ac = null; } }
+
+// ---------- actions ----------
+function pullTap() {
+  const P = S.pull;
+  if (S.mode !== 'play' || S.stage !== 'pull' || P.snapT > 0) return;
+  if (P.strands >= 128) return;
+  const cyc = cycleOf(P.phase);
+  if (cyc === P.lastCycle) return;
+  if (stretch() >= thresh()) {
+    P.strands *= 2; P.pulls++; P.lastCycle = cyc; P.flashT = 0.3;
+    S.bestPull = Math.max(S.bestPull, P.strands);
+    tone(330 * 2 ** (P.pulls / 4), 0.09, 'square', 0.045);
+    if (P.strands >= 128) { P.autoT = 0.5; pop('SILKY!', PULL_CX, 112, C.taxi); }
+  } else {
+    P.snapT = 0.7; P.strands = 1; P.pulls = 0;
+    pop('SNAP!', PULL_CX, 112, C.ink);
+    tone(160, 0.25, 'sawtooth', 0.05, 0.4);
+  }
+}
+
+function done() {
+  if (S.stage !== 'pull') return;
+  if (S.pull.strands < 2) { pop('Pull it first', PULL_CX, 112, C.ink); return; }
+  S.bowl = emptyBowl(); S.bowl.x = 560; S.bowl.noodles = S.pull.strands;
+  setStage('drop');
+  tone(220, 0.15, 'triangle', 0.06, 0.6);
+}
+
+function startPour() {
+  const ny = S.ticket && S.ticket.ny;
+  S.wander = { target: rnd(LANE.min, LANE.max), retarget: 0.8, speed: 42 * (ny ? 1.3 : 1) * (1 + 0.1 * (S.level - 1)) };
+  S.pour = { lx: (JUG.min + JUG.max) / 2, lv: 0, on: 0, off: 0, dripT: 0, isOn: false };
+  setStage('pour');
+  tone(587, 0.1, 'square', 0.04);
+}
+
+function dropTopping(i) {
+  if (S.stage !== 'top') return;
+  const id = BINS[i];
+  if (S.bowl.items.includes(id) || S.falling.some(f => f.id === id)) { pop('Already in', TOP_SLOT(i).x + 26, 150, C.wh); return; }
+  if (S.bowl.items.length + S.falling.length >= 3 || S.serveT) return;
+  const r = TOP_SLOT(i);
+  S.falling.push({ id, x: r.x + 6, y: r.y + 3, vy: 0 });
+  tone(700, 0.05, 'square', 0.03);
+}
+
+function resetToPull() {
+  S.bowl = emptyBowl(); S.pour = null; S.wander = null; S.falling = []; S.splats = []; S.spills = []; S.serveT = 0;
+  S.pull = freshPull();
+  setStage('pull');
+}
+
+// A bowl serves itself once three toppings are in it, or when the customer's tape runs out.
+// right = how many of the ticket's three items are in the bowl.
+// 3 right: pay + tip. Three items in with a wrong one, or out of time with 2 right: pay, no tip.
+// Out of time with fewer than 2 right: no pay.
+function serveBowl(timeUp) {
+  const b = S.bowl, tk = S.ticket;
+  if (!tk || tk.leave) return;
+  const want = [tk.meat, ...tk.tops];
+  const right = want.filter(x => b.items.includes(x)).length;
+  const gr = grade(b.noodles);
+  const pourQ = b.pourQ || 'messy';
+  let pay = 0, tip = 0, label;
+  if (right === 3) {
+    pay = 1.5;
+    tip = 0.5 + (pourQ === 'clean' ? 0.5 : 0);
+    if (pourQ === 'messy') tip *= 0.5;
+    if (tk.ny) tip *= 2;
+    label = 'Perfect! +' + money(pay + tip);
+  } else if (!timeUp || right === 2) { pay = 1.5; label = '+' + money(pay) + ' no tip'; }
+  else label = 'No pay';
+  S.money += pay + tip; S.tips += tip; S.served++;
+  const wrong = pay ? 0 : 2;
+  if (right === 3 && pourQ !== 'messy') {
+    S.perfectRun++;
+    if (S.perfectRun % 3 === 0 && S.level < 6) { S.level++; pop('Level ' + S.level + '!', 402, 70, C.taxi); }
+  }
+  pop(label, TX + TW / 2, TY + 30, wrong >= 2 ? C.red : C.wh);
+  tk.leave = { kind: 'served', t: 0 };
+  resetToPull();
+  wrong >= 2 ? tone(140, 0.3, 'sawtooth', 0.05, 0.6) : (tone(660, 0.08, 'square', 0.04), setTimeout(() => tone(990, 0.12, 'square', 0.04), 80));
+}
+
+// ---------- input state ----------
+let holdPtr = false, holdKey = false;
+
+// ---------- update ----------
+function wanderBowl(dt) {
+  const w = S.wander, b = S.bowl;
+  w.retarget -= dt;
+  if (w.retarget <= 0 || Math.abs(w.target - b.x) < 1) { w.target = rnd(LANE.min, LANE.max); w.retarget = rnd(0.5, 1.4) / (1 + 0.1 * (S.level - 1)); }
+  const step = w.speed * dt, d = w.target - b.x;
+  b.x += Math.abs(d) < step ? d : Math.sign(d) * step;
+}
+
+function update(dt) {
+  for (const p of S.pops) { p.t -= dt * 1.1; p.y -= dt * 14; }
+  S.pops = S.pops.filter(p => p.t > 0);
+  for (const d of S.drops) { d.x += d.vx * dt; d.y += d.vy * dt; d.vy += 300 * dt; d.life -= dt; }
+  S.drops = S.drops.filter(d => d.life > 0);
+  for (const s of S.steam) { s.y -= 16 * dt; s.x += s.vx * dt; s.life -= dt; }
+  S.steam = S.steam.filter(s => s.life > 0);
+  for (const sp of S.splats) sp.t -= dt;
+  S.splats = S.splats.filter(sp => sp.t > 0);
+
+  if (S.mode !== 'play') return;
+  S.t -= dt;
+  if (S.t <= 0) { S.t = 0; S.mode = 'end'; best = Math.max(best, S.money); holdPtr = holdKey = false; tone(392, 0.2, 'square', 0.05); setTimeout(() => tone(523, 0.35, 'square', 0.05), 200); return; }
+  S.stageT += dt;
+
+  const P = S.pull, b = S.bowl;
+  if (S.stage === 'pull') {
+    P.flashT = Math.max(0, P.flashT - dt);
+    if (P.autoT) { P.autoT -= dt; if (P.autoT <= 0) { P.autoT = 0; done(); } }
+    if (P.snapT > 0) { P.snapT -= dt; if (P.snapT <= 0) { P.snapT = 0; P.phase = 0; P.lastCycle = -1; } }
+    else P.phase += (2 * Math.PI / period()) * dt;
+  } else if (S.stage === 'drop') {
+    const k = Math.min(1, S.stageT / 0.45);
+    b.x = 560 + (BOWL_REST - 560) * (1 - (1 - k) ** 3);
+    if (S.stageT >= 1.0) startPour();
+  } else if (S.stage === 'pour') {
+    const p = S.pour, hold = holdPtr || holdKey;
+    const ease = Math.min(1, 0.3 + S.stageT / 1); // starts in the middle and drifts left slowly at first
+    p.lv = clamp(p.lv + (hold ? 380 : -440 * ease) * dt, -200 * ease, 180);
+    p.lx += p.lv * dt;
+    if (p.lx < JUG.min) { p.lx = JUG.min; p.lv = Math.abs(p.lv) * 0.25; }
+    if (p.lx > JUG.max) { p.lx = JUG.max; p.lv = -Math.abs(p.lv) * 0.25; }
+    wanderBowl(dt);
+    p.isOn = Math.abs(p.lx - b.x) < BOWL_RX - (S.level === 1 ? 6 : 12);
+    if (p.isOn) { b.fill += dt / 5; p.on += dt; }
+    else {
+      p.off += dt; p.dripT -= dt;
+      if (p.dripT <= 0) {
+        p.dripT = 0.1;
+        for (let k = 0; k < 3; k++) S.drops.push({ x: p.lx, y: WALL_END - 2, vx: rnd(-50, 50), vy: rnd(-80, -30), life: 0.35 });
+        if (S.spills.length < 50) S.spills.push({ x: p.lx + rnd(-5, 5), w: Math.round(rnd(4, 9)) });
+      }
+    }
+    if (b.fill >= 1) {
+      b.fill = 1;
+      const acc = p.on / (p.on + p.off);
+      b.pourQ = acc >= 0.85 ? 'clean' : acc >= 0.4 ? 'ok' : 'messy';
+      pop(b.pourQ === 'clean' ? 'Clean pour!' : b.pourQ === 'ok' ? 'OK pour' : 'Messy pour', b.x, 124, b.pourQ === 'messy' ? C.red : C.wh);
+      tone(b.pourQ === 'messy' ? 200 : 784, 0.12, 'square', 0.04);
+      S.pour = null; holdKey = holdPtr = false;
+      setStage('top');
+      const ny = S.ticket && S.ticket.ny;
+      S.sweep = { dir: b.x < 240 ? 1 : -1, speed: 110 * (ny ? 1.25 : 1) * (1 + 0.08 * (S.level - 1)) };
+    }
+  } else if (S.stage === 'top') {
+    const sw = S.sweep;
+    b.x += sw.dir * sw.speed * dt;
+    if (b.x >= SWEEP.max) { b.x = SWEEP.max; sw.dir = -1; }
+    if (b.x <= SWEEP.min) { b.x = SWEEP.min; sw.dir = 1; }
+    if (Math.random() < 4 * dt) S.steam.push({ x: b.x + rnd(-30, 30), y: BOWL_TOP - 4, vx: rnd(-4, 4), life: rnd(0.8, 1.4) });
+    for (const f of S.falling) {
+      f.vy += 420 * dt; f.y += f.vy * dt;
+      const cx = f.x + 16;
+      if (!f.missed && f.y + 28 >= BOWL_TOP) {
+        if (Math.abs(cx - b.x) < BOWL_RX - 10) { f.landed = true; b.items.push(f.id); tone(520, 0.06, 'square', 0.035); }
+        else f.missed = true;
+      }
+      if (f.missed && f.y + 32 >= WALL_END) { f.gone = true; S.splats.push({ id: f.id, x: f.x, t: 0.6 }); pop('Miss', cx, WALL_END - 30, C.ink); tone(150, 0.1, 'triangle', 0.04); }
+    }
+    S.falling = S.falling.filter(f => !f.landed && !f.gone);
+    if (b.items.length >= 3 && !S.serveT) S.serveT = 0.45;
+    if (S.serveT) { S.serveT -= dt; if (S.serveT <= 0) { S.serveT = 0; serveBowl(false); } }
+  }
+
+  const tk = S.ticket;
+  if (!tk) {
+    S.nextT -= dt;
+    if (S.nextT <= 0) { S.ticket = newTicket(); tone(880, 0.05, 'square', 0.03); }
+  } else if (tk.leave) {
+    tk.leave.t += dt;
+    if (tk.leave.t >= (tk.leave.kind === 'gone' ? 0.95 : 0.6)) { S.ticket = null; S.nextT = 1.0; }
+  } else {
+    tk.age += dt; tk.patience -= dt;
+    if (tk.patience <= 0) {
+      tk.patience = 0;
+      if (S.stage !== 'pull') { pop("Time's up!", 240, 120, C.taxi); serveBowl(true); }
+      else { tk.leave = { kind: 'gone', t: 0 }; pop('They left!', TX + TW / 2, TY + 30, C.red); tone(110, 0.4, 'sawtooth', 0.05, 0.7); }
+    }
+  }
+}
+
+// ---------- drawing ----------
+function text(str, x, y, size, col, align = 'left', font = 'VT323', maxW = 0) {
+  let s = size;
+  const f = () => `${s}px ${font === 'PS' ? "'Press Start 2P'" : 'VT323'}, monospace`;
+  c.font = f();
+  if (maxW) while (s > 8 && c.measureText(str).width > maxW) { s -= 1; c.font = f(); }
+  c.textAlign = align; c.textBaseline = 'top'; c.fillStyle = col;
+  c.fillText(str, x, y);
+}
+function outlined(str, x, y, size, col, font = 'VT323') {
+  // Dark words get a white outline so they stay readable; light words get an ink one.
+  const edge = col === C.ink ? C.wh : C.ink;
+  for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, 1], [-1, 1], [1, -1]]) text(str, x + dx, y + dy, size, edge, 'center', font);
+  text(str, x, y, size, col, 'center', font);
+}
+
+function drawTicket(tk) {
+  let x = TX, y = TY, alpha = 1;
+  if (tk.leave && tk.leave.kind === 'served') { y -= tk.leave.t * 60; alpha = 1 - tk.leave.t / 0.6; }
+  if (tk.age < 0.25) y -= (0.25 - tk.age) * 120;
+  c.globalAlpha = Math.max(0, alpha);
+  let border = C.ink;
+  if (tk.leave && tk.leave.kind === 'gone') border = Math.floor(tk.leave.t / 0.15) % 2 === 0 ? C.red : C.ink;
+  R(x - 2, y - 2, TW + 4, TH + 4, border);
+  R(x, y, TW, TH, C.wh);
+  R(x + TW / 2 - 5, y - 5, 10, 7, C.ink); R(x + TW / 2 - 4, y - 4, 8, 5, C.st);
+  text('No. ' + tk.id, x + 5, y + 3, 15, C.stD);
+  if (tk.ny) { R(x + TW - 30, y + 4, 25, 10, C.taxi); text('NYC', x + TW - 17.5, y + 3, 14, C.ink, 'center'); }
+  [tk.meat, ...tk.tops].forEach((id, k) => {
+    const yy = y + 18 + k * 17;
+    icon(id, x + 5, yy, 1);
+    text(NAME[id], x + 25, yy, 17, k === 0 ? C.orD : C.ink, 'left', 'VT323', TW - 30);
+  });
+  R(x + 5, y + 34, TW - 10, 1, '#eadfd3');
+  R(x, y + TH - 7, TW, 7, tk.ny ? C.taxi : C.teal);
+  const marks = Math.ceil(14 * tk.patience / tk.maxPatience);
+  for (let i = 0; i < marks; i++) R(x + 2 + i * 8, y + TH - 7 + (i % 2 ? 4 : 1), 4, 2, tk.ny ? C.ink : C.wh);
+  c.globalAlpha = 1;
+}
+
+const STEPS = [['pull', 'PULL'], ['pour', 'POUR'], ['top', 'TOP']];
+const HELP = {
+  pull: 'Tap to handpull noodles.',
+  drop: 'Into the bowl…',
+  pour: 'Hold to pour',
+  top: 'Click to drop toppings.'
+};
+function drawSteps() {
+  const cur = S.stage === 'drop' ? 'pour' : S.stage;
+  STEPS.forEach(([id, label], i) => {
+    const x = 140 + i * 62, y = 16, w = 56, h = 20, on = id === cur;
+    R(x - 1, y - 1, w + 2, h + 2, C.ink);
+    R(x, y, w, h, on ? C.wh : C.orD);
+    text(label, x + w / 2, y + 6, 8, on ? C.ink : C.or, 'center', 'PS');
+    if (i < 2) R(x + w + 1, y + 9, 4, 2, C.ink);
+  });
+  text(HELP[S.stage], 230, 46, 17, C.ink, 'center', 'VT323', 180);
+}
+
+function drawHands(lower) {
+  const P = S.pull, cx = PULL_CX, y0 = PULL_Y + lower;
+  const s = P.snapT > 0 ? 0.55 : S.stage === 'drop' ? 0.15 : stretch();
+  const half = 34 + 126 * s;
+  const L = cx - half, Rr = cx + half;
+  const live = S.stage === 'pull' && P.snapT <= 0 && P.strands < 128 && cycleOf(P.phase) !== P.lastCycle;
+  const glow = live && s >= thresh();
+
+  if (P.snapT > 0) {
+    const k = 1 - P.snapT / 0.7;
+    for (let i = 0; i < 26; i++) { R(L + 6 + i * 0.7, y0 + i + k * 8, 9, 3, C.dough); R(Rr - 15 - i * 0.7, y0 + i + k * 8, 9, 3, C.doughD); }
+  } else {
+    const n = P.strands;
+    const sag = 4 + 30 * (1 - s);
+    const lines = n === 1 ? 1 : Math.min(n, 16);
+    const thick = n === 1 ? 10 : n <= 4 ? 4 : n <= 16 ? 3 : n <= 32 ? 2 : 1;
+    const band = n === 1 ? 0 : Math.min(16, 3 + Math.log2(n) * 2);
+    for (let i = 0; i < lines; i++) {
+      const off = lines === 1 ? 0 : -band / 2 + band * i / (lines - 1);
+      const col = glow || P.flashT > 0 ? (i % 2 ? '#fff4d6' : '#ffffff') : (i % 2 ? C.doughD : C.dough);
+      for (let x = Math.round(L + 8); x <= Rr - 8; x++) {
+        const t = (x - L) / (Rr - L), bell = 4 * t * (1 - t);
+        const yy = y0 + sag * bell + off * (0.25 + 0.75 * bell);
+        if (n === 1) { R(x, yy - 5, 1, 7, glow ? '#ffffff' : C.dough); R(x, yy + 2, 1, 3, glow ? '#f4e3c0' : C.doughD); }
+        else R(x, yy - thick / 2, 1, thick, col);
+      }
+    }
+    if (glow) {
+      text('TAP', cx, y0 - 40, 16, C.ink, 'center', 'PS');
+      for (let i = 0; i < 5; i++) R(cx - 48 + i * 24 + Math.sin(P.phase * 3 + i) * 3, y0 - 12 - (i % 2) * 4, 3, 3, C.wh);
+    }
+  }
+  for (const [hx, dir] of [[L, -1], [Rr, 1]]) {
+    const x = Math.round(hx - 10), y = y0 - 10;
+    const sx = dir < 0 ? x - 28 : x + 20;
+    // orange sleeve, black cuff at the wrist, white flower
+    R(sx - 1, y - 4, 30, 26, C.ink); R(sx, y - 3, 28, 24, C.orD);
+    R(dir < 0 ? sx + 23 : sx, y - 3, 5, 24, C.ink);
+    flower(sx + (dir < 0 ? 9 : 13), y + 6, C.wh, C.ink);
+    // plain fist with the thumb on top
+    R(x - 1, y - 1, 22, 22, C.ink); R(x, y, 20, 20, C.skin);
+    const tx = dir < 0 ? x + 3 : x + 7;
+    R(tx - 1, y - 5, 12, 7, C.ink); R(tx, y - 4, 10, 5, C.skin);
+  }
+}
+
+function drawBowl() {
+  const b = S.bowl, cx = Math.round(b.x), top = BOWL_TOP, bottom = WALL_END;
+  for (let y = top; y < bottom - 2; y++) { const hw = Math.round(BOWL_RX - (y - top) * 0.5); R(cx - hw - 1, y, 2 * hw + 2, 1, C.ink); R(cx - hw, y, 2 * hw, 1, y >= top + 13 && y < top + 24 ? C.or : C.wh); }
+  flower(cx - 2, top + 16, C.ink, C.wh); flower(cx - 32, top + 16, C.wh, C.ink); flower(cx + 28, top + 16, C.wh, C.ink);
+  R(cx - 26, bottom - 3, 52, 3, C.ink);
+  oval(cx, top, BOWL_RX + 1, 7, C.ink); oval(cx, top, BOWL_RX - 1, 6, '#e9e2d8');
+  if (b.fill > 0) {
+    const ry = Math.max(1, Math.round(5 * Math.min(1, b.fill + 0.2)));
+    const rx = Math.round((BOWL_RX - 16) + 12 * b.fill);
+    oval(cx, top + 1, rx, ry, C.broth);
+    R(cx - rx + 8, top + 3, rx * 2 - 16, 1, C.brothD);
+  }
+  const n = b.noodles;
+  if (n) {
+    const lines = n >= 128 ? 14 : n >= 64 ? 11 : n >= 16 ? 8 : 5, th = n >= 32 ? 1 : 2;
+    for (let i = 0; i < lines; i++) {
+      const yy = top - 3 + i * (8 / lines);
+      for (let x = cx - 46; x <= cx + 46; x++) {
+        const dy = yy + Math.sin(x * 0.28 + i * 1.7) * 1.5 - top - 1;
+        if ((x - cx) ** 2 / 48 ** 2 + dy ** 2 / 5 ** 2 > 1) continue;
+        R(x, top + 1 + dy, 1, th, i % 3 === 0 ? '#e8d6a0' : C.noodle);
+      }
+    }
+  }
+  const slots = [[-44, -24], [-16, -27], [12, -24], [-30, -16], [-2, -16], [26, -16], [-46, -10], [30, -10]];
+  b.items.forEach((id, i) => { const [dx, dy] = slots[i % slots.length]; icon(id, cx + dx, top + dy, 2); });
+}
+
+function drawJug() {
+  const p = S.pour, x = Math.round(p.lx), y = JUG.y;
+  // trolley on the rail
+  R(x - 4, 92, 30, 3, C.ink);
+  // jug body: spout at x, body to the right
+  R(x + 1, y + 6, 34, 30, C.ink);
+  R(x + 2, y + 7, 32, 28, C.wh);
+  R(x + 2, y + 14, 32, 11, C.or);
+  flower(x + 15, y + 17, C.wh, C.ink);
+  R(x + 2, y + 7, 32, 3, '#eadfd3');
+  R(x + 34, y + 11, 8, 3, C.ink); R(x + 40, y + 11, 3, 18, C.ink); R(x + 34, y + 26, 8, 3, C.ink);
+  // spout
+  R(x - 6, y + 6, 9, 4, C.ink); R(x - 5, y + 7, 7, 2, C.wh); R(x - 7, y + 9, 3, 3, C.ink);
+  R(x + 2, y + 2, 32, 5, C.ink); R(x + 3, y + 3, 30, 3, C.broth);
+  // stream
+  const sx = x - 6, sy = y + 12;
+  const bottom = p.isOn ? BOWL_TOP - 1 : WALL_END;
+  for (let yy = sy; yy < bottom; yy++) R(sx + Math.round(Math.sin(yy * 0.5 + performance.now() / 60) * 0.7), yy, 4, 1, (yy % 5) ? C.broth : '#f0c27a');
+}
+
+function drawToppings() {
+  BINS.forEach((id, i) => {
+    const r = TOP_SLOT(i);
+    const used = S.bowl.items.includes(id) || S.falling.some(f => f.id === id);
+    R(r.x - 1, r.y - 1, r.w + 2, r.h + 2, C.ink);
+    R(r.x, r.y, r.w, r.h, used ? C.orD : C.wh);
+    if (i < 3) R(r.x, r.y + r.h - 3, r.w, 3, C.or);
+    c.globalAlpha = used ? 0.35 : 1;
+    icon(id, r.x + 6, r.y + 3, 2);
+    c.globalAlpha = 1;
+  });
+  for (const f of S.falling) icon(f.id, f.x, f.y, 2);
+  for (const sp of S.splats) { c.globalAlpha = Math.min(1, sp.t * 2); R(sp.x + 2, WALL_END - 4, 28, 4, C.ink); icon(sp.id, sp.x, WALL_END - 20, 1); icon(sp.id, sp.x + 14, WALL_END - 18, 1); c.globalAlpha = 1; }
+}
+
+function drawButton(b, label, on, fill) {
+  R(b.x - 1, b.y - 1, b.w + 2, b.h + 2, C.ink);
+  R(b.x, b.y, b.w, b.h, on ? fill : '#e2d8cf');
+  const dark = fill === C.or || fill === C.ink;
+  R(b.x, b.y + b.h - 3, b.w, 3, on ? (fill === C.or ? C.orD : fill === C.ink ? '#000000' : '#d9cbbd') : '#cfc3b8');
+  text(label, b.x + b.w / 2, b.y + b.h / 2 - (b.h > 32 ? 6 : 4), b.h > 32 ? 12 : 8, on ? (dark ? C.wh : C.ink) : '#a89a90', 'center', 'PS');
+}
+
+let buttons = [];
+function overlay() {
+  buttons = [];
+  c.globalAlpha = 0.6; R(0, 0, W, H, C.ink); c.globalAlpha = 1;
+  if (S.mode === 'title') {
+    const b = { x: 170, y: 116, w: 140, h: 38, act: () => start('weekday') };
+    drawButton(b, 'START', true, C.or);
+    buttons.push(b);
+    return;
+  }
+  const x = 104, y = 30, w = 272, h = 210;
+  R(x - 3, y - 3, w + 6, h + 6, C.ink); R(x - 2, y - 2, w + 4, h + 4, C.wh); R(x, y, w, h, C.wh);
+  R(x, y, w, 30, C.or); R(x, y + 30, w, 2, C.ink);
+  flower(x + 8, y + 12, C.wh, C.ink); flower(x + w - 13, y + 12, C.wh, C.ink);
+  text('SHIFT OVER', x + w / 2, y + 10, 12, C.wh, 'center', 'PS');
+  const rows = [['Bowls served', String(S.served)], ['Tips', money(S.tips)], ['Earned', money(S.money)], ['Best shift', money(best)]];
+  rows.forEach(([a, b], i) => { const yy = y + 46 + i * 24; text(a, x + 24, yy, 19, C.ink); text(b, x + w - 24, yy, 19, i === 2 ? C.orD : C.ink, 'right'); R(x + 24, yy + 19, w - 48, 1, '#eadfd3'); });
+  const b = { x: x + w / 2 - 70, y: y + h - 44, w: 140, h: 32, act: () => start('weekday') };
+  drawButton(b, 'START', true, C.or);
+  buttons.push(b);
+}
+
+function draw() {
+  g = c;
+  c.drawImage(bgc, 0, 0);
+
+  text('STEAM', 402, 13, 16, C.wh, 'center', 'PS');
+  text('hand-pulled noodles', 402, 29, 14, C.orL, 'center');
+  const tm = Math.ceil(S.t), mm = Math.floor(tm / 60), ss = String(tm % 60).padStart(2, '0');
+  text(mm + ':' + ss, 340, 44, 24, S.t < 15 && S.mode === 'play' ? C.taxi : C.wh);
+  text(money(S.money), 466, 44, 24, C.or, 'right');
+  text((weekend() ? 'Weekend' : 'Weekday') + ' · Lv ' + S.level, 402, 68, 15, '#cdbfb4', 'center');
+
+  if (S.ticket) drawTicket(S.ticket);
+  drawSteps();
+
+  const P = S.pull, st = S.stage;
+  if (st === 'pull' || st === 'drop') {
+    const k = st === 'drop' ? Math.max(0, (S.stageT - 0.45) / 0.45) : 0;
+    if (st === 'drop') drawBowl();
+    if (k < 1) { c.globalAlpha = 1 - k; drawHands(k * 30); c.globalAlpha = 1; }
+    if (st === 'pull') {
+      text(grade(P.strands).name, PULL_CX, 100, 14, P.strands >= 64 ? C.wh : C.ink, 'center', 'PS');
+    }
+  }
+  if (st === 'pour') {
+    for (const sp of S.spills) R(sp.x - sp.w / 2, WALL_END - 2, sp.w, 2, C.brothD);
+    drawBowl();
+    drawJug();
+    for (const d of S.drops) R(d.x, d.y, 2, 2, C.broth);
+    if (S.stageT < 2.5) text('HOLD', 240, 140, 12, C.wh, 'center', 'PS');
+  }
+  if (st === 'top') {
+    for (const s of S.steam) { c.globalAlpha = Math.min(0.5, s.life * 0.5); R(s.x, s.y, 3, 3, C.wh); }
+    c.globalAlpha = 1;
+    drawBowl();
+    drawToppings();
+  }
+
+  for (const p of S.pops) { c.globalAlpha = Math.min(1, p.t * 2); outlined(p.text, p.x, p.y, 18, p.col); }
+  c.globalAlpha = 1;
+
+  if (S.mode !== 'play') overlay(); else buttons = [];
+}
+
+// ---------- input ----------
+const pos = e => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height }; };
+let ptr = null;
+cv.addEventListener('pointerdown', e => {
+  wakeAudio();
+  const p = pos(e);
+  try { cv.setPointerCapture(e.pointerId); } catch (err) {}
+  ptr = { used: false };
+  if (S.mode !== 'play') return;
+  if (S.stage === 'pour') { holdPtr = true; ptr.used = true; return; }
+  if (S.stage === 'pull' && p.y > 90 && p.y < WALL_END + 20) { pullTap(); ptr.used = true; return; }
+  if (S.stage === 'top') { for (let i = 0; i < 8; i++) if (inR(p, TOP_SLOT(i))) { dropTopping(i); ptr.used = true; return; } }
+});
+const up = e => {
+  holdPtr = false;
+  if (!ptr) return;
+  const used = ptr.used; ptr = null;
+  if (!used) tap(pos(e));
+};
+cv.addEventListener('pointerup', up);
+cv.addEventListener('pointercancel', () => { ptr = null; holdPtr = false; });
+cv.addEventListener('contextmenu', e => e.preventDefault());
+
+function tap(p) {
+  if (S.mode !== 'play') { const b = buttons.find(b => inR(p, b)); if (b) b.act(); return; }
+}
+
+addEventListener('keydown', e => {
+  if (e.target.closest && e.target.closest('input,textarea')) return;
+  wakeAudio();
+  if (S.mode !== 'play') { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); start('weekday'); } return; }
+  if (e.key === ' ') { e.preventDefault(); if (S.stage === 'pour') holdKey = true; else if (!e.repeat) pullTap(); }
+  else if (/^[1-8]$/.test(e.key)) dropTopping(+e.key - 1);
+});
+addEventListener('keyup', e => { if (e.key === ' ') holdKey = false; });
+addEventListener('blur', () => { holdKey = holdPtr = false; });
+
+function start(day) { S = newState(day); holdKey = holdPtr = false; }
+
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  update(dt); draw();
+  requestAnimationFrame(frame);
+}
+
+function boot(data) {
+  best = (data && data.best) || 0;
+  drawBackground();
+  S = newState('weekday'); S.mode = 'title';
+  requestAnimationFrame(frame);
+}
+window.claude?.hot?.snapshot?.(() => ({ best }));
+window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>

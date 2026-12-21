@@ -73,6 +73,18 @@ export function isCandyShopResult(value: unknown): value is CandyShopResult {
         && typeof value.finished === 'boolean';
 }
 
+// Steam hands back { payCents, finished }. Like Coco's it never stamps the passport, and the pay goes nowhere
+// until the day loop. Its level starts at 1 every shift, so nothing is kept.
+export interface NoodleShopResult {
+    payCents: number;
+    // False when the player quit before the end of the shift.
+    finished: boolean;
+}
+
+export function isNoodleShopResult(value: unknown): value is NoodleShopResult {
+    return isRecord(value) && typeof value.payCents === 'number' && typeof value.finished === 'boolean';
+}
+
 export function stampCount(save: SaveData): number {
     return Object.values(save.stamps).filter(Boolean).length;
 }

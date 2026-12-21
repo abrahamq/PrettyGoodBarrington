@@ -10,11 +10,13 @@ import {
 } from './people.ts';
 import { CHARACTER_IDS } from '../data/characters.ts';
 import type { CandyId } from '../data/candyShop.ts';
+import type { IngredientId } from '../data/noodleShop.ts';
 import type { Flavor } from '../logic/scoopStack.ts';
 import { BREAKFAST_SPRITES, KITCHEN_BACKDROP, type BreakfastSpriteName } from './breakfast.ts';
 import { BAG_HEIGHT, BAG_WIDTH, CANDY_ART, CANDY_BAG, CANDY_SHOP_BACKGROUND, CANDY_SIZE } from './candyShop.ts';
 import { CLIPPERS, CLIPPERS_SIZE, LAWN_BACKGROUND } from './hedge.ts';
 import { LANE_COLORS, LANE_SHADES, SPARKLE, STAGE_BACKGROUND, STAGE_VALANCE, STAGE_VALANCE_HEIGHT, arrow } from './stage.ts';
+import { BOWL, INGREDIENT_ART, JUG, NOODLE_SHOP_BACKGROUND } from './noodleShop.ts';
 import { CONE, SCOOPS, SHOP_BACKGROUND } from './scoopShop.ts';
 import { discPath, rectPath } from './svgPath.ts';
 import { TITLE_BACKGROUND } from './titleBackground.ts';
@@ -40,7 +42,10 @@ export const TEXTURES = {
     lawnBackground: 'lawn-bg',
     clippers: 'clippers',
     candyShopBackground: 'cocos-bg',
-    candyBag: 'candy-bag'
+    candyBag: 'candy-bag',
+    noodleShopBackground: 'steam-bg',
+    noodleBowl: 'steam-bowl',
+    noodleJug: 'steam-jug'
 } as const;
 
 // Breakfast Rush sprites, one texture per prototype sprite: 'br-egg_easy', 'br-plate', and so on.
@@ -52,6 +57,11 @@ export function breakfastTexture(name: BreakfastSpriteName): string {
 export const CANDY_TEXTURES = Object.fromEntries(
     Object.keys(CANDY_ART).map((id) => [id, `candy-${id}`])
 ) as Record<CandyId, string>;
+
+// One 16x16 sprite per Steam ingredient, for the ticket, the row over the bowl, and the bowl itself.
+export const INGREDIENT_TEXTURES = Object.fromEntries(
+    Object.keys(INGREDIENT_ART).map((id) => [id, `steam-${id}`])
+) as Record<IngredientId, string>;
 
 // One note color per lane: left, down, up, right.
 export const NOTE_TEXTURES = ['note-left', 'note-down', 'note-up', 'note-right'];
@@ -105,6 +115,14 @@ export function generatePlaceholderTextures(scene: Scene): void {
     makeTexture(scene, TEXTURES.candyBag, BAG_WIDTH, BAG_HEIGHT, (graphics) => paintArt(graphics, CANDY_BAG));
     for (const id of Object.keys(CANDY_ART) as CandyId[]) {
         makeTexture(scene, CANDY_TEXTURES[id], CANDY_SIZE, CANDY_SIZE, (graphics) => paintArt(graphics, CANDY_ART[id]));
+    }
+
+    makeTexture(scene, TEXTURES.noodleShopBackground, 480, 270, (graphics) => paintArt(graphics, NOODLE_SHOP_BACKGROUND));
+    makeTexture(scene, TEXTURES.noodleBowl, BOWL.width, BOWL.height, (graphics) => paintArt(graphics, BOWL.layers));
+    makeTexture(scene, TEXTURES.noodleJug, JUG.width, JUG.height, (graphics) => paintArt(graphics, JUG.layers));
+    for (const id of Object.keys(INGREDIENT_ART) as IngredientId[]) {
+        const art = INGREDIENT_ART[id];
+        makeTexture(scene, INGREDIENT_TEXTURES[id], art.width, art.height, (graphics) => paintArt(graphics, art.layers));
     }
 
     for (const character of CHARACTER_IDS) {

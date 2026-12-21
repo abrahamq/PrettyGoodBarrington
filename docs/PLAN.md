@@ -532,7 +532,7 @@ The first step of the daily loop. See `docs/ARCHITECTURE.md` for how the code is
 
 - **Day logic in one place.** Put the calendar, opening hours, closing time, and curfew in `src/logic/day.ts` (pure, tested) and their numbers in `src/data/day.ts`. Scenes and minigames never check the weekday themselves.
 - **Clock.** The HUD clock shows the weekday and the time (it already does: `src/logic/clock.ts`). A new game starts on a Monday morning, so the first days are quiet. Speed the clock up so a whole day takes about 12–15 real minutes; today one game minute is 2 real seconds, which makes a day about 48 minutes.
-- **Shifts use clock time.** A minigame round is short in real time, so each shift moves the clock forward by a fixed amount (start with 1 game hour). A shop refuses a new shift when there isn't enough time left before closing.
+- **Shifts use clock time.** Use one clock rate everywhere: 1 real second is 1 game minute, on the street and inside minigames. A shift also costs 15 game minutes for the shopkeeper's intro and the walk to the next shop. So a Scoop Stack shift is about 35 game minutes, Curtain Call 73, Coco's 84 and Breakfast Rush 135 (see "Starting numbers" in Phase 12). A shop refuses a new shift when there isn't enough time left before closing.
 - **Opening hours.** Each stop can have its own hours in `src/data/stops.ts` (for example the Mahaiwe in the evening). Start with every stop open 9:00 AM–9:00 PM.
 - **Going home.** At closing time the HUD tells the player to go home. They walk to their home's door, or to the bus stop or parking spot at the edge of the map if they live out of town (Phase 12). Arriving ends the day.
 - **Curfew.** If the player isn't home by curfew (start with 11:00 PM), they pass out: they lose a share of the day's money (start with 25%) and wake up 2 hours late.
@@ -545,26 +545,40 @@ The first step of the daily loop. See `docs/ARCHITECTURE.md` for how the code is
 
 ### Phase 12 — Rent and where you live
 
-- **Rent.** Rent is due at the end of each day, on the DayEnd screen. All rent numbers go in `src/data/housing.ts` and the math in `src/logic/rent.ts`.
-- **Housing.** The player lives in one of a short ladder of places. Closer costs more; farther costs less but takes commute time out of both ends of the day. Starting ladder (rents and minutes to be tuned):
+- **Rent is weekly.** Rent is due every Sunday night, on the DayEnd screen. The game starts on a Monday, so the first rent comes after a full week of work. All rent numbers go in `src/data/housing.ts` and the math in `src/logic/rent.ts`.
+- **Housing.** The player lives in one of a short ladder of places. Closer costs more; farther costs less but leaves less play time each day, because the commute comes out of the day. The first two places have their numbers; the rest are to be tuned with the economy model (see "Starting numbers" below).
 
-| Place | Rent | Commute each way |
+| Place | Weekly rent | Play time each day |
 |---|---|---|
-| Room above a Main Street shop | highest | none |
-| Apartment elsewhere in Great Barrington | high | a short walk |
-| Housatonic | medium | short drive or bus |
-| Sheffield or Lee | low | longer drive |
-| Pittsfield | lowest | long drive |
+| Room above a Main Street shop | $1,000, rising to $1,100 after week 4 | the full day, 9:00 AM–9:00 PM |
+| Housatonic | $950 | the day ends at 8:00 PM (one hour less) |
+| Apartment elsewhere in Great Barrington | to be tuned | 30 minutes less |
+| Sheffield or Lee | to be tuned | 1 hour 30 minutes less |
+| Pittsfield | to be tuned | 2 hours 30 minutes less |
 
-- **Places on the map.** Town names are plain text, like the business names. Each place has a spawn point in the map's `interactables` layer. Commute is game minutes taken off the clock on arrival and when leaving; there is no second map.
-- **The choice.** Every 7 days the landlord raises the rent. The player chooses: pay the new rent and stay, or move one step farther for less rent and a shorter day. A choice screen shows both options with their rent and the hours left for work.
-- **Can't pay?** The player has to move to the next cheaper place. If they're already in the cheapest place, the run ends ("EVICTED"), showing the days survived; then a new run starts at day 1 with $0. Best scores and the character stay.
+- **Places on the map.** Town names are plain text, like the business names. Each place has a spawn point in the map's `interactables` layer. The lost play time is game minutes taken off the clock (Housatonic: the last bus leaves at 8:00 PM); there is no second map.
+- **The choice.** A lease runs 4 weeks. Every player starts in the room above a Main Street shop. At the end of week 4 the landlord raises its rent to $1,100. The player chooses: pay $1,100 and keep the full day, or move to Housatonic for $950 and lose an hour each day. Later leases rise 10% each time. A choice screen shows both options with their rent and the hours left for work.
+- **The choice should depend on skill.** With the starting numbers, the hour in Housatonic costs a novice about $86 a week, an average player $159 and an expert $237, against $150 a week saved in rent. So moving pays off for novices, and average and expert players should stay. Keep that true when tuning.
+- **Can't pay?** The player has to move to the next cheaper place. If they're already in the cheapest place, the run ends ("EVICTED"), showing the weeks survived; then a new run starts on Monday of week 1 with $0. Best scores and the character stay.
 - **Landlord.** A landlord NPC explains the loop in two sentences on day 1.
-- **Save:** add `housing`, `rentDueToday`, `nextRentRiseDay`, and `daysPaid`.
+- **Save:** add `housing`, `weeklyRent`, `leaseEndsWeek`, and `weeksPaid`.
 
-**Logic tests:** rent for each place and day, a rent rise every 7 days, commute minutes taken from the day, can't-pay moves you down a step, eviction at the bottom step, and the run reset.
+**Starting numbers.** These come from the economy model (the "Main Street Quest economy model" spreadsheet on claude.ai, which works out each job's game time, pay per shift and weekly pay for novice, average and expert players). They are starting values to tune in playtests; put each one in a data file, not in the logic.
 
-**Done when:** a new player understands the goal from the landlord without help, the rent screen offers "pay more or move farther" on day 8, moving farther visibly shortens the working day, and missing rent at the cheapest place ends the run.
+| Job | Pay rule |
+|---|---|
+| Scoop Stack | $2 per correct scoop, $5 for a win, $0.25 per second left on a win |
+| Curtain Call | $0.50 per Great, $0.25 per Good, $12 for a win |
+| Breakfast Rush | $7 per paid plate, plus the tips in Phase 4 |
+| Coco's Candy Shop | $1 × level × tip per customer (Phase 10) |
+| Trim the GB | $10 at 90% aim or higher, $7 at 70%, $5 at 50%, $3 below that |
+
+- **Busy days (Friday–Sunday):** jobs pay 30% more (except Coco's, which has more customers instead), and wins, hits and plates come 15% less often. New Yorkers are 1 in 10 customers on quiet days and 1 in 3 on busy days; in Scoop Stack, Curtain Call and Trim the GB they add 50% to the pay.
+- **What a week pays (closest home, two shifts of each job a day plus one Trim the GB):** about $1,260 for a novice, $2,320 for an average player and $3,660 for an expert. Against $1,000 rent, an average player keeps about $1,300 a week.
+
+**Logic tests:** weekly rent charged only on Sunday night, the rent rise at the end of each lease, play time lost for each place, can't-pay moves you down a step, eviction at the bottom step, and the run reset.
+
+**Done when:** a new player understands the goal from the landlord without help, rent is taken on Sunday night of week 1, the rent screen offers "pay $1,100 or move to Housatonic" at the end of week 4, living in Housatonic visibly ends the day at 8:00 PM, and missing rent at the cheapest place ends the run.
 
 ### Phase 13 — Busy weekends and New York visitors
 
@@ -582,10 +596,10 @@ The first step of the daily loop. See `docs/ARCHITECTURE.md` for how the code is
 - Delete `stamps` from the save (save version 2 already drops them), from `src/state/progress.ts`, from the stop data, and from dialogue. Rewrite shopkeeper lines that talk about stamps to talk about work and pay.
 - **HUD.** The clock box shows the weekday, the time, the money, and today's rent. It replaces the stamp count. Remove the Passport button and the P key.
 - Drop the Monument Mountain ending.
-- **Leaderboard.** The Worker in `worker/` ranks by stamps. Rank instead by most days paid in one run, then money earned in that run, then who got there first. Change the D1 columns (`stamps` goes; add `days_paid`), the API fields, and the Leaderboard scene. Old rows start at 0 days.
+- **Leaderboard.** The Worker in `worker/` ranks by stamps. Rank instead by most weeks of rent paid in one run, then money earned in that run, then who got there first. Change the D1 columns (`stamps` goes; add `weeks_paid`), the API fields, and the Leaderboard scene. Old rows start at 0 weeks.
 - Where a minigame's "Done when" says it stamps the passport (including Phases 3, 4, and 9), read that as "pays for the shift."
 
-**Done when:** no screen or line talks about stamps or a passport, the leaderboard ranks by days paid, and `npm test` and `npm run build` pass in both the game and `worker/`.
+**Done when:** no screen or line talks about stamps or a passport, the leaderboard ranks by weeks paid, and `npm test` and `npm run build` pass in both the game and `worker/`.
 
 ---
 

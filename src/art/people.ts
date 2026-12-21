@@ -381,6 +381,11 @@ export const NPC_ART = {
         { color: 'whiteCream', path: APRON },
         { color: 'pink', path: 'M5 13h7v1h-7z' }
     ]),
+    // Steam's noodle cook: the orange shirt of the puller's sleeves, a black apron, a white headband.
+    'npc-noodlecook': person({ hair: 'ink', skin: 'skinTan', neck: 'singerScarf', shirt: 'steamOrange', pants: 'ink' }, [
+        { color: 'ink', path: APRON },
+        { color: 'whiteCream', path: 'M3 2h10v1h-10z M7 12h3v1h-3z' }
+    ]),
     'npc-ranger': person({ hair: 'hairBrown', skin: 'skinTan', neck: 'singerScarf', shirt: 'paverJoint', pants: 'leafDark' }, [
         { color: 'bark', path: 'M5 0h6v3h-6z M1 3h14v1h-14z' },
         { color: 'mulchDark', path: 'M5 2h6v1h-6z' },

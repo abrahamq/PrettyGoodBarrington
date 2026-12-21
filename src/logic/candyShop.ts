@@ -1,13 +1,14 @@
 // Coco's Candy Shop rules. No Phaser here: each function takes a state and returns a new one, and the scene
 // only draws the state and passes on taps. The numbers are in src/data/candyShop.ts.
 //
-// A shift is 8 customers. Each one walks in, shows an order of candies in a bubble, and the bubble fades.
+// A shift lasts 2 minutes. Each customer walks in, shows an order of candies in a bubble, and the bubble fades
+// (a tap on a jar hides it early).
 // The player fills a bag from memory: each tap on a jar throws one candy in, every tap is final, and the bag
 // holds no more than the order. When it's full it goes to the customer by itself, and the bag is scored:
 // under half right, the customer leaves upset and pays nothing; half or more, they take it; all right is a
-// perfect bag with a bigger tip. Then the next customer walks in.
+// perfect bag with a bigger tip. Then the next customer walks in, until the 2 minutes are up.
 //
-// The player's level (1-6) sets how big and how fast orders are. 5 perfect bags move it up; 2 upset
+// The player's level (1-6) sets how big orders are. 5 perfect bags move it up; 2 upset
 // customers in a row move it down. An NY visitor orders one level above the player.
 // Money is counted in cents. It's worked out and shown, but nothing banks it yet (no days or money in the save).
 import { CANDIES, CANDY_SHOP, type CandyId, type CandyLevel } from '../data/candyShop.ts';
@@ -198,15 +199,16 @@ export function isBagFull(state: CandyShopState): boolean {
     return state.bag.length >= state.customer.order.length;
 }
 
-// Throws one candy from jar `jar` (0-9, shelf order) into the bag. Only while filling, and never past
-// the size of the order. Every tap is final.
+// Throws one candy from jar `jar` (0-9, shelf order) into the bag, never past the size of the order. Every tap
+// is final. A tap while the order bubble shows hides it and counts as the first candy.
 export function tapJar(state: CandyShopState, jar: number): CandyShopState {
-    if (state.phase !== 'fill' || isBagFull(state) || jar < 0 || jar >= CANDIES.length) {
+    const filling: CandyShopState = state.phase === 'order' ? { ...state, phase: 'fill', phaseMs: 0 } : state;
+    if (filling.phase !== 'fill' || isBagFull(filling) || jar < 0 || jar >= CANDIES.length) {
         return state;
     }
 
-    const candy: BagCandy = { candy: CANDIES[jar].id, jar, thrownAtMs: state.elapsedMs };
-    return { ...state, bag: [...state.bag, candy] };
+    const candy: BagCandy = { candy: CANDIES[jar].id, jar, thrownAtMs: filling.elapsedMs };
+    return { ...filling, bag: [...filling.bag, candy] };
 }
 
 // Moves the shift on by `deltaMs`. Each phase runs on a timer except filling the bag, which waits for the
@@ -279,8 +281,14 @@ function handOver(state: CandyShopState): CandyShopState | null {
     };
 }
 
+// Time left in the shift, in ms (0 once it's up).
+export function timeLeftMs(state: CandyShopState): number {
+    return Math.max(0, CANDY_SHOP.shiftMs - state.elapsedMs);
+}
+
+// After a result, the next customer walks in, or the shift ends if its 2 minutes are up.
 function nextCustomer(state: CandyShopState, carryMs: number): CandyShopState {
-    if (state.served >= CANDY_SHOP.shiftCustomers) {
+    if (timeLeftMs(state) <= 0) {
         return { ...state, phase: 'done', phaseMs: carryMs };
     }
 
