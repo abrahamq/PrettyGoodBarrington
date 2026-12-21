@@ -19,8 +19,8 @@ import { interactableAt, readMap, zoneLabelAt, type Interactable, type MapInfo, 
 import { TILESET_NAME } from '../map/tileset.ts';
 import { colorHex, colorNumber, type ColorName } from '../palette.ts';
 import {
-    applyCandyShopResult, applyResult, applySideGameResult, isCandyShopResult, isMinigameResult, isSideGameResult,
-    type CandyShopResult, type MinigameResult, type SideGameResult
+    applyCandyShopResult, applyResult, applySideGameResult, isCandyShopResult, isMinigameResult, isNoodleShopResult,
+    isSideGameResult, type CandyShopResult, type MinigameResult, type NoodleShopResult, type SideGameResult
 } from '../state/progress.ts';
 import { writeSave, type SaveData } from '../state/save.ts';
 import { currentSave, startSession } from '../state/session.ts';
@@ -31,6 +31,7 @@ interface OverworldData {
     result?: unknown;
     sideGameResult?: unknown;
     candyShopResult?: unknown;
+    noodleShopResult?: unknown;
 }
 
 const STEP_MS = 200;
@@ -47,7 +48,8 @@ const BOARDS: Record<string, { fill: ColorName; text: ColorName }> = {
     red: { fill: 'red', text: 'gold' },
     ink: { fill: 'ink', text: 'cream' },
     cream: { fill: 'whiteCream', text: 'brick' },
-    pink: { fill: 'candyPinkDeep', text: 'whiteCream' }
+    pink: { fill: 'candyPinkDeep', text: 'whiteCream' },
+    steam: { fill: 'ink', text: 'steamOrange' }
 };
 
 export class Overworld extends Scene {
@@ -89,6 +91,7 @@ export class Overworld extends Scene {
         if (candyShopResult) {
             this.save = applyCandyShopResult(this.save, candyShopResult);
         }
+        const noodleShopResult = isNoodleShopResult(data?.noodleShopResult) ? data.noodleShopResult : undefined;
         if (result || sideGameResult || candyShopResult) {
             startSession(this, this.save);
             writeSave(this.save);
@@ -121,7 +124,10 @@ export class Overworld extends Scene {
                 this.showSideGameResultLine(sideGameResult);
             }
             if (candyShopResult) {
-                this.showCandyShopResultLine(candyShopResult);
+                this.showShopPayLine('cocos', candyShopResult);
+            }
+            if (noodleShopResult) {
+                this.showShopPayLine('steam', noodleShopResult);
             }
         });
     }
@@ -374,9 +380,9 @@ export class Overworld extends Scene {
         }
     }
 
-    // Quitting gets no line. Coco's pays but never stamps, so its line names the pay.
-    private showCandyShopResultLine(result: CandyShopResult): void {
-        const script = STOP_SCRIPTS.cocos;
+    // Quitting gets no line. Coco's and Steam pay but never stamp, so their line names the pay.
+    private showShopPayLine(stopId: 'cocos' | 'steam', result: CandyShopResult | NoodleShopResult): void {
+        const script = STOP_SCRIPTS[stopId];
 
         if (result.finished && script.kind === 'playable') {
             const pay = `$${(result.payCents / 100).toFixed(2)}`;

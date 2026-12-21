@@ -278,6 +278,18 @@ function layBuildings(map: MapBuilder): void {
     map.set('decor', 55, 19, 'door');
     addStopDoor(map, 'coop', 'npc-grocer', 55, 19);
     addNameplate(map, 'coop', 'cream', coop, 18);
+
+    // Steam, the noodle bar: orange with white trim and white flowers, a black roof, facing the River Walk.
+    const steam: Building = {
+        col: 35, row: 17, width: 7, height: 3, roof: 'roofBlack', wall: 'wallOrange',
+        wallEdges: ['wallOrangeTrimWest', 'wallOrangeTrimEast']
+    };
+    addBuilding(map, steam);
+    addDecorRow(map, 18, [36, 40], 'steamFlower');
+    addDecorRow(map, 19, [36, 37, 39, 40], 'windowLit');
+    map.set('decor', 38, 19, 'doorBlack');
+    addStopDoor(map, 'steam', 'npc-noodlecook', 38, 19);
+    addNameplate(map, 'steam', 'steam', steam, 18);
 }
 
 // A fence closes the north edge of the map, with gaps where Castle Street and Railroad Street leave town.
@@ -297,7 +309,7 @@ function layStreetLife(map: MapBuilder): void {
     const trees = [
         [1, 6], [4, 3], [8, 2], [9, 6], [14, 4], [17, 6], [20, 3], [0, 12],
         [44, 4], [47, 7], [50, 2], [53, 6], [56, 3], [46, 12], [50, 11],
-        [2, 19], [6, 18], [10, 19], [14, 18], [18, 19], [28, 19], [32, 18], [36, 19], [40, 18], [44, 19]
+        [2, 19], [6, 18], [10, 19], [14, 18], [18, 19], [28, 19], [32, 18], [44, 19]
     ];
     for (const [col, row] of trees) {
         addTree(map, col, row);

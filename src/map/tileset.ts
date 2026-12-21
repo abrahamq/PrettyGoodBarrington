@@ -488,7 +488,19 @@ export const TILE_ART = {
     wallTanWest: wall('facadeTan', { color: 'facadeTanEdge', path: 'M0 0h3v16h-3z' }),
     wallTanEast: wall('facadeTan', { color: 'facadeTanEdge', path: 'M13 0h3v16h-3z' }),
     awningBlack: awning('ink', 'whiteCream'),
-    doorBlack: door('shingleBlack', 'glassLight')
+    doorBlack: door('shingleBlack', 'glassLight'),
+
+    // Steam: orange with white trim and white five-petal flowers. Added at the end, so every tile above keeps its id.
+    wallOrangeTrimWest: wall('steamOrange', { color: 'whiteCream', path: 'M0 0h3v16h-3z' }),
+    wallOrange: wall('steamOrange'),
+    wallOrangeTrimEast: wall('steamOrange', { color: 'whiteCream', path: 'M13 0h3v16h-3z' }),
+    steamFlower: {
+        blocks: false,
+        layers: [
+            { color: 'whiteCream', path: 'M6 5h3v1h-3z M6 6h3v1h-3z M4 7h2v1h-2z M7 7h1v1h-1z M9 7h2v1h-2z M4 8h2v1h-2z M9 8h2v1h-2z M5 10h2v1h-2z M8 10h2v1h-2z M5 11h2v1h-2z M8 11h2v1h-2z' },
+            { color: 'steamOrangeDark', path: 'M6 8h3v1h-3z M6 9h3v1h-3z' }
+        ]
+    }
 } satisfies Record<string, TileArt>;
 
 export type TileName = keyof typeof TILE_ART;

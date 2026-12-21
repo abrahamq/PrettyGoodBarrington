@@ -295,7 +295,7 @@ Plan: the Claude Doc "Breakfast Rush: build plan".
 
 ## Steam noodle bar (2026-12-20)
 
-1. **A new stop, not on the map yet.** Steam is a hand-pulled noodle bar. Its scene (`NoodleShop`) is registered and playable in a dev build at `/?scene=NoodleShop`, but no door leads to it: adding the stop to `stops.ts` and the map is a separate step.
+1. **A ninth stop that never stamps.** Steam is a hand-pulled noodle bar, added to `stops.ts` after the eight passport stops. Like Coco's it pays but never stamps, so the passport still counts 8. On the map it stands south of Main Street, between the park path and Bridge Street, facing the River Walk: orange walls with white trim and white five-petal flowers (new tiles at the end of the tileset), a black roof, and a black name board with orange letters. The noodle cook (`npc-noodlecook`, orange shirt, black apron, white headband) stands in the door and offers a shift; after a full shift they name the pay (`NoodleShopResult`). Two trees moved out of the way. The level starts at 1 every shift, so nothing is saved.
 2. **The prototype is the source.** `docs/mocks/SteamNoodles.html` is the playable prototype every rule and number came from, tuned in playtesting on 2026-12-20. Its numbers are in `src/data/noodleShop.ts`.
 3. **One step on screen at a time:** pull, pour, toppings, with a PULL → POUR → TOP tracker. One ticket at a time.
 4. **Pull.** Tap while the dough is stretched tight (a black TAP shows) to double the strands; off the beat it snaps back to 1. There is no Done button: the noodles must reach 128 strands (silky), then drop into the bowl by themselves. The words THICK, MEDIUM, FINE, SILKY show progress instead of a count.

@@ -41,7 +41,7 @@ All sizes are in game pixels. The game draws at 480x270 and scales up with neare
 | `steam-jug` | 52x40 | The broth jug on its rail trolley. The stream pours from (2, 16); x 8 is the point the rules track (`JUG_ORIGIN_X`). | Steam |
 | `steam-pork`, `steam-beef`, `steam-shrimp`, `steam-egg`, `steam-nori`, `steam-corn`, `steam-scallion`, `steam-chili` | 16x16 each | One ingredient, for the ticket (1x), the row over the bowl and the bowl itself (2x). | Steam |
 | `npc-jack` | 20x44 | `sprites/jack_sprite.png`, painted only (no code placeholder): two 20x22 frames stacked top to bottom. The game shows only the top frame. Feet on the bottom row of each frame. | Overworld |
-| `npc-scooper`, `npc-grillcook`, `npc-usher`, `npc-pizzaiolo`, `npc-projectionist`, `npc-grocer`, `npc-confectioner`, `npc-ranger`, `npc-local`, `npc-dog` | 16x24 each | One standing frame, facing down (the local faces up). Feet on the bottom row. | Overworld |
+| `npc-scooper`, `npc-grillcook`, `npc-usher`, `npc-pizzaiolo`, `npc-projectionist`, `npc-grocer`, `npc-confectioner`, `npc-noodlecook`, `npc-ranger`, `npc-local`, `npc-dog` | 16x24 each | One standing frame, facing down (the local faces up). Feet on the bottom row. | Overworld |
 
 ## Map
 

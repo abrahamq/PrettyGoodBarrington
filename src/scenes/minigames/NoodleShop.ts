@@ -5,8 +5,8 @@
 //   pour: hold anywhere (or hold Space) to push the jug right; let go and it drifts left.
 //   top:  tap an ingredient in the row (or press 1-8) to drop it into the sliding bowl.
 // Quit: tap [B] QUIT, or press Escape, Backspace, X, or B.
-// Steam isn't on the map yet: in a dev build, open http://localhost:8080/?scene=NoodleShop.
-// There are no days yet, so every shift is a weekday, and the pay is shown but not kept.
+// Back on the street, the noodle cook names the pay after a full shift (NoodleShopResult). There are no days
+// yet, so every shift is a weekday, and the pay is shown but not kept.
 import { Scene, type GameObjects, type Input } from 'phaser';
 import { playKitchenSound } from '../../audio/kitchenSounds.ts';
 import { BOWL_ORIGIN, JUG_ORIGIN_X, JUG_SPOUT, SIGN, flower } from '../../art/noodleShop.ts';
@@ -19,6 +19,7 @@ import {
     wantedItems, type NoodleEvent, type NoodleShopState, type Ticket
 } from '../../logic/noodleShop.ts';
 import { colorHex, colorNumber, type ColorName } from '../../palette.ts';
+import type { NoodleShopResult } from '../../state/progress.ts';
 import { Button } from '../../ui/Button.ts';
 import { addPixelText, centeredX } from '../../ui/text.ts';
 
@@ -139,7 +140,7 @@ export class NoodleShop extends Scene {
         this.ticket = this.add.container(0, 0).setDepth(DEPTH.ticket);
         this.ticketBox = this.add.graphics();
         this.overlay = this.add.container(0, 0).setDepth(DEPTH.overlay);
-        new Button(this, QUIT_BUTTON.x, QUIT_BUTTON.y, QUIT_BUTTON.width, QUIT_BUTTON.height, '[B] QUIT', 'secondary', () => this.finish());
+        new Button(this, QUIT_BUTTON.x, QUIT_BUTTON.y, QUIT_BUTTON.width, QUIT_BUTTON.height, '[B] QUIT', 'secondary', () => this.finish(false));
 
         this.input.keyboard?.on('keydown', this.handleKeyDown);
         this.input.keyboard?.on('keyup', this.handleKeyUp);
@@ -173,9 +174,9 @@ export class NoodleShop extends Scene {
     private readonly handleKeyDown = (event: KeyboardEvent): void => {
         if (this.mode !== 'play') {
             if (!event.repeat && START_KEYS.includes(event.code)) {
-                this.mode === 'title' ? this.start() : this.finish();
+                this.mode === 'title' ? this.start() : this.finish(true);
             } else if (!event.repeat && QUIT_KEYS.includes(event.code)) {
-                this.finish();
+                this.finish(this.mode === 'end');
             }
             return;
         }
@@ -189,7 +190,7 @@ export class NoodleShop extends Scene {
         } else if (!event.repeat && DROP_KEYS.includes(event.code)) {
             this.act(dropIngredient(this.state, DROP_KEYS.indexOf(event.code)));
         } else if (!event.repeat && QUIT_KEYS.includes(event.code)) {
-            this.finish();
+            this.finish(false);
         }
     };
 
@@ -250,8 +251,9 @@ export class NoodleShop extends Scene {
         this.spills = [];
     }
 
-    private finish(): void {
-        this.scene.start('Overworld');
+    private finish(finished: boolean): void {
+        const result: NoodleShopResult = { payCents: this.state.payCents, finished };
+        this.scene.start('Overworld', { noodleShopResult: result });
     }
 
     // Events: sounds and pop-up words
@@ -405,7 +407,7 @@ export class NoodleShop extends Scene {
                 this.add.rectangle(x + 24, rowY + 14, width - 48, 1, colorNumber('steamTileLine')).setOrigin(0)
             ]);
         });
-        new Button(this, x + width / 2 - 50, y + height - 42, 100, 28, '[A] DONE', 'primary', () => this.finish()).setDepth(DEPTH.overlay + 1);
+        new Button(this, x + width / 2 - 50, y + height - 42, 100, 28, '[A] DONE', 'primary', () => this.finish(true)).setDepth(DEPTH.overlay + 1);
     }
 
     // Drawing
