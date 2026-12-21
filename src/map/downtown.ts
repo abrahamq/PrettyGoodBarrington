@@ -247,7 +247,6 @@ function layBuildings(map: MapBuilder): void {
     addTall(map, 16, 5, 'shopSocoLeftTall');
     addTall(map, 17, 5, 'shopSocoRightTall');
     addTall(map, 18, 5, 'doorBlackTall');
-    map.set('buildings', 21, 6, 'sandwichBoard');
     addStopDoor(map, 'soco', 'npc-scooper', 18, 5);
     addNameplate(map, 'soco', 'ink', soco, 2);
 

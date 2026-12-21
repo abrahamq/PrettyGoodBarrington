@@ -33,7 +33,7 @@ export const STOP_SCRIPTS: Record<StopId, StopScript> = {
     soco: {
         kind: 'playable',
         speaker: 'SCOOPER',
-        intro: ["Hey, new face on Railroad Street! Stack the five scoops a customer orders, in their order, without a spill and I'll stamp your passport."],
+        intro: ["Hey, new face on Railroad Street! Stack each customer's cone in the order they ask, without a spill. Bigger orders pay more, and New Yorkers won't wait long!"],
         again: ["Back for seconds? Your stamp is safe. Want to stack again?"],
         accept: "LET'S SCOOP",
         decline: 'MAYBE LATER',

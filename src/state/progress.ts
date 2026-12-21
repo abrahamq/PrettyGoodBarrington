@@ -5,6 +5,7 @@
 import { isSideGameId, type SideGameId } from '../data/sideGames.ts';
 import { STOPS, type StopId } from '../data/stops.ts';
 import { playerLevel } from '../logic/candyShop.ts';
+import { scoopPlayerLevel } from '../logic/scoopShift.ts';
 import type { Progress } from '../net/leaderboardClient.ts';
 import type { SaveData } from './save.ts';
 import { isRecord } from './storage.ts';
@@ -14,6 +15,8 @@ export interface MinigameResult {
     passed: boolean;
     score: number;
     tips?: number;
+    // Scoop Stack only: the player's level at the end of the shift, kept for the next visit.
+    scoopLevel?: number;
 }
 
 export function applyResult(save: SaveData, result: MinigameResult): SaveData {
@@ -24,7 +27,8 @@ export function applyResult(save: SaveData, result: MinigameResult): SaveData {
         ...save,
         stamps: { ...save.stamps, [result.stopId]: save.stamps[result.stopId] || result.passed },
         bestScores,
-        tips: save.tips + (result.tips ?? 0)
+        tips: save.tips + (result.tips ?? 0),
+        scoopLevel: result.scoopLevel === undefined ? save.scoopLevel : scoopPlayerLevel(result.scoopLevel)
     };
 }
 
@@ -98,5 +102,6 @@ export function isMinigameResult(value: unknown): value is MinigameResult {
         && isStopId(value.stopId)
         && typeof value.passed === 'boolean'
         && typeof value.score === 'number'
-        && (value.tips === undefined || typeof value.tips === 'number');
+        && (value.tips === undefined || typeof value.tips === 'number')
+        && (value.scoopLevel === undefined || typeof value.scoopLevel === 'number');
 }
