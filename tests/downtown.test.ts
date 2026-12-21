@@ -97,6 +97,13 @@ describe('buildDowntownMap', () => {
         }
     });
 
+    it('lets the player walk straight from Railroad Street to the SoCo door', () => {
+        const path = findPath(info.grid, { col: 22, row: 6 }, [{ col: 18, row: 6 }]);
+
+        expect(path).not.toBeNull();
+        expect(path?.length).toBeLessThanOrEqual(5);
+    });
+
     it('opens every door onto the tile below it', () => {
         for (const door of info.interactables.filter((item) => item.kind === 'door')) {
             expect(isWalkable(info.grid, { col: door.col, row: door.row + 1 })).toBe(true);
