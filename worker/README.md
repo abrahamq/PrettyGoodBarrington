@@ -11,7 +11,7 @@ You need Node 24.24.0, set in `worker/.nvmrc`. Wrangler needs Node 22.19 or late
 3. `npm install` (one time only)
 4. `npm run dev`
 
-`npm run dev` makes the local database in `worker/.wrangler/`, then starts the Worker at http://localhost:3030, open to your local network. Port 3030 is where the game's dev server looks; the API is at http://localhost:3030/api.
+`npm run dev` builds the game into `dist/`, makes the local database in `worker/.wrangler/`, then starts the Worker at http://localhost:3030, open to your local network. The build runs one time, at the start: http://localhost:3030 shows the game as it was then, so run `npm run dev` again after a branch switch or an edit. For a page that follows each edit, use the game's dev server on port 8080. Port 3030 is where the game's dev server looks; the API is at http://localhost:3030/api.
 
 To empty the local database, stop the Worker and delete `worker/.wrangler/`.
 
@@ -19,7 +19,7 @@ To empty the local database, stop the Worker and delete `worker/.wrangler/`.
 
 | Command | What it does |
 |---|---|
-| `npm run dev` | Applies the migrations to the local database, then starts the Worker on port 3030. |
+| `npm run dev` | Builds the game into `dist/`, applies the migrations to the local database, then starts the Worker on port 3030. |
 | `npm test` | Runs the Vitest specs in `test/` one time, inside the Workers runtime with a real local D1. |
 | `npm run test:watch` | Runs the specs again each time you save. |
 | `npm run typecheck` | Makes `worker-configuration.d.ts` from `wrangler.jsonc`, then checks all types with `tsc`. |
