@@ -362,3 +362,10 @@ You asked for this ahead of the plan (Phase 14 came after rent). The parts of Ph
 8. **Migration `0003_drop_stamps.sql` drops the `stamps` column,** at your choice (the other option kept it unused). The stamp counts on the live board are deleted at the merge and cannot come back. SQLite will not drop a column that an index uses, so the migration drops the old index first and adds one on `(tips_cents, submitted_at)`.
 9. **The money limit on the server stays at $1,000,** at your choice. Pay now adds up shift after shift, so a player with more than $1,000 gets `bad_score` on every SUBMIT, and their row stays at the last amount that was sent.
 10. **Risk: all pull request previews share one test database.** When this pull request's preview applies migration 0003, a preview of a branch without this change reads a column that is gone, and its leaderboard fails until that branch has this change too.
+
+## Install App on the Title menu (2026-12-21)
+
+1. **A sixth menu row, INSTALL APP,** for a player in a browser tab. It is hidden when the game already runs from its home-screen icon.
+2. **Where the browser has an install prompt, the row opens it** (Chrome on Android and on desktop). The page keeps the prompt from the `beforeinstallprompt` event, which the browser sends one time after the page loads.
+3. **Elsewhere the row lists the steps.** An iPhone gives a page no way to open a prompt, so the game says: tap Share, tap Add to Home Screen, tap Add. Android without a prompt and other browsers get their own short lists (`src/logic/install.ts`). An iPad says it is a Mac, so a Mac with a touch screen counts as an iPad.
+4. **The menu starts 14 pixels higher when it has six rows.** Six rows do not fit under the old top (y 122) on a 270-pixel screen. The menu then starts at y 108, 3 pixels under the tagline, and ends at the bottom edge. With five rows it stays where it was.
