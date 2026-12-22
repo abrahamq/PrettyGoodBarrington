@@ -352,7 +352,7 @@ Plan: the Claude Doc "Breakfast Rush: build plan".
 
 You asked for this ahead of the plan (Phase 14 came after rent). The parts of Phase 14 that need rent are not built.
 
-1. **Every finished shift's pay joins the player's money.** Scoop Stack, Breakfast Rush, Coco's and Steam call `bankPay` when the shift ends (the end box or banner), and the save is written at once. So PLAY AGAIN keeps the pay, and a quit before the end pays nothing. You chose this over "show money, bank nothing until Phase 11". Curtain Call and Trim the GB have no pay; they keep a best score only.
+1. **Every finished shift's pay joins the player's money.** Scoop Stack, Breakfast Rush, Coco's and Steam call `bankPay` when the shift ends (the end box or banner), and the save is written at once. So PLAY AGAIN keeps the pay. A quit in the middle of a shift also banks the pay earned so far (you asked for this the same day; at first a quit paid nothing). A bag, cone, plate or bowl that is not served yet pays nothing. You chose this over "show money, bank nothing until Phase 11". Curtain Call and Trim the GB have no pay; they keep a best score only.
 2. **The money keeps its old name in code:** `tips` in the save, `tipsCents` in the API, `tips_cents` in D1. A rename needs a save upgrade and a column rename, and Phase 11 brings save version 2 anyway.
 3. **Save version stays 1.** `stamps` is no longer read or written. An old save, on a device or on the server, loads without its stamps and keeps everything else.
 4. **HUD.** The clock box shows the weekday, the time and the money. The Passport button and the P key are gone, and so is the stamp icon.

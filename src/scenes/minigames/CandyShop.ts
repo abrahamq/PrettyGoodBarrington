@@ -217,6 +217,7 @@ export class CandyShop extends Scene {
             this.finish(true);
         } else if (!this.ended) {
             this.ended = true;
+            bankPay(this, this.state.payCents);
             this.finish(false);
         }
     }

@@ -253,6 +253,10 @@ export class NoodleShop extends Scene {
     }
 
     private finish(finished: boolean): void {
+        // The end box has banked the pay already; a quit during play banks it here.
+        if (this.mode === 'play') {
+            bankPay(this, this.state.payCents);
+        }
         const result: NoodleShopResult = { payCents: this.state.payCents, finished };
         this.scene.start('Overworld', { noodleShopResult: result });
     }

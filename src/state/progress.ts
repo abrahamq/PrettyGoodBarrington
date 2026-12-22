@@ -1,7 +1,7 @@
 // Applies a finished minigame to the save: the best score only goes up, and a score of 0 (for example, from
 // quitting) is not recorded. Minigames hand their result back to the Overworld as { stopId, passed, score }.
-// Pay does not travel in a result: a minigame banks it when its shift ends (bankPay in session.ts), so a
-// PLAY AGAIN keeps it and a quit earns nothing.
+// Pay does not travel in a result: a minigame banks it when its shift ends or the player quits (bankPay in
+// session.ts), so a PLAY AGAIN keeps it.
 import { isSideGameId, type SideGameId } from '../data/sideGames.ts';
 import { STOPS, type StopId } from '../data/stops.ts';
 import { playerLevel } from '../logic/candyShop.ts';

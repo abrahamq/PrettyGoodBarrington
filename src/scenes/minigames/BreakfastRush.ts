@@ -6,7 +6,7 @@
 // down; drag a finished plate into the serve pass along the bottom. It goes to the ticket it matches best, which
 // lights up gold while the plate is held.
 // Keyboard: Escape, Backspace, X, or B quits. On the end box, Space, Enter, Z, or A plays again.
-// The shift's pay joins the player's money when the end box opens; a quit before that pays nothing.
+// The shift's pay joins the player's money when the end box opens, or at a quit before that.
 import { Scene, type GameObjects, type Input } from 'phaser';
 import { breakfastTexture, TEXTURES } from '../../art/textures.ts';
 import type { BreakfastSpriteName } from '../../art/breakfast.ts';
@@ -511,6 +511,9 @@ export class BreakfastRush extends Scene {
     }
 
     private quit(): void {
+        if (!this.ended) {
+            bankPay(this, this.state.payCents);
+        }
         this.finish();
     }
 
