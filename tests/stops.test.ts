@@ -1,4 +1,4 @@
-// Checks the list of stops: the eight passport stops, then Steam.
+// Checks the list of stops.
 import { describe, expect, it } from 'vitest';
 import { STOPS } from '../src/data/stops.ts';
 

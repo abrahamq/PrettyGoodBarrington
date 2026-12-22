@@ -25,7 +25,7 @@ describe('chooseSave', () => {
 
     it('asks the player when the two differ', () => {
         expect(chooseSave({ ...newSave(), tips: 250 }, newSave())).toBe('ask');
-        expect(chooseSave(newSave(), { ...newSave(), stamps: { ...newSave().stamps, soco: true } })).toBe('ask');
+        expect(chooseSave(newSave(), { ...newSave(), bestScores: { soco: 5 } })).toBe('ask');
     });
 });
 

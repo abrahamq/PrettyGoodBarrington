@@ -21,6 +21,7 @@ import {
 } from '../../logic/candyShop.ts';
 import { colorHex, colorNumber, type ColorName } from '../../palette.ts';
 import type { CandyShopResult } from '../../state/progress.ts';
+import { bankPay } from '../../state/session.ts';
 import { Button } from '../../ui/Button.ts';
 import { Panel } from '../../ui/Panel.ts';
 import { addPixelText, centeredX, pixelTextWidth } from '../../ui/text.ts';
@@ -476,6 +477,7 @@ export class CandyShop extends Scene {
     private end(): void {
         this.ended = true;
         const { counts, payCents, progress } = this.state;
+        bankPay(this, payCents);
         const width = 224;
         const height = 96;
         const left = Math.round((GAME_WIDTH - width) / 2);
@@ -494,7 +496,7 @@ export class CandyShop extends Scene {
         this.shiftOver = true;
     }
 
-    // Back to the map with the level to save and the pay for the candy maker to mention. Coco's gives no stamp.
+    // Back to the map with the level to save and the pay for the candy maker to mention.
     private finish(finished: boolean): void {
         if (this.leaving) {
             return;

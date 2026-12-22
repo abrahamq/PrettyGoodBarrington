@@ -6,7 +6,7 @@
 // down; drag a finished plate into the serve pass along the bottom. It goes to the ticket it matches best, which
 // lights up gold while the plate is held.
 // Keyboard: Escape, Backspace, X, or B quits. On the end box, Space, Enter, Z, or A plays again.
-// The shift's pay is shown but goes nowhere yet: the result hands back plates served as the score, and no stamp.
+// The shift's pay joins the player's money when the end box opens; a quit before that pays nothing.
 import { Scene, type GameObjects, type Input } from 'phaser';
 import { breakfastTexture, TEXTURES } from '../../art/textures.ts';
 import type { BreakfastSpriteName } from '../../art/breakfast.ts';
@@ -21,7 +21,7 @@ import { dropBox, dropCandidates, pickTarget, pressCandidates, type Box } from '
 import { weekdayName } from '../../logic/clock.ts';
 import { formatDollars } from '../../logic/money.ts';
 import { colorNumber, type ColorName } from '../../palette.ts';
-import { currentSave } from '../../state/session.ts';
+import { bankPay, currentSave } from '../../state/session.ts';
 import type { MinigameResult } from '../../state/progress.ts';
 import { Button } from '../../ui/Button.ts';
 import { Panel } from '../../ui/Panel.ts';
@@ -481,6 +481,7 @@ export class BreakfastRush extends Scene {
         this.ended = true;
         this.outlines.clear();
         const state = this.state;
+        bankPay(this, state.payCents);
         const width = 232;
         const height = 128;
         const x = (480 - width) / 2;
@@ -513,7 +514,7 @@ export class BreakfastRush extends Scene {
         this.finish();
     }
 
-    // Hands back plates served as the score, and no stamp: the shift's pay goes nowhere yet.
+    // Hands back plates served as the score.
     private finish(): void {
         this.ended = true;
         const result: MinigameResult = { stopId: this.stopId, passed: false, score: this.state.served };

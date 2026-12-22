@@ -19,11 +19,10 @@ export interface Position {
 export interface SaveData {
     version: typeof SAVE_VERSION;
     character: CharacterId;
-    stamps: Record<StopId, boolean>;
     bestScores: Partial<Record<StopId, number>>;
-    // Best scores in the side games, which earn no stamps (src/data/sideGames.ts).
+    // Best scores in the side games (src/data/sideGames.ts).
     sideBests: Partial<Record<SideGameId, number>>;
-    // Total tips earned in Order Up!, in cents.
+    // The player's money, in cents: the pay from every finished shift. The name is from Order Up!, which paid tips.
     tips: number;
     dayMinutes: number;
     // The player's level at Coco's Candy Shop (1-6), kept between visits.
@@ -38,7 +37,6 @@ export function newSave(character: CharacterId = DEFAULT_CHARACTER): SaveData {
     return {
         version: SAVE_VERSION,
         character,
-        stamps: emptyStamps(),
         bestScores: {},
         sideBests: {},
         tips: 0,
@@ -74,25 +72,12 @@ export function resetSave(store: KeyValueStore | null = browserStore()): void {
     removeKey(store, SAVE_KEY);
 }
 
-function emptyStamps(): Record<StopId, boolean> {
-    const stamps = {} as Record<StopId, boolean>;
-
-    for (const stop of STOPS) {
-        stamps[stop.id] = false;
-    }
-
-    return stamps;
-}
-
 // Builds a clean save from stored data. Any missing or broken value gets its new-game default.
 function readVersion1(stored: Record<string, unknown>): SaveData {
     const save = newSave(isCharacterId(stored.character) ? stored.character : DEFAULT_CHARACTER);
-    const stamps = isRecord(stored.stamps) ? stored.stamps : {};
     const bestScores = isRecord(stored.bestScores) ? stored.bestScores : {};
 
     for (const stop of STOPS) {
-        save.stamps[stop.id] = stamps[stop.id] === true;
-
         const score = bestScores[stop.id];
         if (typeof score === 'number') {
             save.bestScores[stop.id] = score;

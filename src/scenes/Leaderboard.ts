@@ -1,5 +1,5 @@
-// Leaderboard screen: the top 10 players from the leaderboard server (rank, name, stamps, tips), this device's
-// rank, and SUBMIT (send this save's stamps and tips) and BACK. SUBMIT needs an account: without one it opens Account.
+// Leaderboard screen: the top 10 players from the leaderboard server (rank, name, money), this device's
+// rank, and SUBMIT (send this save's money) and BACK. SUBMIT needs an account: without one it opens Account.
 // The game does not need the server: when it is down, the board says CAN'T REACH THE SERVER.
 // Enter submits; Escape or Backspace goes back to the Title menu.
 import { Scene, type GameObjects } from 'phaser';
@@ -33,7 +33,6 @@ const ROW_TOP = PANEL_Y + PANEL_BORDER + 4;
 const ROW_LEFT = PANEL_X + PANEL_BORDER + ROW_PADDING;
 const ROW_RIGHT = PANEL_X + PANEL_WIDTH - PANEL_BORDER - ROW_PADDING;
 const NAME_X = ROW_LEFT + 32;
-const STAMP_X = ROW_LEFT + 152;
 const TEXT_TOP = (ROW_HEIGHT - 8) / 2;
 const STATUS_Y = PANEL_Y + PANEL_HEIGHT + 9;
 const BUTTON_Y = STATUS_Y + 18;
@@ -172,21 +171,17 @@ export class Leaderboard extends Scene {
 
     private drawRow(entry: BoardEntry, y: number, isYou: boolean): void {
         const color = isYou ? 'cream' : 'ink';
-        const tips = formatDollars(entry.tipsCents);
+        const money = formatDollars(entry.tipsCents);
 
         if (isYou) {
             const width = PANEL_WIDTH - PANEL_BORDER * 2;
             this.boardObjects.push(this.add.rectangle(PANEL_X + PANEL_BORDER, y, width, ROW_HEIGHT, colorNumber('ink')).setOrigin(0));
         }
 
-        const stamp = this.add.image(STAMP_X, y + ROW_HEIGHT / 2, TEXTURES.stamp).setOrigin(0, 0.5);
-
         this.boardObjects.push(
             addPixelText(this, ROW_LEFT, y + TEXT_TOP, String(entry.rank).padStart(2), color),
             addPixelText(this, NAME_X, y + TEXT_TOP, entry.name, color),
-            stamp,
-            addPixelText(this, STAMP_X + stamp.width + 4, y + TEXT_TOP, String(entry.stamps), color),
-            addPixelText(this, ROW_RIGHT - pixelTextWidth(tips), y + TEXT_TOP, tips, color)
+            addPixelText(this, ROW_RIGHT - pixelTextWidth(money), y + TEXT_TOP, money, color)
         );
     }
 

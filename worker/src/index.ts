@@ -62,7 +62,7 @@ async function updatePlayer(request: Request, env: Env): Promise<Response> {
     }
 
     const body = await readBody(request);
-    const recorded = await recordProgress(env.DB, player, { stamps: body.stamps, tipsCents: body.tipsCents });
+    const recorded = await recordProgress(env.DB, player, { tipsCents: body.tipsCents });
     if (!recorded.ok) {
         return json({ error: recorded.error }, 422);
     }

@@ -347,3 +347,18 @@ Plan: the Claude Doc "Breakfast Rush: build plan".
 16. **An account is mandatory (changed the same day).** You asked for this after you tried the first version, which kept guest play. With no account on the device, the game opens on the Account screen in place of the Title menu, and the log-in form has no BACK (there is no PRESS START screen to go back to). The Title menu no longer has a LOG IN row; it always shows `ACCOUNT: NAME`. A logged-in player still plays with no network. If the server says the session ended, the Title screen sends the player to log in again; a save on the device from before stays, and the log-in asks which save to keep. The first run on a new device now needs the network, which narrows the "play offline" goal of Phase 7 to players who logged in before.
 17. **Passwords need only 5 characters (changed on 2026-12-13).** You asked for this: it is just a game. The first version needed 8. A 5-character password is fast to guess, so the lock after 5 wrong tries (item 5) is now the main protection, and the note "USE A PASSWORD FROM NO OTHER SITE" matters more.
 18. **Passwords need only 4 characters (changed on 2026-12-21).** You asked for this. The first version needed 8, then 5 (item 17). The lock after 5 wrong tries (item 5) stays the main protection.
+
+## Passport removed, money only (2026-12-21)
+
+You asked for this ahead of the plan (Phase 14 came after rent). The parts of Phase 14 that need rent are not built.
+
+1. **Every finished shift's pay joins the player's money.** Scoop Stack, Breakfast Rush, Coco's and Steam call `bankPay` when the shift ends (the end box or banner), and the save is written at once. So PLAY AGAIN keeps the pay, and a quit before the end pays nothing. You chose this over "show money, bank nothing until Phase 11". Curtain Call and Trim the GB have no pay; they keep a best score only.
+2. **The money keeps its old name in code:** `tips` in the save, `tipsCents` in the API, `tips_cents` in D1. A rename needs a save upgrade and a column rename, and Phase 11 brings save version 2 anyway.
+3. **Save version stays 1.** `stamps` is no longer read or written. An old save, on a device or on the server, loads without its stamps and keeps everything else.
+4. **HUD.** The clock box shows the weekday, the time and the money. The Passport button and the P key are gone, and so is the stamp icon.
+5. **A shopkeeper says the "again" line once the player has a best score there.** Before, a stamp decided this. Coco's and Steam keep no best score, so they always say the first line, as before.
+6. **`passed` stays in a minigame's result.** It no longer stamps anything; it picks the shopkeeper's win or lose line. Scoop Stack's `goodConesToStamp` is now `goodConesToPass`.
+7. **Leaderboard: most money first, then whoever got there first.** The plan's "weeks of rent paid" waits for Phase 12.
+8. **Migration `0003_drop_stamps.sql` drops the `stamps` column,** at your choice (the other option kept it unused). The stamp counts on the live board are deleted at the merge and cannot come back. SQLite will not drop a column that an index uses, so the migration drops the old index first and adds one on `(tips_cents, submitted_at)`.
+9. **The money limit on the server stays at $1,000,** at your choice. Pay now adds up shift after shift, so a player with more than $1,000 gets `bad_score` on every SUBMIT, and their row stays at the last amount that was sent.
+10. **Risk: all pull request previews share one test database.** When this pull request's preview applies migration 0003, a preview of a branch without this change reads a column that is gone, and its leaderboard fails until that branch has this change too.

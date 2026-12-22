@@ -277,7 +277,7 @@ function layBuildings(map: MapBuilder): void {
     addNameplate(map, 'triplex', 'red', triplex, 2);
 
     // Steam, the noodle bar, between Coco's and GB Eats: a narrow grey building with heavy orange accents.
-    // Like Coco's it pays but never stamps the passport; the noodle cook stands in the door.
+    // The noodle cook stands in the door.
     const steam: Building = {
         col: 35, row: 7, width: 5, height: 6, roof: 'roofSteam', wall: 'wallSteam', wallEdges: ['wallSteamTrimWest', 'wallSteamTrimEast']
     };

@@ -1,7 +1,7 @@
 // Overworld scene: downtown Great Barrington. It draws the Tiled map, moves the player one tile at a time
 // (arrow keys or WASD, the on-screen joystick, or tap-to-walk along a path), and handles talking to shopkeepers,
 // NPCs, and signs. It also runs the clock and its time-of-day tint, and starts minigames, including side games
-// like Jack's Trim the GB, which earn no stamp.
+// like Jack's Trim the GB.
 // The HUD and the dialogue box live in the UI scene, which runs on top of this one.
 import { Scene, type GameObjects, type Input, type Tilemaps } from 'phaser';
 import { JACK, PLAYER_FRAMES_PER_ROW, PLAYER_ROWS, playerTextureKey, walkAnimationKey } from '../art/people.ts';
@@ -312,8 +312,6 @@ export class Overworld extends Scene {
 
         if (ACTION_KEYS.includes(event.code)) {
             this.interactFacing();
-        } else if (event.code === 'KeyP') {
-            this.ui.showPassport();
         } else if (event.code === 'Escape') {
             this.backToTitle();
         }
@@ -350,10 +348,10 @@ export class Overworld extends Scene {
             return;
         }
 
-        this.offerGame(script, this.save.stamps[stopId], () => this.startMinigame(stopId));
+        this.offerGame(script, this.save.bestScores[stopId] !== undefined, () => this.startMinigame(stopId));
     }
 
-    // "again" once the player has a stamp, or for a side game, a best score.
+    // "again" once the player has a best score there.
     private talkToSideGame(sideGameId: SideGameId): void {
         this.offerGame(SIDE_GAME_SCRIPTS[sideGameId], this.save.sideBests[sideGameId] !== undefined, () => {
             this.leave();
@@ -382,7 +380,7 @@ export class Overworld extends Scene {
         }
     }
 
-    // Quitting gets no line. Coco's and Steam pay but never stamp, so their line names the pay.
+    // Quitting gets no line. The line at Coco's and Steam names the pay.
     private showShopPayLine(stopId: 'cocos' | 'steam', result: CandyShopResult | NoodleShopResult): void {
         const script = STOP_SCRIPTS[stopId];
 

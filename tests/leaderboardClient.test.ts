@@ -47,7 +47,7 @@ describe('leaderboardBaseUrl', () => {
 });
 
 describe('LeaderboardClient', () => {
-    const board = { players: [{ rank: 1, name: 'ABE', stamps: 3, tipsCents: 1250 }], you: null };
+    const board = { players: [{ rank: 1, name: 'ABE', tipsCents: 1250 }], you: null };
 
     it('loads the board, sending the token when there is one', async () => {
         const fetchFn = fakeFetch(200, board);
@@ -60,21 +60,21 @@ describe('LeaderboardClient', () => {
 
     it('submits progress with the token', async () => {
         const fetchFn = fakeFetch(200, { you: board.players[0] });
-        await new LeaderboardClient('http://api', fetchFn).submit('secret', { stamps: 3, tipsCents: 1250 });
+        await new LeaderboardClient('http://api', fetchFn).submit('secret', { tipsCents: 1250 });
 
         expect(fetchFn.calls[0].url).toBe('http://api/players/me');
         expect(fetchFn.calls[0].init?.method).toBe('PATCH');
     });
 
     it('passes on the server error codes', async () => {
-        const result = await new LeaderboardClient('http://api', fakeFetch(422, { error: 'bad_score' })).submit('secret', { stamps: 0, tipsCents: 0 });
+        const result = await new LeaderboardClient('http://api', fakeFetch(422, { error: 'bad_score' })).submit('secret', { tipsCents: 0 });
 
         expect(result).toEqual({ ok: false, error: 'bad_score' });
     });
 
     it('names the other failures: unknown player, too many tries, and server trouble', async () => {
         const submit = (status: number) =>
-            new LeaderboardClient('http://api', fakeFetch(status, {})).submit('secret', { stamps: 0, tipsCents: 0 });
+            new LeaderboardClient('http://api', fakeFetch(status, {})).submit('secret', { tipsCents: 0 });
 
         expect(await submit(401)).toEqual({ ok: false, error: 'unknown_player' });
         expect(await submit(429)).toEqual({ ok: false, error: 'busy' });

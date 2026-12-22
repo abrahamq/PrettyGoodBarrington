@@ -178,7 +178,7 @@ describe('a shift', () => {
         expect([shift.served, shift.payCents]).toEqual([0, 0]);
     });
 
-    it('stamps with 6 or more good cones', () => {
+    it('passes with 6 or more good cones', () => {
         let shift = newScoopShift(1, LOCAL);
         for (let i = 0; i < 8; i++) {
             shift = nextCustomer(finishCone(shift, i < 6 ? 'won' : 'lost'));

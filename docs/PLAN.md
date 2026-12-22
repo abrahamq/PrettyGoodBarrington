@@ -593,6 +593,8 @@ The first step of the daily loop. See `docs/ARCHITECTURE.md` for how the code is
 
 ### Phase 14 — Remove the passport
 
+**Status (2026-12-21):** done early, before Phases 11–13, except for what needs rent: the HUD shows no rent, and the leaderboard ranks by money, not by weeks paid (no `weeks_paid` column yet). See "Passport removed" in `DECISIONS.md`.
+
 - Delete `stamps` from the save (save version 2 already drops them), from `src/state/progress.ts`, from the stop data, and from dialogue. Rewrite shopkeeper lines that talk about stamps to talk about work and pay.
 - **HUD.** The clock box shows the weekday, the time, the money, and today's rent. It replaces the stamp count. Remove the Passport button and the P key.
 - Drop the Monument Mountain ending.

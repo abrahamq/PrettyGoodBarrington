@@ -17,14 +17,14 @@ export async function clearDatabase(): Promise<void> {
 }
 
 // A row from before accounts: a name, a leaderboard token, and no password.
-export async function seedPlayer(name: string, stamps = 0, tipsCents = 0, at = new Date()): Promise<{ player: Player; token: string }> {
+export async function seedPlayer(name: string, tipsCents = 0, at = new Date()): Promise<{ player: Player; token: string }> {
     const token = faker.string.alphanumeric(32);
     const row = await env.DB
         .prepare(
-            'INSERT INTO players (name, token_digest, stamps, tips_cents, submitted_at, created_at, updated_at) ' +
-            `VALUES (?1, ?2, ?3, ?4, ?5, ?5, ?5) RETURNING ${PLAYER_COLUMNS}`
+            'INSERT INTO players (name, token_digest, tips_cents, submitted_at, created_at, updated_at) ' +
+            `VALUES (?1, ?2, ?3, ?4, ?4, ?4) RETURNING ${PLAYER_COLUMNS}`
         )
-        .bind(name, await digest(token), stamps, tipsCents, at.toISOString())
+        .bind(name, await digest(token), tipsCents, at.toISOString())
         .first<PlayerRow>();
 
     return { player: toPlayer(row!), token };

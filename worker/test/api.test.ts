@@ -57,7 +57,7 @@ describe('GET /up', () => {
 describe('GET /leaderboard', () => {
     it('lists the top ten in order, with ranks', async () => {
         for (let i = 0; i < 12; i++) {
-            await seedPlayer(`P${String(i).padStart(2, '0')}`, i % 9, i * 100);
+            await seedPlayer(`P${String(i).padStart(2, '0')}`, i * 100);
         }
 
         const response = await call('/api/leaderboard');
@@ -65,7 +65,7 @@ describe('GET /leaderboard', () => {
 
         expect(response.status).toBe(200);
         expect(board.players).toHaveLength(10);
-        expect(board.players[0]).toEqual({ rank: 1, name: 'P08', stamps: 8, tipsCents: 800 });
+        expect(board.players[0]).toEqual({ rank: 1, name: 'P11', tipsCents: 1100 });
         expect(board.players.map((player) => player.rank)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
         expect(board.you).toBeNull();
     });
@@ -75,7 +75,7 @@ describe('GET /leaderboard', () => {
 
         const board = await (await call('/api/leaderboard', { token })).json<{ you: unknown }>();
 
-        expect(board.you).toEqual({ rank: 1, name: username, stamps: 0, tipsCents: 0 });
+        expect(board.you).toEqual({ rank: 1, name: username, tipsCents: 0 });
     });
 
     it('leaves you out when the token is unknown', async () => {
@@ -93,7 +93,7 @@ describe('POST /accounts', () => {
 
         expect(response.status).toBe(201);
         expect(response.headers.get('Cache-Control')).toBe('no-store');
-        expect(opened).toMatchObject({ username: 'ABE', you: { rank: 1, name: 'ABE', stamps: 0, tipsCents: 0 } });
+        expect(opened).toMatchObject({ username: 'ABE', you: { rank: 1, name: 'ABE', tipsCents: 0 } });
         expect((await call('/api/saves/me', { token: opened.token })).status).toBe(200);
     });
 
@@ -140,20 +140,20 @@ describe('POST /accounts', () => {
     it('lets the holder of an old leaderboard token put a password on that row', async () => {
         const name = playerName();
         const password = newPassword();
-        const { token } = await seedPlayer(name, 4, 900);
+        const { token } = await seedPlayer(name, 900);
 
         const response = await signUp(name, password, token);
 
         expect(response.status).toBe(201);
-        expect(await response.json()).toMatchObject({ username: name, you: { stamps: 4, tipsCents: 900 } });
+        expect(await response.json()).toMatchObject({ username: name, you: { tipsCents: 900 } });
         expect((await logIn(name, password)).status).toBe(201);
     });
 
     it('does not take an old leaderboard token as a session', async () => {
-        const { token } = await seedPlayer(playerName(), 1, 100);
+        const { token } = await seedPlayer(playerName(), 100);
 
         expect((await call('/api/saves/me', { token })).status).toBe(401);
-        expect((await call('/api/players/me', { method: 'PATCH', token, body: { stamps: 2, tipsCents: 0 } })).status).toBe(401);
+        expect((await call('/api/players/me', { method: 'PATCH', token, body: { tipsCents: 0 } })).status).toBe(401);
     });
 });
 
@@ -285,18 +285,18 @@ describe('/saves/me', () => {
 describe('PATCH /players/me', () => {
     it('updates your row, and never lowers it', async () => {
         const { token, username } = await makeAccount();
-        await call('/api/players/me', { method: 'PATCH', token, body: { stamps: 2, tipsCents: 500 } });
+        await call('/api/players/me', { method: 'PATCH', token, body: { tipsCents: 500 } });
 
-        const response = await call('/api/players/me', { method: 'PATCH', token, body: { stamps: 3, tipsCents: 100 } });
+        const response = await call('/api/players/me', { method: 'PATCH', token, body: { tipsCents: 100 } });
 
         expect(response.status).toBe(200);
-        expect(await response.json()).toEqual({ you: { rank: 1, name: username, stamps: 3, tipsCents: 500 } });
+        expect(await response.json()).toEqual({ you: { rank: 1, name: username, tipsCents: 500 } });
     });
 
     it('answers 422 for a bad score', async () => {
         const { token } = await makeAccount();
 
-        const response = await call('/api/players/me', { method: 'PATCH', token, body: { stamps: 99, tipsCents: 0 } });
+        const response = await call('/api/players/me', { method: 'PATCH', token, body: { tipsCents: 100_001 } });
 
         expect(response.status).toBe(422);
         expect(await response.json()).toEqual({ error: 'bad_score' });
@@ -306,7 +306,7 @@ describe('PATCH /players/me', () => {
         ['no token', undefined],
         ['an unknown token', faker.string.alphanumeric(32)]
     ])('answers 401 with %s', async (_case, token) => {
-        const response = await call('/api/players/me', { method: 'PATCH', token, body: { stamps: 3, tipsCents: 0 } });
+        const response = await call('/api/players/me', { method: 'PATCH', token, body: { tipsCents: 0 } });
 
         expect(response.status).toBe(401);
         expect(await response.json()).toEqual({ error: 'unknown_player' });
@@ -382,7 +382,7 @@ describe('CORS', () => {
 describe('unknown routes', () => {
     it('answers 404', async () => {
         expect((await call(`/api/${faker.word.noun()}`)).status).toBe(404);
-        expect((await call('/api/players', { method: 'POST', body: { name: playerName(), stamps: 0, tipsCents: 0 } })).status).toBe(404);
+        expect((await call('/api/players', { method: 'POST', body: { name: playerName(), tipsCents: 0 } })).status).toBe(404);
     });
 
     it('answers 404 for an API path with no /api prefix', async () => {

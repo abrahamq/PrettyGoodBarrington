@@ -1,8 +1,8 @@
-// The Main Street stops: the eight passport stops, then Steam. This is the only file that names the real businesses:
+// The Main Street stops. This is the only file that names the real businesses:
 // use plain-text names (never logos), and change a name here to change it everywhere.
 // `sign` is the short name painted on the building's name board in the overworld.
 // `minigame` is the Phaser scene key of the stop's minigame, or null while the stop is a "coming soon" stub.
-// Streets are for the passport screen; the overworld map is stylized, not exact.
+// `street` is where the real place is; the overworld map is stylized, not exact.
 
 export const STOPS = [
     { id: 'soco', name: 'SoCo Creamery', sign: 'SOCO', street: 'Railroad St', minigame: 'ScoopStack' },
@@ -13,8 +13,6 @@ export const STOPS = [
     { id: 'coop', name: 'Berkshire Food Co-op', sign: 'CO-OP', street: 'Bridge St', minigame: null },
     { id: 'cocos', name: "Coco's", sign: "COCO'S", street: 'Main St', minigame: 'CandyShop' },
     { id: 'riverwalk', name: 'Housatonic River Walk', sign: 'RIVER WALK', street: 'River St', minigame: null },
-    // Steam, the hand-pulled noodle bar, came after the passport plan. Like Coco's it pays but never stamps,
-    // so the passport still counts 8.
     { id: 'steam', name: 'Steam', sign: 'STEAM', street: 'Main St', minigame: 'NoodleShop' }
 ] as const;
 

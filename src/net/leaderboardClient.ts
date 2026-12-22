@@ -12,7 +12,6 @@ const NAME_FORMAT = /^[A-Z0-9]+( [A-Z0-9]+)*$/;
 export interface BoardEntry {
     rank: number;
     name: string;
-    stamps: number;
     tipsCents: number;
 }
 
@@ -22,7 +21,6 @@ export interface Board {
 }
 
 export interface Progress {
-    stamps: number;
     tipsCents: number;
 }
 
@@ -84,10 +82,10 @@ export function readEntry(value: unknown): BoardEntry | null {
         return null;
     }
 
-    const { rank, name, stamps, tipsCents } = value;
-    if (typeof rank !== 'number' || typeof name !== 'string' || typeof stamps !== 'number' || typeof tipsCents !== 'number') {
+    const { rank, name, tipsCents } = value;
+    if (typeof rank !== 'number' || typeof name !== 'string' || typeof tipsCents !== 'number') {
         return null;
     }
 
-    return { rank, name, stamps, tipsCents };
+    return { rank, name, tipsCents };
 }

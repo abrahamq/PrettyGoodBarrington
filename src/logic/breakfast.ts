@@ -546,7 +546,7 @@ export function putBack(state: BreakfastState): BreakfastState {
     }
 }
 
-// What the shift paid, in cents. It goes nowhere yet: the passport and the save don't use it.
+// What the shift paid, in cents.
 export function shiftPay(state: BreakfastState): number {
     return state.payCents;
 }

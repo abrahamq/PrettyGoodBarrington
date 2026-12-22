@@ -20,6 +20,7 @@ import {
 } from '../../logic/noodleShop.ts';
 import { colorHex, colorNumber, type ColorName } from '../../palette.ts';
 import type { NoodleShopResult } from '../../state/progress.ts';
+import { bankPay } from '../../state/session.ts';
 import { Button } from '../../ui/Button.ts';
 import { addPixelText, centeredX } from '../../ui/text.ts';
 
@@ -380,6 +381,7 @@ export class NoodleShop extends Scene {
         this.holdingPointer = false;
         this.holdingKey = false;
         this.best = Math.max(this.best, this.state.payCents);
+        bankPay(this, this.state.payCents);
 
         const x = 104;
         const y = 30;

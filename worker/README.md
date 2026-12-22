@@ -1,6 +1,6 @@
 # Main Street Quest server (Cloudflare Worker)
 
-A Cloudflare Worker in TypeScript, with a D1 (SQLite) database, that keeps the game's player accounts, their saves, and the leaderboard. When hosted, the same Worker also serves the game's files at https://prettygoodbarrington.app. A player signs up with a username and a password. There is no email, so there is no password reset. Log-in returns a session token, and the game keeps it in `localStorage`. Ranking: most stamps first, then most tips, then whoever got there first.
+A Cloudflare Worker in TypeScript, with a D1 (SQLite) database, that keeps the game's player accounts, their saves, and the leaderboard. When hosted, the same Worker also serves the game's files at https://prettygoodbarrington.app. A player signs up with a username and a password. There is no email, so there is no password reset. Log-in returns a session token, and the game keeps it in `localStorage`. Ranking: most money first, then whoever got there first.
 
 ## Run it
 
@@ -31,7 +31,7 @@ To empty the local database, stop the Worker and delete `worker/.wrangler/`.
 
 ## API
 
-Every route is under `/api`. All bodies are JSON. Entries look like `{ "rank": 1, "name": "ABE", "stamps": 3, "tipsCents": 1250 }`.
+Every route is under `/api`. All bodies are JSON. Entries look like `{ "rank": 1, "name": "ABE", "tipsCents": 1250 }`. `tipsCents` is the player's money, in cents.
 
 | Request | Answer |
 |---|---|
@@ -41,7 +41,7 @@ Every route is under `/api`. All bodies are JSON. Entries look like `{ "rank": 1
 | `DELETE /api/sessions/me` | 204. Ends this session. |
 | `GET /api/saves/me` | 200 `{ "save": object or null, "updatedAt" }`. |
 | `PUT /api/saves/me` with `{ "save", "baseUpdatedAt" }` | 200 `{ "updatedAt" }`. 422 `bad_save` if the save is not an object with a whole-number `version`, or is over 16 KB. 409 `save_conflict` if the stored save is not the one from `baseUpdatedAt`. |
-| `PATCH /api/players/me` with `{ "stamps", "tipsCents" }` | 200 `{ "you" }`. Scores only go up. |
+| `PATCH /api/players/me` with `{ "tipsCents" }` | 200 `{ "you" }`. The score only goes up. |
 | `GET /api/up` | 200 when the Worker is running. |
 
 Send the session token as `Authorization: Bearer <token>`. Every route with `me` in it, and no known session, answers 401 `unknown_player`.
@@ -54,7 +54,7 @@ Rules:
 - **Passwords** are 4-72 characters. The database keeps a PBKDF2-SHA256 digest (100,000 rounds) and a random salt for each account, never the password.
 - **Sessions** end after 30 days. The database keeps only the SHA-256 digest of each token.
 - **Wrong passwords:** 5 wrong tries lock that name for 15 minutes, also for the right password. The count is taken before the password check, in one SQL statement, so tries that arrive together cannot pass the limit.
-- **Scores:** stamps are 0-8; tips are 0-100,000 cents.
+- **Scores:** money is 0-100,000 cents ($1,000).
 - **Rate limits:** `POST` and `PATCH` allow 10 requests per minute from each IP address. `PUT /api/saves/me` allows 10 per minute for each player. After that the answer is 429.
 - **The save** is not read by the server. A new save version in the game needs no change here.
 - **Two devices.** `baseUpdatedAt` is the `updatedAt` that the device last saw (`null` for no save). The write happens only if the stored save still has that time, so a device with an old save cannot replace a newer one. A request with no `baseUpdatedAt` always writes; the game sends that only when the player picked which save to keep.

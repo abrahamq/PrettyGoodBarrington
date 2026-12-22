@@ -3,7 +3,7 @@
 // current state every frame and passes on input.
 // Pick a flavor: tap its row on the flavor board, or press Up, Down, W, S, or 1-4.
 // Drop: tap anywhere else, tap [A] DROP, or press Space, Enter, Z, or A.
-// Quit: tap [B] QUIT, or press Escape, Backspace, X, or B. Quitting earns no stamp but keeps the level.
+// Quit: tap [B] QUIT, or press Escape, Backspace, X, or B. Quitting earns no pay but keeps the level.
 import { Scene, type GameObjects, type Input } from 'phaser';
 import { addBoardText } from '../../art/boardLetters.ts';
 import { FLAVOR_BOARD } from '../../art/scoopShop.ts';
@@ -21,6 +21,7 @@ import {
 } from '../../logic/scoopStack.ts';
 import { PALETTE, colorNumber, type ColorName } from '../../palette.ts';
 import type { MinigameResult } from '../../state/progress.ts';
+import { bankPay } from '../../state/session.ts';
 import { Button } from '../../ui/Button.ts';
 import { showBanner } from '../../ui/Banner.ts';
 import { Panel } from '../../ui/Panel.ts';
@@ -491,6 +492,7 @@ export class ScoopStack extends Scene {
         const shift = this.shift;
         const passed = passedShift(shift);
 
+        bankPay(this, shift.payCents);
         this.clearBanner?.();
         const title = passed ? 'SHIFT DONE!' : 'SHIFT OVER';
         const subtitle = `${shift.counts.good} CONES  ${formatDollars(shift.payCents)}`;

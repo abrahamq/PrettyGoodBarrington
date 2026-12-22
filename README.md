@@ -1,6 +1,6 @@
 # Main Street Quest
 
-A retro top-down game set in downtown Great Barrington, MA. You walk Main Street and Railroad Street, talk to shopkeepers, and play short minigames to collect stamps in a Main Street Passport. It runs in a phone browser and on desktop. It uses Phaser 4, Vite, and TypeScript.
+A retro top-down game set in downtown Great Barrington, MA. You walk Main Street and Railroad Street, talk to shopkeepers, and work short shifts in minigames to earn money. It runs in a phone browser and on desktop. It uses Phaser 4, Vite, and TypeScript.
 
 ## Setup
 
@@ -51,7 +51,6 @@ Claude Code can make worktrees too: `claude -w my-feature` puts one in `.claude/
 | Walk | Arrow keys or WASD | Tap a tile to walk there, or turn on the D-PAD in Options |
 | Talk, read a sign, next page | Space, Enter, or Z (face the person first) | Tap the person or sign; tap anywhere for the next page |
 | Enter a shop | Walk into its door | Tap the shopkeeper in the doorway |
-| Passport | P | Tap `[P] PASSPORT` |
 | Pick a flavor (Scoop Stack) | Up/Down or W/S, or 1-4 | Tap the flavor on the board |
 | Drop a scoop (Scoop Stack) | Space, Enter, Z, or A | Tap anywhere else, or tap `[A] DROP` |
 | Cook and serve (Breakfast Rush) | Mouse: drag food where it goes, or click it and click where it goes; click the carton, bacon pack, sausage tray, or a toaster lever | The same with a finger: drag, or tap then tap; drag a finished plate into the dark serve pass |
@@ -74,7 +73,7 @@ The map is made by code in `src/map/downtown.ts` (layout) and `src/map/tileset.t
 
 ## Leaderboard server
 
-The LEADERBOARD screen shows the top 10 players and sends your stamps and tips when you tap SUBMIT. It needs a leaderboard server. The game works fully without one; the screen then says CAN'T REACH THE BOARD.
+The LEADERBOARD screen shows the top 10 players and sends your money when you tap SUBMIT. It needs a leaderboard server. The game works fully without one; the screen then says CAN'T REACH THE BOARD.
 
 The server is a Cloudflare Worker in TypeScript with a D1 database, in `worker/`. It costs nothing to host at this game's size.
 

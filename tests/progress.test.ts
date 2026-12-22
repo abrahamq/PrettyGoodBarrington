@@ -1,8 +1,8 @@
-// Checks how a finished minigame changes the save: stamps, best scores, and the stamp count.
+// Checks how a finished minigame changes the save: best scores, levels, and money.
 import { describe, expect, it } from 'vitest';
 import {
-    applyCandyShopResult, applyResult, applySideGameResult, isCandyShopResult, isMinigameResult, isSideGameResult,
-    leaderboardProgress, stampCount
+    addPay, applyCandyShopResult, applyResult, applySideGameResult, isCandyShopResult, isMinigameResult, isSideGameResult,
+    leaderboardProgress
 } from '../src/state/progress.ts';
 import { newSave } from '../src/state/save.ts';
 
@@ -13,25 +13,15 @@ describe('applyResult', () => {
         expect(applyResult({ ...newSave(), scoopLevel: 4 }, { stopId: 'soco', passed: true, score: 1 }).scoopLevel).toBe(4);
     });
 
-    it('stamps the passport and records the score on a win', () => {
-        const save = applyResult(newSave(), { stopId: 'soco', passed: true, score: 5 });
-
-        expect(save.stamps.soco).toBe(true);
-        expect(save.bestScores.soco).toBe(5);
+    it('records the score, win or lose', () => {
+        expect(applyResult(newSave(), { stopId: 'soco', passed: true, score: 5 }).bestScores.soco).toBe(5);
+        expect(applyResult(newSave(), { stopId: 'soco', passed: false, score: 3 }).bestScores.soco).toBe(3);
     });
 
-    it('does not stamp on a loss, but still keeps the best score', () => {
-        const save = applyResult(newSave(), { stopId: 'soco', passed: false, score: 3 });
-
-        expect(save.stamps.soco).toBe(false);
-        expect(save.bestScores.soco).toBe(3);
-    });
-
-    it('never removes a stamp or lowers a best score', () => {
+    it('never lowers a best score', () => {
         const won = applyResult(newSave(), { stopId: 'gbeats', passed: true, score: 14 });
         const later = applyResult(won, { stopId: 'gbeats', passed: false, score: 2 });
 
-        expect(later.stamps.gbeats).toBe(true);
         expect(later.bestScores.gbeats).toBe(14);
     });
 
@@ -41,47 +31,47 @@ describe('applyResult', () => {
         expect(save.bestScores).toEqual({});
     });
 
-    it('adds the tips from a round to the saved total, win or lose', () => {
-        const first = applyResult(newSave(), { stopId: 'gbeats', passed: true, score: 1250, tips: 1250 });
-        const second = applyResult(first, { stopId: 'gbeats', passed: false, score: 400, tips: 400 });
+    it('leaves the money alone: pay is banked by the minigame', () => {
+        const save = applyResult({ ...newSave(), tips: 700 }, { stopId: 'gbeats', passed: true, score: 12 });
 
-        expect(second.tips).toBe(1650);
+        expect(save.tips).toBe(700);
     });
 
     it('does not change the save it was given', () => {
         const save = newSave();
         applyResult(save, { stopId: 'soco', passed: true, score: 5 });
 
-        expect(save.stamps.soco).toBe(false);
         expect(save.bestScores).toEqual({});
     });
 });
 
-describe('stampCount', () => {
-    it('counts the stamped stops', () => {
-        const save = newSave();
-        save.stamps.soco = true;
-        save.stamps.mahaiwe = true;
+describe('addPay', () => {
+    it('adds a shift\'s pay to the money', () => {
+        const save = addPay(addPay(newSave(), 1250), 400);
 
-        expect(stampCount(save)).toBe(2);
+        expect(save.tips).toBe(1650);
+    });
+
+    it('does not change the save it was given, and ignores a shift with no pay', () => {
+        const save = newSave();
+
+        expect(addPay(save, 300)).not.toBe(save);
+        expect(save.tips).toBe(0);
+        expect(addPay(save, 0)).toBe(save);
     });
 });
 
 describe('leaderboardProgress', () => {
-    it('sends the stamp count and the tips total', () => {
-        const save = newSave();
-        save.stamps.soco = true;
-        save.tips = 1250;
-
-        expect(leaderboardProgress(save)).toEqual({ stamps: 1, tipsCents: 1250 });
+    it('sends the money', () => {
+        expect(leaderboardProgress({ ...newSave(), tips: 1250 })).toEqual({ tipsCents: 1250 });
     });
 });
 
 describe('isMinigameResult', () => {
-    it('accepts a well-formed result, with or without tips', () => {
+    it('accepts a well-formed result, with or without a Scoop Stack level', () => {
         expect(isMinigameResult({ stopId: 'soco', passed: true, score: 5 })).toBe(true);
-        expect(isMinigameResult({ stopId: 'gbeats', passed: true, score: 5, tips: 500 })).toBe(true);
-        expect(isMinigameResult({ stopId: 'gbeats', passed: true, score: 5, tips: 'lots' })).toBe(false);
+        expect(isMinigameResult({ stopId: 'soco', passed: true, score: 5, scoopLevel: 3 })).toBe(true);
+        expect(isMinigameResult({ stopId: 'soco', passed: true, score: 5, scoopLevel: 'high' })).toBe(false);
     });
 
     it('rejects anything else', () => {
@@ -92,12 +82,11 @@ describe('isMinigameResult', () => {
 });
 
 describe('applySideGameResult', () => {
-    it('keeps the best score and never stamps the passport', () => {
+    it('keeps the best score', () => {
         const first = applySideGameResult(newSave(), { sideGameId: 'hedgeTrim', passed: true, score: 1200 });
         const later = applySideGameResult(first, { sideGameId: 'hedgeTrim', passed: false, score: 300 });
 
         expect(later.sideBests.hedgeTrim).toBe(1200);
-        expect(stampCount(later)).toBe(0);
     });
 
     it('does not record a score of 0, so quitting leaves no score behind', () => {
@@ -117,7 +106,7 @@ describe('isSideGameResult', () => {
 });
 
 describe('applyCandyShopResult', () => {
-    it('keeps the level for the next visit, and touches no stamp, score, or tips', () => {
+    it('keeps the level for the next visit, and touches no score or money', () => {
         const before = newSave();
         const after = applyCandyShopResult(before, { level: 4, payCents: 5400, finished: true });
 

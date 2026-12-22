@@ -15,7 +15,6 @@ import { nameProblem, tidyName } from '../net/leaderboardClient.ts';
 import { errorMessage, nameProblemMessage, passwordProblemMessage } from '../net/leaderboardMessages.ts';
 import { forgetAccount, loadAccount, saveAccount, type Account as PlayerAccount } from '../state/account.ts';
 import { forgetIdentity, loadIdentity } from '../state/leaderboardIdentity.ts';
-import { stampCount } from '../state/progress.ts';
 import { loadSave, parseSave, resetSave, writeSave, type SaveData } from '../state/save.ts';
 import { dropWaitingUpload } from '../state/saveSync.ts';
 import { Button } from '../ui/Button.ts';
@@ -396,6 +395,5 @@ export class Account extends Scene {
 }
 
 function summary(save: SaveData): string {
-    const stamps = stampCount(save);
-    return `${stamps} ${stamps === 1 ? 'STAMP' : 'STAMPS'}, ${formatDollars(save.tips)}`;
+    return formatDollars(save.tips);
 }

@@ -20,7 +20,7 @@ describe('signUp', () => {
     it('makes a player with the tidied name and opens a session', async () => {
         const opened = await signUp(env.DB, { username: '  abe   q ', password: newPassword() }, null);
 
-        expect(opened).toMatchObject({ ok: true, player: { name: 'ABE Q', stamps: 0, tipsCents: 0 } });
+        expect(opened).toMatchObject({ ok: true, player: { name: 'ABE Q', tipsCents: 0 } });
         expect(opened.ok && (await findBySession(env.DB, opened.token))).toMatchObject({ name: 'ABE Q' });
     });
 
@@ -63,11 +63,11 @@ describe('signUp with an old leaderboard token', () => {
     it('puts the password on the same row, and keeps its scores', async () => {
         const name = playerName();
         const password = newPassword();
-        const { player, token } = await seedPlayer(name, 3, 700);
+        const { player, token } = await seedPlayer(name, 700);
 
         const opened = await signUp(env.DB, { username: name, password }, token);
 
-        expect(opened).toMatchObject({ ok: true, player: { id: player.id, stamps: 3, tipsCents: 700 } });
+        expect(opened).toMatchObject({ ok: true, player: { id: player.id, tipsCents: 700 } });
         expect(await logIn(env.DB, { username: name, password })).toMatchObject({ ok: true, player: { id: player.id } });
     });
 

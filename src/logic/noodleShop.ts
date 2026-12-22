@@ -12,7 +12,7 @@
 // If the customer's patience runs out after the noodles dropped, they get the bowl as it is; if it runs out
 // while you're still pulling, they leave. The shift is a fixed 2 minutes.
 //
-// Money is counted in cents. It's worked out and shown, but nothing banks it yet (no days or money in the save).
+// Money is counted in cents. The scene adds a finished shift's pay to the player's money (bankPay in session.ts).
 import {
     INGREDIENTS, MEATS, NOODLE_SHOP, TOPPINGS, type IngredientId, type MeatId, type ToppingId
 } from '../data/noodleShop.ts';
