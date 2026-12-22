@@ -1,6 +1,6 @@
-# Main Street Quest leaderboard (Cloudflare Worker)
+# Main Street Quest server (Cloudflare Worker)
 
-A Cloudflare Worker in TypeScript, with a D1 (SQLite) database, that keeps the game's leaderboard. When hosted, the same Worker also serves the game's files at https://prettygoodbarrington.app. Players pick a name; there is no login. The first submit returns a secret token, and the game keeps it in `localStorage` to update the same row later. Ranking: most stamps first, then most tips, then whoever got there first.
+A Cloudflare Worker in TypeScript, with a D1 (SQLite) database, that keeps the game's player accounts, their saves, and the leaderboard. When hosted, the same Worker also serves the game's files at https://prettygoodbarrington.app. A player signs up with a username and a password. There is no email, so there is no password reset. Log-in returns a session token, and the game keeps it in `localStorage`. Ranking: most money first, then whoever got there first.
 
 ## Run it
 
@@ -11,7 +11,7 @@ You need Node 24.24.0, set in `worker/.nvmrc`. Wrangler needs Node 22.19 or late
 3. `npm install` (one time only)
 4. `npm run dev`
 
-`npm run dev` makes the local database in `worker/.wrangler/`, then starts the Worker at http://localhost:3030, open to your local network. Port 3030 is where the game's dev server looks; the API is at http://localhost:3030/api.
+`npm run dev` builds the game into `dist/`, makes the local database in `worker/.wrangler/`, then starts the Worker at http://localhost:3030, open to your local network. The build runs one time, at the start: http://localhost:3030 shows the game as it was then, so run `npm run dev` again after a branch switch or an edit. For a page that follows each edit, use the game's dev server on port 8080. Port 3030 is where the game's dev server looks; the API is at http://localhost:3030/api.
 
 To empty the local database, stop the Worker and delete `worker/.wrangler/`.
 
@@ -19,7 +19,7 @@ To empty the local database, stop the Worker and delete `worker/.wrangler/`.
 
 | Command | What it does |
 |---|---|
-| `npm run dev` | Applies the migrations to the local database, then starts the Worker on port 3030. |
+| `npm run dev` | Builds the game into `dist/`, applies the migrations to the local database, then starts the Worker on port 3030. |
 | `npm test` | Runs the Vitest specs in `test/` one time, inside the Workers runtime with a real local D1. |
 | `npm run test:watch` | Runs the specs again each time you save. |
 | `npm run typecheck` | Makes `worker-configuration.d.ts` from `wrangler.jsonc`, then checks all types with `tsc`. |
@@ -31,34 +31,56 @@ To empty the local database, stop the Worker and delete `worker/.wrangler/`.
 
 ## API
 
-Every route is under `/api`. All bodies are JSON. Entries look like `{ "rank": 1, "name": "ABE", "stamps": 3, "tipsCents": 1250 }`.
+Every route is under `/api`. All bodies are JSON. Entries look like `{ "rank": 1, "name": "ABE", "tipsCents": 1250 }`. `tipsCents` is the player's money, in cents.
 
 | Request | Answer |
 |---|---|
-| `GET /api/leaderboard` | `{ "players": [top 10 entries], "you": entry or null }`. Send `Authorization: Bearer <token>` to get `you`. |
-| `POST /api/players` with `{ "name", "stamps", "tipsCents" }` | 201 `{ "token", "you" }`. The token is shown only this once. 422 `{ "error" }` for a bad name or score. |
-| `PATCH /api/players/me` with `{ "stamps", "tipsCents" }` and the Bearer token | 200 `{ "you" }`. Scores only go up. 401 without a known token. |
+| `GET /api/leaderboard` | `{ "players": [top 10 entries], "you": entry or null }`. Send the session token to get `you`. |
+| `POST /api/accounts` with `{ "username", "password" }` | 201 `{ "token", "username", "you" }`. The token is a new session. 422 `{ "error" }` for a bad name or password. |
+| `POST /api/sessions` with `{ "username", "password" }` | 201 `{ "token", "username", "you" }`. 401 `bad_login` for a wrong name or password (the same answer for both). 429 `too_many_tries` while the name is locked. |
+| `DELETE /api/sessions/me` | 204. Ends this session. |
+| `GET /api/saves/me` | 200 `{ "save": object or null, "updatedAt" }`. |
+| `PUT /api/saves/me` with `{ "save", "baseUpdatedAt" }` | 200 `{ "updatedAt" }`. 422 `bad_save` if the save is not an object with a whole-number `version`, or is over 16 KB. 409 `save_conflict` if the stored save is not the one from `baseUpdatedAt`. |
+| `PATCH /api/players/me` with `{ "tipsCents" }` | 200 `{ "you" }`. The score only goes up. |
 | `GET /api/up` | 200 when the Worker is running. |
 
-Error codes: `name_taken`, `name_not_allowed`, `name_invalid`, `bad_score`, `unknown_player`.
+Send the session token as `Authorization: Bearer <token>`. Every route with `me` in it, and no known session, answers 401 `unknown_player`.
 
-Rules: names are 3-10 letters, digits, and single spaces, stored in capitals, unique, and checked against a short list of rude words. Stamps are 0-8; tips are 0-100,000 cents. `POST` and `PATCH` allow 10 requests per minute from each IP address, and answer 429 after that.
+Error codes: `name_taken`, `name_not_allowed`, `name_invalid`, `password_invalid`, `bad_login`, `too_many_tries`, `bad_score`, `bad_save`, `save_conflict`, `unknown_player`.
+
+Rules:
+
+- **Names** are 3-10 letters, digits, and single spaces, stored in capitals, unique, and checked against a short list of rude words.
+- **Passwords** are 4-72 characters. The database keeps a PBKDF2-SHA256 digest (100,000 rounds) and a random salt for each account, never the password.
+- **Sessions** end after 30 days. The database keeps only the SHA-256 digest of each token.
+- **Wrong passwords:** 5 wrong tries lock that name for 15 minutes, also for the right password. The count is taken before the password check, in one SQL statement, so tries that arrive together cannot pass the limit.
+- **Scores:** money is 0-100,000 cents ($1,000).
+- **Rate limits:** `POST` and `PATCH` allow 10 requests per minute from each IP address. `PUT /api/saves/me` allows 10 per minute for each player. After that the answer is 429.
+- **The save** is not read by the server. A new save version in the game needs no change here.
+- **Two devices.** `baseUpdatedAt` is the `updatedAt` that the device last saw (`null` for no save). The write happens only if the stored save still has that time, so a device with an old save cannot replace a newer one. A request with no `baseUpdatedAt` always writes; the game sends that only when the player picked which save to keep.
+- **Bodies** over 32 KB, or with no `Content-Length`, are not read.
+
+**Rows from before accounts.** A row that has a leaderboard token and no password still shows on the board. The device that holds the token can send it as the Bearer token of `POST /api/accounts`, with the same name; that puts the password on the row and ends the old token. The game does this by itself.
 
 ## Layout
 
 ```
-src/index.ts     the routes, the rate limit, and the JSON answers
-src/players.ts   the players table: join, find by token, record progress, top 10, rank
-src/names.ts     name clean-up and name rules
-src/cors.ts      which origins can call the API
-migrations/      D1 migrations (SQL), applied in order
-test/            Vitest specs
-wrangler.jsonc   the Worker's settings: database, rate limit, variables
+src/index.ts      the routes, the rate limit, and the JSON answers
+src/accounts.ts   sign up, log in, log out, sessions, and the lock after wrong passwords
+src/passwords.ts  password rules and PBKDF2 hashing
+src/saves.ts      the save that each account keeps
+src/tokens.ts     random tokens and their digests
+src/players.ts    the leaderboard: record progress, top 10, rank
+src/names.ts      name clean-up and name rules
+src/cors.ts       which origins can call the API
+migrations/       D1 migrations (SQL), applied in order
+test/             Vitest specs
+wrangler.jsonc    the Worker's settings: database, rate limit, variables
 ```
 
 ## Remove a player
 
-The game reports its own scores, so someone could post fake numbers. To remove a row from the hosted database:
+The game reports its own scores, so someone could post fake numbers. A player can also ask you to delete their account, or forget their password (there is no reset). To remove a row from the hosted database, with its password, its save, and its sessions:
 
 ```sh
 npx wrangler d1 execute DB --remote --command "DELETE FROM players WHERE name = 'SOME NAME'"

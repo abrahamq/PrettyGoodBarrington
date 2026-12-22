@@ -26,7 +26,6 @@ export const TEXTURES = {
     panel: 'ui-panel',
     cursor: 'ui-cursor',
     pickArrow: 'ui-pick-arrow',
-    stamp: 'ui-stamp',
     stickBase: 'ui-stick-base',
     stickKnob: 'ui-stick-knob',
     more: 'ui-more',
@@ -78,7 +77,6 @@ export function generatePlaceholderTextures(scene: Scene): void {
     makeTexture(scene, TEXTURES.panel, 7, 7, paintPanel);
     makeTexture(scene, TEXTURES.cursor, 6, 7, (graphics) => paintArt(graphics, CURSOR));
     makeTexture(scene, TEXTURES.pickArrow, 7, 4, (graphics) => paintArt(graphics, PICK_ARROW));
-    makeTexture(scene, TEXTURES.stamp, 10, 10, (graphics) => paintArt(graphics, STAMP));
     makeTexture(scene, TEXTURES.stickBase, STICK_BASE_SIZE, STICK_BASE_SIZE, (graphics) => paintArt(graphics, STICK_BASE));
     makeTexture(scene, TEXTURES.stickKnob, STICK_KNOB_SIZE, STICK_KNOB_SIZE, (graphics) => paintArt(graphics, STICK_KNOB));
     makeTexture(scene, TEXTURES.more, 9, 5, (graphics) => paintArt(graphics, MORE));
@@ -155,11 +153,6 @@ export function createWalkAnimations(scene: Scene): void {
 const CURSOR: Layer[] = [{ color: 'gold', path: 'M0 0h2v7h-2z M2 1h2v5h-2z M4 2h2v3h-2z' }];
 // Points down at the chosen boy on Character Select.
 const PICK_ARROW: Layer[] = [{ color: 'gold', path: 'M0 0h7v1h-7z M1 1h5v1h-5z M2 2h3v1h-3z M3 3h1v1h-1z' }];
-// The stamp icon from the clock box in Overworld.dc.html.
-const STAMP: Layer[] = [
-    { color: 'red', path: 'M2 0h6v1h-6z M1 1h8v8h-8z M2 9h6v1h-6z' },
-    { color: 'cream', path: 'M3 3h4v4h-4z' }
-];
 // The joystick: a dark ring with a cream rim, and a cream knob with a dark rim.
 export const STICK_BASE_SIZE = 72;
 export const STICK_KNOB_SIZE = 28;

@@ -41,8 +41,8 @@ export const SCOOP_SHIFT = {
     goodConesToLevelUp: 3,
     ruinedInARowToLevelDown: 2,
 
-    // A shift with at least this many finished cones stamps the passport.
-    goodConesToStamp: 6,
+    // A shift with at least this many finished cones is a good shift: the scooper says so afterward.
+    goodConesToPass: 6,
 
     // How long each cone's result shows before the next customer.
     resultMs: 1600

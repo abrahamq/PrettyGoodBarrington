@@ -3,6 +3,7 @@ import { AUTO, Game, Scale } from 'phaser';
 import './style.css';
 import { GAME_HEIGHT, GAME_WIDTH } from './layout.ts';
 import { PALETTE } from './palette.ts';
+import { Account } from './scenes/Account.ts';
 import { Boot } from './scenes/Boot.ts';
 import { Calibrate } from './scenes/Calibrate.ts';
 import { CharacterSelect } from './scenes/CharacterSelect.ts';
@@ -13,9 +14,9 @@ import { CandyShop } from './scenes/minigames/CandyShop.ts';
 import { HedgeTrim } from './scenes/minigames/HedgeTrim.ts';
 import { NoodleShop } from './scenes/minigames/NoodleShop.ts';
 import { ScoopStack } from './scenes/minigames/ScoopStack.ts';
-import { NameEntry } from './scenes/NameEntry.ts';
 import { Options } from './scenes/Options.ts';
 import { Overworld } from './scenes/Overworld.ts';
+import { PlayerName } from './scenes/PlayerName.ts';
 import { Title } from './scenes/Title.ts';
 import { UI } from './scenes/UI.ts';
 
@@ -37,7 +38,7 @@ const config: Phaser.Types.Core.GameConfig = {
         Options,
         Calibrate,
         Leaderboard,
-        NameEntry,
+        Account,
         CharacterSelect,
         Overworld,
         UI,
@@ -46,7 +47,8 @@ const config: Phaser.Types.Core.GameConfig = {
         CurtainCall,
         CandyShop,
         NoodleShop,
-        HedgeTrim
+        HedgeTrim,
+        PlayerName
     ]
 };
 

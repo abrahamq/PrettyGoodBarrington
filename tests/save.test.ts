@@ -5,14 +5,10 @@ import { SETTINGS_KEY } from '../src/state/settings.ts';
 import { memoryStore } from './helpers/memoryStore.ts';
 
 describe('newSave', () => {
-    it('starts as the 11-year-old with no stamps, no tips, at 2:00 PM, at the map start point', () => {
+    it('starts as the 11-year-old with no scores, no money, at 2:00 PM, at the map start point', () => {
         expect(newSave()).toEqual({
             version: 1,
             character: 'eleven',
-            stamps: {
-                soco: false, gbeats: false, mahaiwe: false, baba: false,
-                triplex: false, coop: false, cocos: false, riverwalk: false, steam: false
-            },
             bestScores: {},
             sideBests: {},
             tips: 0,
@@ -39,7 +35,6 @@ describe('writeSave and loadSave', () => {
     it('loads back exactly what was written', () => {
         const store = memoryStore();
         const save = newSave();
-        save.stamps.soco = true;
         save.bestScores.soco = 5;
         save.sideBests.hedgeTrim = 1234;
         save.tips = 12;
@@ -73,15 +68,11 @@ describe('writeSave and loadSave', () => {
         expect(loadSave(store)).toBeNull();
     });
 
-    it('fills in missing stamps and drops stamps for unknown stops', () => {
+    it('loads a save from before the passport went away, without its stamps', () => {
         const store = memoryStore();
-        store.data.set(SAVE_KEY, JSON.stringify({ version: 1, stamps: { soco: true, pizzaPlanet: true } }));
+        store.data.set(SAVE_KEY, JSON.stringify({ ...newSave(), stamps: { soco: true }, bestScores: { soco: 5 }, tips: 250 }));
 
-        const save = loadSave(store);
-
-        expect(save?.stamps.soco).toBe(true);
-        expect(save?.stamps.mahaiwe).toBe(false);
-        expect(save?.stamps).not.toHaveProperty('pizzaPlanet');
+        expect(loadSave(store)).toEqual({ ...newSave(), bestScores: { soco: 5 }, tips: 250 });
     });
 
     it('loads a save from before Character Select as the 11-year-old', () => {

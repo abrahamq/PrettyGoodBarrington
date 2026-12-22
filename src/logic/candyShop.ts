@@ -10,7 +10,7 @@
 //
 // The player's level (1-6) sets how big orders are. 5 perfect bags move it up; 2 upset
 // customers in a row move it down. An NY visitor orders one level above the player.
-// Money is counted in cents. It's worked out and shown, but nothing banks it yet (no days or money in the save).
+// Money is counted in cents. The scene adds a finished shift's pay to the player's money (bankPay in session.ts).
 import { CANDIES, CANDY_SHOP, type CandyId, type CandyLevel } from '../data/candyShop.ts';
 import { random, randomIndex, shuffle } from './random.ts';
 

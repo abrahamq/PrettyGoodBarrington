@@ -5,7 +5,7 @@ export interface OriginSettings {
 
 // The Vite dev server on port 8080, on this computer or on a device on the local network.
 const DEV_GAME_ORIGIN = /^http:\/\/(localhost|127\.0\.0\.1|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+):8080$/;
-const ALLOWED_METHODS = 'GET, POST, PATCH, OPTIONS';
+const ALLOWED_METHODS = 'GET, POST, PUT, PATCH, DELETE, OPTIONS';
 const DEFAULT_HEADERS = 'authorization, content-type';
 
 export function allowedOrigin(origin: string | null, settings: OriginSettings): string | null {

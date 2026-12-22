@@ -11,6 +11,8 @@ body {
 }
 
 #game-container {
+    /* The Account screen's form is placed over the canvas, measured from this box. */
+    position: relative;
     width: 100vw;
     height: 100vh;
     height: 100dvh;

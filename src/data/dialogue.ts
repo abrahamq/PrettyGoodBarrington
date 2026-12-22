@@ -34,10 +34,10 @@ export const STOP_SCRIPTS: Record<StopId, StopScript> = {
         kind: 'playable',
         speaker: 'SCOOPER',
         intro: ["Hey, new face on Railroad Street! Stack each customer's cone in the order they ask, without a spill. Bigger orders pay more, and New Yorkers won't wait long!"],
-        again: ["Back for seconds? Your stamp is safe. Want to stack again?"],
+        again: ['Back for seconds? Want to stack again?'],
         accept: "LET'S SCOOP",
         decline: 'MAYBE LATER',
-        win: ["Five scoops, zero spills! Here's your stamp."],
+        win: ['What a shift! The customers loved their cones.'],
         lose: ['Oof, sticky situation. Come back and try again!']
     },
     gbeats: {
@@ -57,14 +57,13 @@ export const STOP_SCRIPTS: Record<StopId, StopScript> = {
         again: ['Up for an encore?'],
         accept: 'BREAK A LEG',
         decline: 'NOT TONIGHT',
-        win: ["Standing ovation! Here's your stamp."],
+        win: ['Standing ovation! What a show.'],
         lose: ['The crowd wanted more. Come back for an encore!']
     },
     baba: { kind: 'stub', speaker: 'PIZZA MAKER', text: ['Our dough toss contest is still rising. Come back soon!'] },
     triplex: { kind: 'stub', speaker: 'PROJECTIONIST', text: ["Popcorn Panic isn't showing yet. Check back soon!"] },
     coop: { kind: 'stub', speaker: 'GROCER', text: ["We're still stocking this aisle. Come back soon!"] },
-    // Coco's never stamps the passport. After a full shift the candy maker says `win`, with {pay} filled in;
-    // quitting gets no line.
+    // After a full shift the candy maker says `win`, with {pay} filled in; quitting gets no line.
     cocos: {
         kind: 'playable',
         speaker: 'CANDY MAKER',
@@ -76,8 +75,7 @@ export const STOP_SCRIPTS: Record<StopId, StopScript> = {
         lose: ['Come back for another shift any time.']
     },
     riverwalk: { kind: 'stub', speaker: 'RANGER', text: ['The trail crew is still building this stop. Come back soon!'] },
-    // Steam never stamps the passport. After a full shift the noodle cook says `win`, with {pay} filled in;
-    // quitting gets no line.
+    // After a full shift the noodle cook says `win`, with {pay} filled in; quitting gets no line.
     steam: {
         kind: 'playable',
         speaker: 'NOODLE COOK',
@@ -119,7 +117,7 @@ export const SIDE_GAME_SCRIPTS: Record<SideGameId, SideGameScript> = {
 
 export const LINES: Record<string, Line> = {
     local: { speaker: 'LOCAL', text: ['I walk up Railroad Street every day. The ice cream is worth the trip.'] },
-    dog: { speaker: 'DOG', text: ['Woof! It looks like it wants you to collect all eight stamps.'] },
+    dog: { speaker: 'DOG', text: ['Woof! It looks like it wants you to go earn some money.'] },
     'sign-railroad': { speaker: 'SIGN', text: ['RAILROAD ST. Shops, a cinema, and ice cream to the north.'] },
     'sign-river': { speaker: 'SIGN', text: ['{riverwalk}. Please stay on the path.'] },
     'sign-bridge': { speaker: 'SIGN', text: ['BRIDGE ST. The {coop} is down by the river.'] },

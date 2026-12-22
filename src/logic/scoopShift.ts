@@ -9,7 +9,7 @@
 // up; 2 ruined cones in a row move it down. As at Coco's, an NY visitor orders one level above the player (one
 // more scoop). Every customer waits 6 s per scoop ordered, an NY visitor only 4 s; running out ruins the cone.
 // A cone still being stacked when the shift clock runs out pays nothing and doesn't count either way.
-// Money is counted in cents. It's worked out and shown, but nothing banks it yet (no days or money in the save).
+// Money is counted in cents. The scene adds a finished shift's pay to the player's money (bankPay in session.ts).
 import { SCOOP_SHIFT, type ScoopLevel } from '../data/scoopShift.ts';
 import { newScoopStack, randomOrder, scoreFor, type LossReason, type ScoopStackState } from './scoopStack.ts';
 
@@ -190,5 +190,5 @@ export function taxiMarks(state: ScoopShiftState): number {
 }
 
 export function passedShift(state: ScoopShiftState): boolean {
-    return state.phase === 'done' && state.counts.good >= SCOOP_SHIFT.goodConesToStamp;
+    return state.phase === 'done' && state.counts.good >= SCOOP_SHIFT.goodConesToPass;
 }

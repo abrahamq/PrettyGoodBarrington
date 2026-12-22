@@ -20,6 +20,7 @@ import {
 } from '../../logic/noodleShop.ts';
 import { colorHex, colorNumber, type ColorName } from '../../palette.ts';
 import type { NoodleShopResult } from '../../state/progress.ts';
+import { bankPay } from '../../state/session.ts';
 import { Button } from '../../ui/Button.ts';
 import { addPixelText, centeredX } from '../../ui/text.ts';
 
@@ -252,6 +253,10 @@ export class NoodleShop extends Scene {
     }
 
     private finish(finished: boolean): void {
+        // The end box has banked the pay already; a quit during play banks it here.
+        if (this.mode === 'play') {
+            bankPay(this, this.state.payCents);
+        }
         const result: NoodleShopResult = { payCents: this.state.payCents, finished };
         this.scene.start('Overworld', { noodleShopResult: result });
     }
@@ -380,6 +385,7 @@ export class NoodleShop extends Scene {
         this.holdingPointer = false;
         this.holdingKey = false;
         this.best = Math.max(this.best, this.state.payCents);
+        bankPay(this, this.state.payCents);
 
         const x = 104;
         const y = 30;
