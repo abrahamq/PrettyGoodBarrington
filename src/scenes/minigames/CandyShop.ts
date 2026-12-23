@@ -23,7 +23,7 @@ import { colorHex, colorNumber, type ColorName } from '../../palette.ts';
 import type { CandyShopResult } from '../../state/progress.ts';
 import { bankPay } from '../../state/session.ts';
 import { Button } from '../../ui/Button.ts';
-import { addClockBadge } from '../../ui/ClockBadge.ts';
+import { addGameClock } from '../../ui/GameClock.ts';
 import { Panel } from '../../ui/Panel.ts';
 import { addPixelText, centeredX, pixelTextWidth } from '../../ui/text.ts';
 
@@ -62,7 +62,7 @@ const RESULT_SHOWN_MS = 2000;
 
 const HUD = { x: 6, y: 4, width: 228, height: 34 };
 // The shift clock and the pay share a panel in the top right corner, above the window.
-const SHIFT = { x: GAME_WIDTH - 6 - 112, y: 4, width: 112, height: 34 };
+const SHIFT = { x: GAME_WIDTH - 6 - 112, y: 4, width: 112, height: 46 };
 const QUIT_BUTTON = { x: GAME_WIDTH - 8 - 80, y: GAME_HEIGHT - 8 - 26, width: 80, height: 26 };
 
 const OUTCOME_COLORS: Record<Outcome, ColorName> = { perfect: 'teal', ok: 'amber', upset: 'red' };
@@ -139,7 +139,6 @@ export class CandyShop extends Scene {
         this.bubble = this.add.container(0, 0).setDepth(DEPTH.bubble);
         this.result = this.add.container(0, 0).setDepth(DEPTH.bubble);
         new Button(this, QUIT_BUTTON.x, QUIT_BUTTON.y, QUIT_BUTTON.width, QUIT_BUTTON.height, '[B] QUIT', 'secondary', () => this.quit());
-        addClockBadge(this);
 
         this.input.keyboard?.on('keydown', this.handleKey);
         this.input.on('pointerdown', this.handleTap);
@@ -472,6 +471,7 @@ export class CandyShop extends Scene {
         new Panel(this, SHIFT.x, SHIFT.y, SHIFT.width, SHIFT.height, { shadow: true }).setDepth(DEPTH.hud);
         this.timeText = addPixelText(this, SHIFT.x + 7, SHIFT.y + 7, '', 'ink').setDepth(DEPTH.hud);
         this.payText = addPixelText(this, SHIFT.x + 7, SHIFT.y + 19, '', 'teal').setDepth(DEPTH.hud);
+        addGameClock(this, SHIFT.x + 7, SHIFT.y + 31, 'ink').setDepth(DEPTH.hud);
     }
 
     // Ending

@@ -21,7 +21,7 @@ import type { MinigameResult } from '../../state/progress.ts';
 import { loadSettings } from '../../state/settings.ts';
 import { showBanner } from '../../ui/Banner.ts';
 import { Button } from '../../ui/Button.ts';
-import { addClockBadge } from '../../ui/ClockBadge.ts';
+import { addGameClock } from '../../ui/GameClock.ts';
 import { Panel } from '../../ui/Panel.ts';
 import { floatText } from '../../ui/Popup.ts';
 import { ProgressBar } from '../../ui/ProgressBar.ts';
@@ -62,7 +62,7 @@ const JUDGMENT_TEXT: Record<CallEvent['judgment'], [string, ColorName]> = {
 const MARGIN = 8;
 const PADDING = 9;
 const TITLE = { x: MARGIN, y: 7, width: 150, height: 36 };
-const SCORE = { x: GAME_WIDTH - MARGIN - 112, y: 7, width: 112, height: 36 };
+const SCORE = { x: GAME_WIDTH - MARGIN - 112, y: 7, width: 112, height: 47 };
 const APPLAUSE = { x: 115, y: GAME_HEIGHT - MARGIN - 26, width: 250, height: 26 };
 const QUIT = { x: GAME_WIDTH - MARGIN - 80, y: GAME_HEIGHT - MARGIN - 26, width: 80, height: 26 };
 const DEPTH = { notes: 1, targets: 2, valance: 3, hud: 10 };
@@ -129,7 +129,6 @@ export class CurtainCall extends Scene {
         this.addHud();
         this.addTapZones();
         new Button(this, QUIT.x, QUIT.y, QUIT.width, QUIT.height, '[B] QUIT', 'secondary', () => this.quit());
-        addClockBadge(this);
 
         this.input.addPointer(2);
         this.input.keyboard?.on('keydown', this.handleKey);
@@ -249,6 +248,7 @@ export class CurtainCall extends Scene {
         this.scoreText = addPixelText(this, 0, SCORE.y + 9, '', 'ink').setDepth(DEPTH.hud);
         addPixelText(this, SCORE.x + PADDING, SCORE.y + 20, 'COMBO', 'ink').setDepth(DEPTH.hud);
         this.comboText = addPixelText(this, 0, SCORE.y + 20, '', 'red').setDepth(DEPTH.hud);
+        addGameClock(this, SCORE.x + PADDING, SCORE.y + 31, 'ink').setDepth(DEPTH.hud);
 
         new Panel(this, APPLAUSE.x, APPLAUSE.y, APPLAUSE.width, APPLAUSE.height, { shadow: true }).setDepth(DEPTH.hud);
         addPixelText(this, APPLAUSE.x + PADDING, APPLAUSE.y + 9, 'APPLAUSE', 'ink').setDepth(DEPTH.hud);

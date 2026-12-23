@@ -16,7 +16,7 @@ import { colorNumber, type ColorName } from '../../palette.ts';
 import type { SideGameResult } from '../../state/progress.ts';
 import { currentSave } from '../../state/session.ts';
 import { Button } from '../../ui/Button.ts';
-import { addClockBadge } from '../../ui/ClockBadge.ts';
+import { addGameClock } from '../../ui/GameClock.ts';
 import { Panel } from '../../ui/Panel.ts';
 import { ProgressBar } from '../../ui/ProgressBar.ts';
 import { addPixelText, centeredX, pixelTextWidth } from '../../ui/text.ts';
@@ -34,7 +34,7 @@ const DEPTH = { hedge: 1, leaves: 2, clippers: 3, hud: 10, results: 30 };
 
 const MARGIN = 4;
 const TITLE = { x: MARGIN, y: MARGIN, width: 102, height: 31 };
-const STATS = { x: GAME_WIDTH - MARGIN - 88, y: MARGIN, width: 88, height: 31 };
+const STATS = { x: GAME_WIDTH - MARGIN - 102, y: MARGIN, width: 102, height: 42 };
 const QUIT = { x: GAME_WIDTH - MARGIN - 72, y: GAME_HEIGHT - MARGIN - 24, width: 72, height: 24 };
 const TIP = { x: MARGIN, y: GAME_HEIGHT - MARGIN - 8 };
 const RESULTS = { y: MARGIN, height: 40 };
@@ -81,7 +81,6 @@ export class HedgeTrim extends Scene {
         this.addTip();
         const quit = new Button(this, QUIT.x, QUIT.y, QUIT.width, QUIT.height, '[B] QUIT', 'secondary', () => this.quit());
         this.hud.push(quit);
-        addClockBadge(this);
 
         this.setUpInput();
         this.render();
@@ -303,7 +302,8 @@ export class HedgeTrim extends Scene {
         const panel = new Panel(this, STATS.x, STATS.y, STATS.width, STATS.height, { shadow: true }).setDepth(DEPTH.hud);
         this.neatText = addPixelText(this, STATS.x + 7, STATS.y + 6, '', 'ink').setDepth(DEPTH.hud);
         this.aimText = addPixelText(this, STATS.x + 7, STATS.y + 17, '', 'ink').setDepth(DEPTH.hud);
-        this.hud.push(panel, this.neatText, this.aimText);
+        const clock = addGameClock(this, STATS.x + 7, STATS.y + 28, 'ink').setDepth(DEPTH.hud);
+        this.hud.push(panel, this.neatText, this.aimText, clock);
     }
 
     // The tip sits on the lawn, so it has a 1px ink shadow to stay readable.
