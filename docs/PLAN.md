@@ -545,6 +545,8 @@ The first step of the daily loop. See `docs/ARCHITECTURE.md` for how the code is
 
 ### Phase 12 — Rent and where you live
 
+**Status (2026-12-23):** the first part is built ahead of Phase 11, for issue #3: one home, $200 a week, taken at the end of Sunday, eviction when the money is short, and the rent on the HUD. The housing ladder, the lease, the choice screen, the landlord on the map and the numbers below are not built. See "Weekly rent" in `DECISIONS.md`.
+
 - **Rent is weekly.** Rent is due every Sunday night, on the DayEnd screen. The game starts on a Monday, so the first rent comes after a full week of work. All rent numbers go in `src/data/housing.ts` and the math in `src/logic/rent.ts`.
 - **Housing.** The player lives in one of a short ladder of places. Closer costs more; farther costs less but leaves less play time each day, because the commute comes out of the day. The first two places have their numbers; the rest are to be tuned with the economy model (see "Starting numbers" below).
 
@@ -593,7 +595,7 @@ The first step of the daily loop. See `docs/ARCHITECTURE.md` for how the code is
 
 ### Phase 14 — Remove the passport
 
-**Status (2026-12-21):** done early, before Phases 11–13, except for what needs rent: the HUD shows no rent, and the leaderboard ranks by money, not by weeks paid (no `weeks_paid` column yet). See "Passport removed" in `DECISIONS.md`.
+**Status (2026-12-21):** done early, before Phases 11–13, except for the leaderboard, which ranks by money, not by weeks paid (no `weeks_paid` column yet). See "Passport removed" in `DECISIONS.md`.
 
 - Delete `stamps` from the save (save version 2 already drops them), from `src/state/progress.ts`, from the stop data, and from dialogue. Rewrite shopkeeper lines that talk about stamps to talk about work and pay.
 - **HUD.** The clock box shows the weekday, the time, the money, and today's rent. It replaces the stamp count. Remove the Passport button and the P key.

@@ -4,11 +4,13 @@
 // session.ts), so a PLAY AGAIN keeps it.
 import { isSideGameId, type SideGameId } from '../data/sideGames.ts';
 import { STOPS, type StopId } from '../data/stops.ts';
+import { HOUSING } from '../data/housing.ts';
 import { playerLevel, savedPerfects } from '../logic/candyShop.ts';
 import { noodlePlayerLevel, savedPerfectBowls } from '../logic/noodleShop.ts';
+import { settleRent, type RentSettlement } from '../logic/rent.ts';
 import { savedGoodCones, scoopPlayerLevel } from '../logic/scoopShift.ts';
 import type { Progress } from '../net/leaderboardClient.ts';
-import type { SaveData } from './save.ts';
+import { newSave, type SaveData } from './save.ts';
 import { isRecord } from './storage.ts';
 
 export interface MinigameResult {
@@ -96,6 +98,32 @@ export function isNoodleShopResult(value: unknown): value is NoodleShopResult {
 
 export function addPay(save: SaveData, cents: number): SaveData {
     return cents > 0 ? { ...save, tips: save.tips + cents } : save;
+}
+
+export function payRent(save: SaveData): { outcome: RentSettlement['outcome']; save: SaveData } {
+    const account = { moneyCents: save.tips, rentDueMinutes: save.rentDueMinutes, weeksPaid: save.weeksPaid };
+    const settled = settleRent(account, save.dayMinutes, HOUSING);
+
+    if (settled.outcome !== 'paid') {
+        return { outcome: settled.outcome, save };
+    }
+
+    const { moneyCents, rentDueMinutes, weeksPaid } = settled.account;
+    return { outcome: 'paid', save: { ...save, tips: moneyCents, rentDueMinutes, weeksPaid } };
+}
+
+export function startOverAfterEviction(save: SaveData): SaveData {
+    return {
+        ...newSave(save.character),
+        bestScores: save.bestScores,
+        sideBests: save.sideBests,
+        candyLevel: save.candyLevel,
+        candyPerfects: save.candyPerfects,
+        scoopLevel: save.scoopLevel,
+        scoopGood: save.scoopGood,
+        noodleLevel: save.noodleLevel,
+        noodlePerfects: save.noodlePerfects
+    };
 }
 
 export function leaderboardProgress(save: SaveData): Progress {
