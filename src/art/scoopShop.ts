@@ -145,29 +145,29 @@ const PLAIN_SCOOPS: Record<Flavor, Layer[]> = {
     oreo: scoop('oreoOutline', 'oreoCream', 'white', 'oreoShade')
 };
 
-// The scoops on the cone: strawberry has seeds and mint chip has chips.
+// The scoops on the cone: strawberry has three seeds and mint chip has chips.
 export const SCOOPS: Record<Flavor, Layer[]> = {
     ...PLAIN_SCOOPS,
-    strawberry: [...PLAIN_SCOOPS.strawberry, { color: 'strawberrySeed', path: 'M11 5h1v1h-1z M18 8h1v1h-1z M8 10h1v1h-1z' }],
+    strawberry: [...PLAIN_SCOOPS.strawberry, { color: 'strawberrySeed', path: 'M10 5h2v2h-2z M18 7h2v2h-2z M7 9h2v2h-2z' }],
     mintChip: [...PLAIN_SCOOPS.mintChip, { color: 'ink', path: 'M9 6h1v1h-1z M16 4h1v1h-1z M20 9h1v1h-1z M12 10h1v1h-1z M5 11h1v1h-1z' }],
     // Cookie dough: light and dark brown chunks in white.
     cookieDough: [
         ...PLAIN_SCOOPS.cookieDough,
-        { color: 'doughSpot', path: 'M7 7h2v2h-2z M17 4h2v1h-2z M21 9h2v1h-2z M12 10h2v1h-2z M14 6h1v1h-1z' },
-        { color: 'chocShade', path: 'M11 4h2v1h-2z M4 9h2v1h-2z M18 7h2v1h-2z M16 10h1v1h-1z M10 7h1v1h-1z' }
+        { color: 'doughSpot', path: 'M7 6h3v2h-3z M17 4h2v2h-2z M20 9h3v2h-3z M12 9h2v2h-2z' },
+        { color: 'chocShade', path: 'M11 3h2v2h-2z M4 8h2v2h-2z M16 7h2v2h-2z M8 10h2v1h-2z' }
     ],
     // Birthday cake: rainbow sprinkles.
     birthdayCake: [
         ...PLAIN_SCOOPS.birthdayCake,
-        { color: 'pink', path: 'M9 5h2v1h-2z M18 10h2v1h-2z' },
-        { color: 'sprinkleBlue', path: 'M15 3h2v1h-2z M5 10h2v1h-2z' },
-        { color: 'sprinkleYellow', path: 'M12 8h2v1h-2z M21 6h1v1h-1z' },
-        { color: 'mint', path: 'M19 5h1v1h-1z M9 10h2v1h-2z' },
-        { color: 'sprinklePurple', path: 'M4 8h1v1h-1z M15 7h2v1h-2z M22 10h1v1h-1z' }
+        { color: 'pink', path: 'M8 5h3v1h-3z M19 10h3v1h-3z' },
+        { color: 'sprinkleBlue', path: 'M14 3h3v1h-3z M4 9h1v2h-1z' },
+        { color: 'sprinkleYellow', path: 'M12 8h3v1h-3z M22 6h1v2h-1z' },
+        { color: 'mint', path: 'M18 5h1v2h-1z M9 10h3v1h-3z' },
+        { color: 'sprinklePurple', path: 'M6 7h3v1h-3z M16 8h1v2h-1z' }
     ],
     // Oreo: black cookie crumbs in white.
     oreo: [
         ...PLAIN_SCOOPS.oreo,
-        { color: 'oreoCrumb', path: 'M9 4h1v1h-1z M14 3h2v1h-2z M19 5h1v1h-1z M5 8h2v1h-2z M11 7h1v1h-1z M16 8h2v1h-2z M22 9h1v1h-1z M9 10h1v1h-1z M14 10h1v1h-1z M19 11h2v1h-2z M3 10h1v1h-1z' }
+        { color: 'oreoCrumb', path: 'M8 4h2v2h-2z M14 3h3v1h-3z M19 5h2v2h-2z M4 8h2v2h-2z M11 7h2v2h-2z M16 8h2v1h-2z M22 9h2v2h-2z M8 10h2v1h-2z M14 10h2v2h-2z M19 11h2v1h-2z' }
     ]
 };
