@@ -22,6 +22,7 @@ import { colorHex, colorNumber, type ColorName } from '../../palette.ts';
 import type { NoodleShopResult } from '../../state/progress.ts';
 import { bankPay } from '../../state/session.ts';
 import { Button } from '../../ui/Button.ts';
+import { addGameClock } from '../../ui/GameClock.ts';
 import { addPixelText, centeredX } from '../../ui/text.ts';
 
 type Mode = 'title' | 'play' | 'end';
@@ -320,7 +321,7 @@ export class NoodleShop extends Scene {
                     this.pop('THEY LEFT!', TICKET.x + TICKET.width / 2 + 20, TICKET.y + 30, 'red');
                     break;
                 case 'levelUp':
-                    this.pop(`LEVEL ${event.level}!`, SIGN.x + SIGN.width / 2, 70, 'taxiYellow');
+                    this.pop(`LEVEL ${event.level}!`, SIGN.x + SIGN.width / 2, 80, 'taxiYellow');
                     break;
                 case 'newTicket':
                     break;
@@ -349,10 +350,11 @@ export class NoodleShop extends Scene {
     // HUD
 
     private addHud(): void {
-        addPixelText(this, centeredX('STEAM', SIGN.x + SIGN.width / 2, 16), 12, 'STEAM', 'whiteCream', 16).setDepth(DEPTH.hud);
-        addPixelText(this, centeredX('HAND-PULLED', SIGN.x + SIGN.width / 2), 30, 'HAND-PULLED', 'steamOrangeLight').setDepth(DEPTH.hud);
-        this.clock = addPixelText(this, 0, 46, '2:00', 'whiteCream', 16).setDepth(DEPTH.hud);
-        this.pay = addPixelText(this, 0, 68, '', 'steamOrange').setDepth(DEPTH.hud);
+        addPixelText(this, centeredX('STEAM', SIGN.x + SIGN.width / 2, 16), 22, 'STEAM', 'whiteCream', 16).setDepth(DEPTH.hud);
+        addPixelText(this, centeredX('HAND-PULLED', SIGN.x + SIGN.width / 2), 40, 'HAND-PULLED', 'steamOrangeLight').setDepth(DEPTH.hud);
+        this.clock = addPixelText(this, 0, 56, '2:00', 'whiteCream', 16).setDepth(DEPTH.hud);
+        this.pay = addPixelText(this, 0, 78, '', 'steamOrange').setDepth(DEPTH.hud);
+        addGameClock(this, SIGN.x + (SIGN.width - 88) / 2, 10, 'whiteCream').setDepth(DEPTH.hud);
 
         this.stepBoxes = this.add.graphics().setDepth(DEPTH.hud);
         STEPS.forEach((step, i) => {

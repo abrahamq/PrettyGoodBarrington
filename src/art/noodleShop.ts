@@ -70,7 +70,7 @@ function wallFlowers(): Layer[] {
 }
 
 // Where the HUD sign sits (top right), for the scene's text.
-export const SIGN = { x: 328, y: 3, width: 149, height: 86 };
+export const SIGN = { x: 328, y: 3, width: 149, height: 98 };
 
 export const NOODLE_SHOP_BACKGROUND: Layer[] = [
     { color: 'steamOrange', path: rectPath(0, 0, 480, COUNTER_Y) },
@@ -83,11 +83,11 @@ export const NOODLE_SHOP_BACKGROUND: Layer[] = [
     // The sign board, top right: white frame, black board, an orange rule, a flower in each corner
     { color: 'whiteCream', path: rectPath(SIGN.x, SIGN.y, SIGN.width, SIGN.height) },
     { color: 'ink', path: rectPath(SIGN.x + 2, SIGN.y + 2, SIGN.width - 4, SIGN.height - 4) },
-    { color: 'steamOrange', path: rectPath(336, 40, 133, 1) },
+    { color: 'steamOrange', path: rectPath(336, 50, 133, 1) },
     ...flower(333, 8, 'whiteCream', 'steamOrange'),
     ...flower(465, 8, 'whiteCream', 'steamOrange'),
-    ...flower(333, 76, 'whiteCream', 'steamOrange'),
-    ...flower(465, 76, 'whiteCream', 'steamOrange'),
+    ...flower(333, 88, 'whiteCream', 'steamOrange'),
+    ...flower(465, 88, 'whiteCream', 'steamOrange'),
 
     // The counter: a black top, then white tiles with an orange stripe and a row of black flowers
     { color: 'ink', path: rectPath(0, COUNTER_Y, 480, 6) },

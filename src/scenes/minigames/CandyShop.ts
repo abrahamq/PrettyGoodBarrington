@@ -23,6 +23,7 @@ import { colorHex, colorNumber, type ColorName } from '../../palette.ts';
 import type { CandyShopResult } from '../../state/progress.ts';
 import { bankPay } from '../../state/session.ts';
 import { Button } from '../../ui/Button.ts';
+import { addGameClock } from '../../ui/GameClock.ts';
 import { Panel } from '../../ui/Panel.ts';
 import { addPixelText, centeredX, pixelTextWidth } from '../../ui/text.ts';
 
@@ -63,7 +64,7 @@ const RESULT_SHOWN_MS = 2000;
 
 const HUD = { x: 6, y: 4, width: 228, height: 34 };
 // The shift clock and the pay share a panel in the top right corner, above the window.
-const SHIFT = { x: GAME_WIDTH - 6 - 112, y: 4, width: 112, height: 34 };
+const SHIFT = { x: GAME_WIDTH - 6 - 112, y: 4, width: 112, height: 46 };
 const QUIT_BUTTON = { x: GAME_WIDTH - 8 - 80, y: GAME_HEIGHT - 8 - 26, width: 80, height: 26 };
 
 const OUTCOME_COLORS: Record<Outcome, ColorName> = { perfect: 'teal', ok: 'amber', upset: 'red' };
@@ -446,14 +447,14 @@ export class CandyShop extends Scene {
         return this.add.container(x, y, parts).setDepth(DEPTH.bubble).setVisible(false);
     }
 
-    // Title, place and day; the level as 6 pips; 5 green dots for perfect bags and 2 red ones for upsets in a row.
+    // Title and place; the level as 6 pips; 5 green dots for perfect bags and 2 red ones for upsets in a row.
     private addHud(): void {
         const x = HUD.x + 7;
         const levelX = HUD.x + HUD.width - 7 - 58;
 
         new Panel(this, HUD.x, HUD.y, HUD.width, HUD.height, { shadow: true }).setDepth(DEPTH.hud);
         addPixelText(this, x, HUD.y + 7, "COCO'S CANDY", 'ink').setDepth(DEPTH.hud);
-        addPixelText(this, x, HUD.y + 19, 'MAIN ST MONDAY', 'wood').setDepth(DEPTH.hud);
+        addPixelText(this, x, HUD.y + 19, 'MAIN ST', 'wood').setDepth(DEPTH.hud);
 
         this.levelText = addPixelText(this, levelX, HUD.y + 6, '', 'ink').setDepth(DEPTH.hud);
         for (let i = 0; i < CANDY_SHOP.topPlayerLevel; i++) {
@@ -470,8 +471,9 @@ export class CandyShop extends Scene {
 
     private addShiftPanel(): void {
         new Panel(this, SHIFT.x, SHIFT.y, SHIFT.width, SHIFT.height, { shadow: true }).setDepth(DEPTH.hud);
-        this.timeText = addPixelText(this, SHIFT.x + 7, SHIFT.y + 7, '', 'ink').setDepth(DEPTH.hud);
-        this.payText = addPixelText(this, SHIFT.x + 7, SHIFT.y + 19, '', 'teal').setDepth(DEPTH.hud);
+        this.timeText = addPixelText(this, SHIFT.x + 7, SHIFT.y + 19, '', 'ink').setDepth(DEPTH.hud);
+        this.payText = addPixelText(this, SHIFT.x + 7, SHIFT.y + 31, '', 'teal').setDepth(DEPTH.hud);
+        addGameClock(this, SHIFT.x + 7, SHIFT.y + 7, 'ink').setDepth(DEPTH.hud);
     }
 
     // Ending

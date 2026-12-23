@@ -247,3 +247,11 @@ You asked for this ahead of the plan (Phase 14 came after rent). The parts of Ph
 
 1. **The logged-in name no longer shows at the top left of every screen.** You asked for this. The `PlayerName` scene is deleted. The Title menu's `ACCOUNT: NAME` row and the Account screen still show who is logged in.
 2. **The street name stays.** The issue says "the name at the top left". The Overworld also shows the street name there; this change reads the issue as the player's name and leaves the street label alone.
+
+## The game clock in every minigame (2026-12-23, issue #43)
+
+1. **Every minigame shows the game clock, from the save in play.** Coco's said MONDAY on every shift, and the other minigames showed no day or time. Now `addGameClock` (`src/ui/GameClock.ts`) writes one line, for example `SAT  2:40PM`, and reads `dayMinutes` from the save every frame. It uses `clockText`, the same function as the street HUD, so the two always agree.
+2. **The clock is the first line inside each minigame's top right panel, above everything else in it.** You asked for the top right, inside the panel, at the top. Coco's (TIME and PAY), Curtain Call (SCORE) and Trim the GB (NEAT and AIM) each grew one line; the Trim the GB panel is also 14 pixels wider so the line fits. The Scoop Stack chalkboard and the STEAM sign are art, so each is one line taller (16 and 12 pixels). Breakfast Rush has a ticket in the top right corner, so its clock is the first line of the title panel at the top left. A first version drew its own panel at the bottom right, above [B] QUIT.
+3. **Coco's title panel says MAIN ST only.** Its NY visitor odds still do not follow the weekday (1 in 10 every day); that is a rule change, not a display change, and it stays for the day loop.
+4. **A shift's own countdown stays where it was.** TIME 2:00 is the shift clock; the line with the weekday is the game clock.
+5. **`tests/gameClock.test.ts` reads each minigame's source:** each must call `addGameClock` once and must not write a weekday name of its own.
