@@ -639,10 +639,14 @@ export class BreakfastRush extends Scene {
             sprite.setPosition(Math.round(center - sprite.width / 2), NOTE.y + 26 + Math.round((22 - sprite.height) / 2));
         }
 
-        // The ticket shows why: the food this step is about. No circles while a pop-up is open.
+        // The ticket shows why: a red arrow nudges at the food this step is about, from the side with room for it.
         if ((step.kind === 'do' || waiting) && step.lesson !== 'serve') {
             const icon = this.tickets[0].icons[WANTED[step.lesson].icon];
-            this.circle({ x: icon.x, y: icon.y, width: icon.width, height: icon.height }, 3);
+            const nudge = Math.round(1 + Math.sin(clock * 6));
+            const fromLeft = icon.x < this.tickets[0].x + TICKET.width / 2 - 10;
+            const x = fromLeft ? icon.x - 9 - nudge : icon.x + icon.width + 9 + nudge;
+            this.circles.fillStyle(colorNumber('ticketFlash'));
+            pixelArrow(this.circles, x, Math.round(icon.y + icon.height / 2), fromLeft ? 1 : -1);
         }
 
         const pulse = Math.round(2 + 1.5 * Math.sin(clock * 6));
@@ -858,11 +862,11 @@ function middle(box: Box): { x: number; y: number } {
     return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 }
 
-// A red arrow pointing right, 15x9 game pixels, centered on (x, y).
-function pixelArrow(graphics: GameObjects.Graphics, x: number, y: number): void {
-    graphics.fillRect(x - 7, y - 1, 10, 3);
+// An arrow in the graphics' fill color, 15x9 game pixels, centered on (x, y). It points right (1) or left (-1).
+function pixelArrow(graphics: GameObjects.Graphics, x: number, y: number, direction: 1 | -1 = 1): void {
+    graphics.fillRect(direction === 1 ? x - 7 : x - 2, y - 1, 10, 3);
     for (let i = 0; i < 5; i++) {
-        graphics.fillRect(x + 3 + i, y - 4 + i, 1, 9 - i * 2);
+        graphics.fillRect(direction === 1 ? x + 3 + i : x - 3 - i, y - 4 + i, 1, 9 - i * 2);
     }
 }
 
