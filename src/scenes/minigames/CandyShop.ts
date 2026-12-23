@@ -3,8 +3,7 @@
 // Fill the bag: tap a jar; or move the cursor with the arrow keys and press A, Space, Enter, or Z. A tap while the
 // order shows hides it.
 // Quit: tap [B] QUIT, or press Escape, Backspace, X, or B.
-// There are no days yet (docs/decisions/cocos-candy-shop.md): every shift is a Monday shift, and the pay is shown
-// but not kept. The level the player ends on goes back to the Overworld, which saves it for the next visit.
+// The level the player ends on goes back to the Overworld, which saves it for the next visit.
 import { Scene, type GameObjects, type Input } from 'phaser';
 import {
     BAG_DROP, BAG_POSITION, BAG_WIDTH, CANDY_SIZE, COUNTER_TOP_Y, CUSTOMER_CROP_HEIGHT, JAR_AREAS, JAR_HEIGHT, JAR_WIDTH, jarAt,
@@ -19,16 +18,20 @@ import {
     bubbleOpacity, moveCursor, newCandyShop, tapJar, timeLeftMs, updateCandyShop, type CandyShopState, type Customer, type CursorMove,
     type Outcome
 } from '../../logic/candyShop.ts';
+import { dayKind } from '../../logic/day.ts';
 import { colorHex, colorNumber, type ColorName } from '../../palette.ts';
 import type { CandyShopResult } from '../../state/progress.ts';
-import { bankPay } from '../../state/session.ts';
+import { bankPay, currentSave } from '../../state/session.ts';
 import { Button } from '../../ui/Button.ts';
+import { addWeekday } from '../../ui/WeekdayLabel.ts';
 import { Panel } from '../../ui/Panel.ts';
 import { addPixelText, centeredX, pixelTextWidth } from '../../ui/text.ts';
 
 interface CandyShopData {
     // The player's saved level (1-6). Defaults to 1.
     level?: number;
+    // Perfect bags so far toward the next level (0-4). Defaults to 0.
+    progress?: number;
 }
 
 const DEPTH = { glow: 1, customer: 2, flight: 3, bag: 4, badge: 5, cursor: 6, hud: 10, bubble: 11, end: 30 };
@@ -61,7 +64,7 @@ const RESULT_SHOWN_MS = 2000;
 
 const HUD = { x: 6, y: 4, width: 228, height: 34 };
 // The shift clock and the pay share a panel in the top right corner, above the window.
-const SHIFT = { x: GAME_WIDTH - 6 - 112, y: 4, width: 112, height: 34 };
+const SHIFT = { x: GAME_WIDTH - 6 - 112, y: 4, width: 112, height: 46 };
 const QUIT_BUTTON = { x: GAME_WIDTH - 8 - 80, y: GAME_HEIGHT - 8 - 26, width: 80, height: 26 };
 
 const OUTCOME_COLORS: Record<Outcome, ColorName> = { perfect: 'teal', ok: 'amber', upset: 'red' };
@@ -105,7 +108,7 @@ export class CandyShop extends Scene {
     }
 
     create(data: CandyShopData): void {
-        this.state = newCandyShop(data?.level ?? 1, Date.now() | 0);
+        this.state = newCandyShop(data?.level ?? 1, Date.now() | 0, data?.progress ?? 0, dayKind(currentSave(this).dayMinutes));
         this.lookSeed = (Date.now() * 7) | 0;
         this.ended = false;
         this.shiftOver = false;
@@ -255,7 +258,7 @@ export class CandyShop extends Scene {
         this.perfectDots.forEach((dot, i) => dot.setFillStyle(colorNumber(i < perfects ? 'teal' : 'paver')));
         this.upsetDots.forEach((dot, i) => dot.setFillStyle(colorNumber(i < upsetsInARow ? 'red' : 'paver')));
 
-        // The shift clock, rounded up to the second: 2:00 at the start, red for the last 30 seconds.
+        // The shift clock, rounded up to the second: 1:00 at the start, red for the last 15 seconds.
         const leftSec = Math.ceil(timeLeftMs(state) / 1000);
         this.timeText.setText(`TIME ${Math.floor(leftSec / 60)}:${String(leftSec % 60).padStart(2, '0')}`);
         this.timeText.setColor(colorHex(timeLeftMs(state) <= CANDY_SHOP.hurryMs ? 'hurryRed' : 'ink'));
@@ -444,14 +447,14 @@ export class CandyShop extends Scene {
         return this.add.container(x, y, parts).setDepth(DEPTH.bubble).setVisible(false);
     }
 
-    // Title, place and day; the level as 6 pips; 5 green dots for perfect bags and 2 red ones for upsets in a row.
+    // Title and place; the level as 6 pips; 5 green dots for perfect bags and 2 red ones for upsets in a row.
     private addHud(): void {
         const x = HUD.x + 7;
         const levelX = HUD.x + HUD.width - 7 - 58;
 
         new Panel(this, HUD.x, HUD.y, HUD.width, HUD.height, { shadow: true }).setDepth(DEPTH.hud);
         addPixelText(this, x, HUD.y + 7, "COCO'S CANDY", 'ink').setDepth(DEPTH.hud);
-        addPixelText(this, x, HUD.y + 19, 'MAIN ST MONDAY', 'wood').setDepth(DEPTH.hud);
+        addPixelText(this, x, HUD.y + 19, 'MAIN ST', 'wood').setDepth(DEPTH.hud);
 
         this.levelText = addPixelText(this, levelX, HUD.y + 6, '', 'ink').setDepth(DEPTH.hud);
         for (let i = 0; i < CANDY_SHOP.topPlayerLevel; i++) {
@@ -468,8 +471,9 @@ export class CandyShop extends Scene {
 
     private addShiftPanel(): void {
         new Panel(this, SHIFT.x, SHIFT.y, SHIFT.width, SHIFT.height, { shadow: true }).setDepth(DEPTH.hud);
-        this.timeText = addPixelText(this, SHIFT.x + 7, SHIFT.y + 7, '', 'ink').setDepth(DEPTH.hud);
-        this.payText = addPixelText(this, SHIFT.x + 7, SHIFT.y + 19, '', 'teal').setDepth(DEPTH.hud);
+        this.timeText = addPixelText(this, SHIFT.x + 7, SHIFT.y + 19, '', 'ink').setDepth(DEPTH.hud);
+        this.payText = addPixelText(this, SHIFT.x + 7, SHIFT.y + 31, '', 'teal').setDepth(DEPTH.hud);
+        addWeekday(this, SHIFT.x + 7, SHIFT.y + 7, 'ink').setDepth(DEPTH.hud);
     }
 
     // Ending
@@ -504,7 +508,9 @@ export class CandyShop extends Scene {
         }
         this.leaving = true;
 
-        const result: CandyShopResult = { level: this.state.progress.level, payCents: this.state.payCents, finished };
+        const { level, perfects } = this.state.progress;
+        const good = finished && this.state.counts.perfect >= CANDY_SHOP.perfectsForGoodShift;
+        const result: CandyShopResult = { level, perfects, payCents: this.state.payCents, finished, good };
         this.scene.start('Overworld', { candyShopResult: result });
     }
 }

@@ -5,8 +5,7 @@
 //   pour: hold anywhere (or hold Space) to push the jug right; let go and it drifts left.
 //   top:  tap an ingredient in the row (or press 1-8) to drop it into the sliding bowl.
 // Quit: tap [B] QUIT, or press Escape, Backspace, X, or B.
-// Back on the street, the noodle cook names the pay after a full shift (NoodleShopResult). There are no days
-// yet, so every shift is a weekday, and the pay is shown but not kept.
+// Back on the street, the noodle cook names the pay after a full shift (NoodleShopResult).
 import { Scene, type GameObjects, type Input } from 'phaser';
 import { playKitchenSound } from '../../audio/kitchenSounds.ts';
 import { BOWL_ORIGIN, JUG_ORIGIN_X, JUG_SPOUT, SIGN, flower } from '../../art/noodleShop.ts';
@@ -18,10 +17,12 @@ import {
     dropIngredient, gradeName, isTight, newNoodleShop, slotAt, slotLeft, stretchOf, tapPull, updateNoodleShop,
     wantedItems, type NoodleEvent, type NoodleShopState, type Ticket
 } from '../../logic/noodleShop.ts';
+import { dayKind } from '../../logic/day.ts';
 import { colorHex, colorNumber, type ColorName } from '../../palette.ts';
 import type { NoodleShopResult } from '../../state/progress.ts';
-import { bankPay } from '../../state/session.ts';
+import { bankPay, currentSave } from '../../state/session.ts';
 import { Button } from '../../ui/Button.ts';
+import { addCenteredWeekday } from '../../ui/WeekdayLabel.ts';
 import { addPixelText, centeredX } from '../../ui/text.ts';
 
 type Mode = 'title' | 'play' | 'end';
@@ -68,6 +69,12 @@ function dollars(cents: number): string {
     return `$${(cents / 100).toFixed(2)}`;
 }
 
+interface NoodleShopData {
+    // The player's saved level (1-6), and the perfect bowls so far toward the next one.
+    level?: number;
+    progress?: number;
+}
+
 export class NoodleShop extends Scene {
     private state!: NoodleShopState;
     private mode: Mode = 'title';
@@ -109,8 +116,8 @@ export class NoodleShop extends Scene {
         super('NoodleShop');
     }
 
-    create(): void {
-        this.state = newNoodleShop(Date.now() | 0);
+    create(data: NoodleShopData): void {
+        this.state = newNoodleShop(Date.now() | 0, dayKind(currentSave(this).dayMinutes), data?.level ?? 1, data?.progress ?? 0);
         this.mode = 'title';
         this.holdingPointer = false;
         this.holdingKey = false;
@@ -246,7 +253,7 @@ export class NoodleShop extends Scene {
     }
 
     private start(): void {
-        this.state = newNoodleShop(Date.now() | 0);
+        this.state = newNoodleShop(Date.now() | 0, dayKind(currentSave(this).dayMinutes), this.state.level, this.state.perfects);
         this.mode = 'play';
         this.overlay.removeAll(true);
         this.spills = [];
@@ -257,7 +264,9 @@ export class NoodleShop extends Scene {
         if (this.mode === 'play') {
             bankPay(this, this.state.payCents);
         }
-        const result: NoodleShopResult = { payCents: this.state.payCents, finished };
+        const { level, perfects, perfectBowls, payCents } = this.state;
+        const good = finished && perfectBowls >= NOODLE_SHOP.perfectsForGoodShift;
+        const result: NoodleShopResult = { level, perfects, payCents, finished, good };
         this.scene.start('Overworld', { noodleShopResult: result });
     }
 
@@ -313,7 +322,7 @@ export class NoodleShop extends Scene {
                     this.pop('THEY LEFT!', TICKET.x + TICKET.width / 2 + 20, TICKET.y + 30, 'red');
                     break;
                 case 'levelUp':
-                    this.pop(`LEVEL ${event.level}!`, SIGN.x + SIGN.width / 2, 70, 'taxiYellow');
+                    this.pop(`LEVEL ${event.level}!`, SIGN.x + SIGN.width / 2, 80, 'taxiYellow');
                     break;
                 case 'newTicket':
                     break;
@@ -342,10 +351,11 @@ export class NoodleShop extends Scene {
     // HUD
 
     private addHud(): void {
-        addPixelText(this, centeredX('STEAM', SIGN.x + SIGN.width / 2, 16), 12, 'STEAM', 'whiteCream', 16).setDepth(DEPTH.hud);
-        addPixelText(this, centeredX('HAND-PULLED', SIGN.x + SIGN.width / 2), 30, 'HAND-PULLED', 'steamOrangeLight').setDepth(DEPTH.hud);
-        this.clock = addPixelText(this, 0, 46, '2:00', 'whiteCream', 16).setDepth(DEPTH.hud);
-        this.pay = addPixelText(this, 0, 68, '', 'steamOrange').setDepth(DEPTH.hud);
+        addPixelText(this, centeredX('STEAM', SIGN.x + SIGN.width / 2, 16), 22, 'STEAM', 'whiteCream', 16).setDepth(DEPTH.hud);
+        addPixelText(this, centeredX('HAND-PULLED', SIGN.x + SIGN.width / 2), 40, 'HAND-PULLED', 'steamOrangeLight').setDepth(DEPTH.hud);
+        this.clock = addPixelText(this, 0, 56, '2:00', 'whiteCream', 16).setDepth(DEPTH.hud);
+        this.pay = addPixelText(this, 0, 78, '', 'steamOrange').setDepth(DEPTH.hud);
+        addCenteredWeekday(this, SIGN.x + SIGN.width / 2, 10, 'whiteCream').setDepth(DEPTH.hud);
 
         this.stepBoxes = this.add.graphics().setDepth(DEPTH.hud);
         STEPS.forEach((step, i) => {

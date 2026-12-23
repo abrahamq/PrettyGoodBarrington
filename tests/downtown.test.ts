@@ -54,7 +54,7 @@ describe('buildDowntownMap', () => {
 
     it('keeps every door, NPC, and sign on its tile', () => {
         const placed = info.interactables.map((item) => [
-            item.kind, item.stopId ?? item.dialogueId ?? item.sideGameId, item.col, item.row, item.width, item.height
+            item.kind, item.stopId ?? item.dialogueId ?? item.sideGameId ?? (item.home ? 'home' : ''), item.col, item.row, item.width, item.height
         ]);
 
         expect(placed).toEqual([
@@ -63,7 +63,8 @@ describe('buildDowntownMap', () => {
             ['door', 'bizen', 18, 5, 1, 1],
             ['door', 'cocos', 30, 12, 1, 1],
             ['door', 'baba', 31, 5, 1, 1],
-            ['door', 'steam', 38, 12, 1, 1],
+            ['door', 'home', 35, 12, 2, 1],
+            ['door', 'steam', 38, 12, 2, 1],
             ['door', 'gbeats', 44, 12, 1, 1],
             ['door', 'coop', 55, 19, 1, 1],
             ['sign', 'sign-railroad', 21, 12, 1, 1],
@@ -75,7 +76,7 @@ describe('buildDowntownMap', () => {
             ['sign', 'gb-hedge', 51, 10, 6, 3],
             ['npc', 'hedgeTrim', 58, 11, 1, 1]
         ]);
-        expect(info.spawn).toEqual({ col: 28, row: 13 });
+        expect(info.spawn).toEqual({ col: 35, row: 13 });
     });
 
     it('draws a door tile under every door, and never a wall-only doorway', () => {
@@ -102,6 +103,15 @@ describe('buildDowntownMap', () => {
 
         expect(path).not.toBeNull();
         expect(path?.length).toBeLessThanOrEqual(5);
+    });
+
+    it('centers the two doors under the noodle bar, the same distance from the building\'s edges', () => {
+        const home = info.interactables.find((item) => item.home);
+        const steam = info.interactables.find((item) => item.stopId === 'steam');
+        const [left, right] = [35 * 16, 40 * 16];
+
+        expect(home?.centerX).toBe(left + 14);
+        expect(steam?.centerX).toBe(right - 14);
     });
 
     it('opens every door onto the tile below it', () => {

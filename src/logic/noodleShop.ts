@@ -13,6 +13,7 @@
 // while you're still pulling, they leave. The shift is a fixed 2 minutes.
 //
 // Money is counted in cents. The scene adds a finished shift's pay to the player's money (bankPay in session.ts).
+import { newYorkerChance, type DayKind } from '../data/newYorkers.ts';
 import {
     INGREDIENTS, MEATS, NOODLE_SHOP, TOPPINGS, type IngredientId, type MeatId, type ToppingId
 } from '../data/noodleShop.ts';
@@ -20,7 +21,6 @@ import { random, randomIndex, shuffle } from './random.ts';
 
 export type Stage = 'pull' | 'drop' | 'pour' | 'top' | 'done';
 export type PourQuality = 'clean' | 'ok' | 'messy';
-export type DayKind = 'weekday' | 'weekend';
 
 export interface Ticket {
     id: number;
@@ -120,6 +120,8 @@ export interface NoodleShopState {
     falling: Falling[];
     serveInMs: number | null;
     served: number;
+    // Perfect bowls this shift; unlike `perfects`, a level up does not reset it.
+    perfectBowls: number;
     payCents: number;
     tipCents: number;
     events: NoodleEvent[];
@@ -135,7 +137,18 @@ function emptyBowl(): Bowl {
     return { x: NOODLE_SHOP.bowl.restX, fill: 0, noodles: 0, pour: null, items: [] };
 }
 
-export function newNoodleShop(seed: number, day: DayKind = 'weekday', level = 1): NoodleShopState {
+// Clamps a saved level to the range, 1 to 6.
+export function noodlePlayerLevel(level: number): number {
+    return Math.min(NOODLE_SHOP.topLevel, Math.max(1, Math.round(level)));
+}
+
+// Clamps a saved count of perfect bowls toward the next level, 0 to 2.
+export function savedPerfectBowls(perfects: number): number {
+    return Math.min(NOODLE_SHOP.perfectsToLevelUp - 1, Math.max(0, Math.round(perfects)));
+}
+
+// A new shift. `level` is the player's saved level, and `perfects` their perfect bowls so far toward the next one.
+export function newNoodleShop(seed: number, day: DayKind = 'weekday', level = 1, perfects = 0): NoodleShopState {
     return {
         stage: 'pull',
         stageMs: 0,
@@ -143,8 +156,8 @@ export function newNoodleShop(seed: number, day: DayKind = 'weekday', level = 1)
         shiftLeftMs: NOODLE_SHOP.shiftMs,
         seed,
         day,
-        level: Math.min(NOODLE_SHOP.topLevel, Math.max(1, Math.round(level))),
-        perfects: 0,
+        level: noodlePlayerLevel(level),
+        perfects: savedPerfectBowls(perfects),
         ticket: null,
         nextTicketMs: NOODLE_SHOP.firstTicketMs,
         nextTicketId: 1,
@@ -156,15 +169,16 @@ export function newNoodleShop(seed: number, day: DayKind = 'weekday', level = 1)
         falling: [],
         serveInMs: null,
         served: 0,
+        perfectBowls: 0,
         payCents: 0,
         tipCents: 0,
         events: []
     };
 }
 
-// The next customer's ticket: a meat and two different toppings. New Yorkers are 1 in 10 on a weekday
-// and 1 in 3 on a weekend.
-export function newTicket(id: number, day: DayKind, seed: number): [Ticket, number] {
+// The next customer's ticket: a meat and two different toppings. The day and the player's level set the
+// odds of a New Yorker (src/data/newYorkers.ts).
+export function newTicket(id: number, day: DayKind, seed: number, level = 1): [Ticket, number] {
     let next = seed;
     let meatIndex: number;
     [meatIndex, next] = randomIndex(next, MEATS.length);
@@ -177,7 +191,7 @@ export function newTicket(id: number, day: DayKind, seed: number): [Ticket, numb
         id,
         meat: MEATS[meatIndex],
         toppings: [toppings[0], toppings[1]],
-        nyVisitor: roll < NOODLE_SHOP.nyVisitorChance[day],
+        nyVisitor: roll < newYorkerChance(day, level === NOODLE_SHOP.topLevel),
         patienceMs: NOODLE_SHOP.patienceMs,
         patienceLeftMs: NOODLE_SHOP.patienceMs,
         leaving: null,
@@ -318,9 +332,10 @@ function serve(state: NoodleShopState, timeUp: boolean): NoodleShopState {
 
     const result = scoreBowl(ticket, state.bowl, timeUp);
     const events: NoodleEvent[] = [...state.events, { kind: 'served', result }];
-    let { level, perfects } = state;
+    let { level, perfects, perfectBowls } = state;
     if (result.right === 3 && state.bowl.pour !== 'messy') {
         perfects++;
+        perfectBowls++;
         if (perfects >= NOODLE_SHOP.perfectsToLevelUp && level < NOODLE_SHOP.topLevel) {
             level++;
             perfects = 0;
@@ -333,6 +348,7 @@ function serve(state: NoodleShopState, timeUp: boolean): NoodleShopState {
         ticket: { ...ticket, leaving: { kind: 'served', ms: 0 } },
         level,
         perfects,
+        perfectBowls,
         served: state.served + 1,
         payCents: state.payCents + result.payCents + result.tipCents,
         tipCents: state.tipCents + result.tipCents,
@@ -593,7 +609,7 @@ function updateTicket(state: NoodleShopState, deltaMs: number): NoodleShopState 
         if (nextTicketMs > 0) {
             return { ...state, nextTicketMs };
         }
-        const [made, seed] = newTicket(state.nextTicketId, state.day, state.seed);
+        const [made, seed] = newTicket(state.nextTicketId, state.day, state.seed, state.level);
         return {
             ...state,
             seed,

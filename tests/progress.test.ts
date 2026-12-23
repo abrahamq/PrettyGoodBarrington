@@ -1,8 +1,9 @@
 // Checks how a finished minigame changes the save: best scores, levels, and money.
 import { describe, expect, it } from 'vitest';
+import { addShift, noJobs } from '../src/logic/unlocks.ts';
 import {
-    addPay, applyCandyShopResult, applyResult, applySideGameResult, isCandyShopResult, isMinigameResult, isSideGameResult,
-    leaderboardProgress
+    addPay, dayPay, applyCandyShopResult, applyNoodleShopResult, applyResult, applySideGameResult, isCandyShopResult, isMinigameResult, isSideGameResult,
+    leaderboardProgress, passOut, payRent, sleepUntilMorning, startOverAfterEviction
 } from '../src/state/progress.ts';
 import { newSave } from '../src/state/save.ts';
 
@@ -11,6 +12,21 @@ describe('applyResult', () => {
         expect(applyResult(newSave(), { stopId: 'soco', passed: false, score: 0, scoopLevel: 3 }).scoopLevel).toBe(3);
         expect(applyResult(newSave(), { stopId: 'soco', passed: false, score: 0, scoopLevel: 9 }).scoopLevel).toBe(5);
         expect(applyResult({ ...newSave(), scoopLevel: 4 }, { stopId: 'soco', passed: true, score: 1 }).scoopLevel).toBe(4);
+    });
+
+    it('keeps the good cones toward the next Scoop Stack level', () => {
+        const save = applyResult(newSave(), { stopId: 'soco', passed: false, score: 0, scoopLevel: 2, scoopGood: 2 });
+
+        expect([save.scoopLevel, save.scoopGood]).toEqual([2, 2]);
+        expect(applyResult(save, { stopId: 'gbeats', passed: false, score: 4 }).scoopGood).toBe(2);
+    });
+
+    it('counts a finished Scoop Stack shift, good if it passed, but not a quit', () => {
+        const passed = applyResult(newSave(), { stopId: 'soco', passed: true, finished: true, score: 7 });
+        const failed = applyResult(passed, { stopId: 'soco', passed: false, finished: true, score: 2 });
+        const quit = applyResult(failed, { stopId: 'soco', passed: false, score: 0 });
+
+        expect(quit.jobs.worked).toEqual({ soco: { shifts: 2, good: 1 } });
     });
 
     it('records the score, win or lose', () => {
@@ -45,19 +61,97 @@ describe('applyResult', () => {
     });
 });
 
+describe('payRent', () => {
+    const sundayNight = 9 * 1440;
+
+    it('changes nothing while rent is not due', () => {
+        const save = { ...newSave(), tips: 50_000 };
+
+        expect(payRent(save)).toEqual({ outcome: 'notDue', save });
+    });
+
+    it('takes $500 from the money at the end of Sunday and counts the week', () => {
+        const save = { ...newSave(), tips: 53_000, dayMinutes: sundayNight };
+
+        expect(payRent(save)).toEqual({
+            outcome: 'paid',
+            save: { ...save, tips: 3_000, rentDueMinutes: sundayNight + 7 * 1440, weeksPaid: 1 }
+        });
+    });
+
+    it('evicts a player without the rent, and leaves the save as it was', () => {
+        const save = { ...newSave(), tips: 49_900, dayMinutes: sundayNight + 30 };
+
+        expect(payRent(save)).toEqual({ outcome: 'evicted', save });
+    });
+});
+
+describe('startOverAfterEviction', () => {
+    it('starts a new run with no money, and keeps the character, the best scores, the levels and the jobs', () => {
+        const save = {
+            ...newSave('fifteen'),
+            bestScores: { soco: 9 },
+            sideBests: { hedgeTrim: 1200 },
+            tips: 4_500,
+            dayMinutes: 9 * 1440 + 5,
+            rentDueMinutes: 9 * 1440,
+            weeksPaid: 1,
+            letterRead: true,
+            jobs: addShift(noJobs(), 'soco', true),
+            candyLevel: 4,
+            candyPerfects: 2,
+            scoopLevel: 3,
+            scoopGood: 1,
+            noodleLevel: 2,
+            noodlePerfects: 1,
+            lastPosition: { x: 5, y: 7 }
+        };
+
+        expect(startOverAfterEviction(save)).toEqual({
+            ...newSave('fifteen'),
+            bestScores: { soco: 9 },
+            sideBests: { hedgeTrim: 1200 },
+            jobs: addShift(noJobs(), 'soco', true),
+            candyLevel: 4,
+            candyPerfects: 2,
+            scoopLevel: 3,
+            scoopGood: 1,
+            noodleLevel: 2,
+            noodlePerfects: 1
+        });
+    });
+});
+
 describe('addPay', () => {
     it('adds a shift\'s pay to the money', () => {
-        const save = addPay(addPay(newSave(), 1250), 400);
+        const save = addPay(addPay(newSave(), 'ScoopStack', 1250), 'CandyShop', 400);
 
         expect(save.tips).toBe(1650);
+        expect(dayPay(save)).toBe(1650);
     });
 
     it('does not change the save it was given, and ignores a shift with no pay', () => {
         const save = newSave();
 
-        expect(addPay(save, 300)).not.toBe(save);
+        expect(addPay(save, 'CandyShop', 300)).not.toBe(save);
         expect(save.tips).toBe(0);
-        expect(addPay(save, 0)).toBe(save);
+        expect(addPay(save, 'CandyShop', 0)).toBe(save);
+    });
+});
+
+describe('the end of the day', () => {
+    const late = { ...newSave(), dayMinutes: 23 * 60, tips: 5000, today: { ScoopStack: { shifts: 2, payCents: 2000 } } };
+
+    it('wakes the player up at 9:00 AM with all their money, and starts counting the day\'s pay again', () => {
+        expect(sleepUntilMorning(late)).toEqual({ ...late, dayMinutes: 33 * 60, today: {} });
+    });
+
+    it('takes a quarter of the day\'s pay when the player passes out', () => {
+        const { save, lostCents } = passOut(late);
+
+        expect(lostCents).toBe(500);
+        expect(save).toMatchObject({ tips: 4500, dayMinutes: 33 * 60, today: {} });
+        expect(passOut({ ...late, today: {} }).lostCents).toBe(0);
     });
 });
 
@@ -83,14 +177,14 @@ describe('isMinigameResult', () => {
 
 describe('applySideGameResult', () => {
     it('keeps the best score', () => {
-        const first = applySideGameResult(newSave(), { sideGameId: 'hedgeTrim', passed: true, score: 1200 });
-        const later = applySideGameResult(first, { sideGameId: 'hedgeTrim', passed: false, score: 300 });
+        const first = applySideGameResult(newSave(), { sideGameId: 'hedgeTrim', passed: true, score: 1200, payCents: 0 });
+        const later = applySideGameResult(first, { sideGameId: 'hedgeTrim', passed: false, score: 300, payCents: 0 });
 
         expect(later.sideBests.hedgeTrim).toBe(1200);
     });
 
     it('does not record a score of 0, so quitting leaves no score behind', () => {
-        const save = applySideGameResult(newSave(), { sideGameId: 'hedgeTrim', passed: false, score: 0 });
+        const save = applySideGameResult(newSave(), { sideGameId: 'hedgeTrim', passed: false, score: 0, payCents: 0 });
 
         expect(save.sideBests).toEqual({});
     });
@@ -98,27 +192,39 @@ describe('applySideGameResult', () => {
 
 describe('isSideGameResult', () => {
     it('accepts a well-formed result and rejects anything else', () => {
-        expect(isSideGameResult({ sideGameId: 'hedgeTrim', passed: true, score: 900 })).toBe(true);
+        expect(isSideGameResult({ sideGameId: 'hedgeTrim', passed: true, score: 900, payCents: 0 })).toBe(true);
         expect(isSideGameResult({ sideGameId: 'croquet', passed: true, score: 900 })).toBe(false);
         expect(isSideGameResult({ stopId: 'soco', passed: true, score: 5 })).toBe(false);
         expect(isSideGameResult(undefined)).toBe(false);
     });
 });
 
+describe('applyNoodleShopResult', () => {
+    it('keeps the Steam level and the perfect bowls toward the next one', () => {
+        const before = newSave();
+
+        expect(applyNoodleShopResult(before, { level: 3, perfects: 2, payCents: 1700, finished: true, good: true }))
+            .toEqual({ ...before, noodleLevel: 3, noodlePerfects: 2, jobs: addShift(before.jobs, 'steam', true) });
+    });
+});
+
 describe('applyCandyShopResult', () => {
     it('keeps the level for the next visit, and touches no score or money', () => {
         const before = newSave();
-        const after = applyCandyShopResult(before, { level: 4, payCents: 5400, finished: true });
+        const after = applyCandyShopResult(before, { level: 4, perfects: 3, payCents: 5400, finished: true, good: false });
 
-        expect(after).toEqual({ ...before, candyLevel: 4 });
+        expect(after).toEqual({ ...before, candyLevel: 4, candyPerfects: 3, jobs: addShift(before.jobs, 'cocos', false) });
     });
 
     it('keeps the level after a quit too, in range', () => {
-        expect(applyCandyShopResult(newSave(), { level: 9, payCents: 0, finished: false }).candyLevel).toBe(6);
+        const save = applyCandyShopResult(newSave(), { level: 9, perfects: 0, payCents: 0, finished: false, good: false });
+
+        expect(save.candyLevel).toBe(6);
+        expect(save.jobs, 'a quit is not a shift worked').toEqual(noJobs());
     });
 
     it('recognizes a Coco\'s result and nothing else', () => {
-        expect(isCandyShopResult({ level: 2, payCents: 300, finished: true })).toBe(true);
+        expect(isCandyShopResult({ level: 2, perfects: 1, payCents: 300, finished: true, good: true })).toBe(true);
         expect(isCandyShopResult({ stopId: 'cocos', passed: false, score: 0 })).toBe(false);
         expect(isCandyShopResult(undefined)).toBe(false);
     });

@@ -1,20 +1,33 @@
 // Checks saving, loading, and resetting the player's progress.
 import { describe, expect, it } from 'vitest';
+import { addShift, everyJob, markHired, noJobs } from '../src/logic/unlocks.ts';
 import { SAVE_KEY, hasSave, loadSave, newSave, resetSave, writeSave } from '../src/state/save.ts';
 import { SETTINGS_KEY } from '../src/state/settings.ts';
 import { memoryStore } from './helpers/memoryStore.ts';
 
 describe('newSave', () => {
-    it('starts as the 11-year-old with no scores, no money, at 2:00 PM, at the map start point', () => {
+    it('starts as the 11-year-old with no scores, no money, on Monday at 9:00 AM, at the map start point', () => {
         expect(newSave()).toEqual({
             version: 1,
             character: 'eleven',
             bestScores: {},
             sideBests: {},
             tips: 0,
-            dayMinutes: 840,
+            dayMinutes: 2 * 1440 + 540,
+            rentDueMinutes: 9 * 1440,
+            weeksPaid: 0,
+            letterRead: false,
+            today: {},
+            toldSleepy: false,
             candyLevel: 1,
+            candyPerfects: 0,
             scoopLevel: 1,
+            scoopGood: 0,
+            noodleLevel: 1,
+            noodlePerfects: 0,
+            breakfastLevel: 1,
+            breakfastTips: 0,
+            jobs: { worked: {}, hired: [] },
             lastPosition: null
         });
     });
@@ -25,6 +38,34 @@ describe('newSave', () => {
 });
 
 describe('writeSave and loadSave', () => {
+    it('keeps every game\'s level progress, starts an older save at 0, and holds broken values in range', () => {
+        const store = memoryStore();
+        const saved = { ...newSave(), scoopGood: 2, noodleLevel: 4, noodlePerfects: 1 };
+        writeSave(saved, store);
+        expect(loadSave(store)).toEqual(saved);
+
+        const { scoopGood: _good, noodleLevel: _level, noodlePerfects: _perfects, ...oldSave } = newSave();
+        store.data.set(SAVE_KEY, JSON.stringify(oldSave));
+        expect(loadSave(store)).toEqual(newSave());
+
+        store.data.set(SAVE_KEY, JSON.stringify({ ...newSave(), scoopGood: 9, noodleLevel: 9, noodlePerfects: 9 }));
+        expect(loadSave(store)).toMatchObject({ scoopGood: 2, noodleLevel: 6, noodlePerfects: 2 });
+    });
+
+    it('keeps the shifts worked, opens every shop for a save from before shops could be locked, and drops broken values', () => {
+        const store = memoryStore();
+        const saved = { ...newSave(), jobs: markHired(addShift(noJobs(), 'soco', true), 'cocos') };
+        writeSave(saved, store);
+        expect(loadSave(store)).toEqual(saved);
+
+        const { jobs: _jobs, ...oldSave } = newSave();
+        store.data.set(SAVE_KEY, JSON.stringify(oldSave));
+        expect(loadSave(store)?.jobs).toEqual(everyJob());
+
+        store.data.set(SAVE_KEY, JSON.stringify({ ...newSave(), jobs: { worked: { soco: 3, bank: { shifts: 1, good: 1 } }, hired: ['bank'] } }));
+        expect(loadSave(store)?.jobs).toEqual(noJobs());
+    });
+
     it('has no save in empty storage', () => {
         const store = memoryStore();
 
@@ -39,6 +80,8 @@ describe('writeSave and loadSave', () => {
         save.sideBests.hedgeTrim = 1234;
         save.tips = 12;
         save.dayMinutes = 900;
+        save.today = { CandyShop: { shifts: 1, payCents: 700 } };
+        save.toldSleepy = true;
         save.lastPosition = { x: 48, y: 96 };
         save.character = 'fifteen';
 
@@ -75,6 +118,36 @@ describe('writeSave and loadSave', () => {
         expect(loadSave(store)).toEqual({ ...newSave(), bestScores: { soco: 5 }, tips: 250 });
     });
 
+    it('loads a save from before rent with no weeks paid and rent due at the end of the coming Sunday, and the letter unread', () => {
+        const store = memoryStore();
+        const { rentDueMinutes: _rentDueMinutes, weeksPaid: _weeksPaid, ...oldSave } = newSave();
+        store.data.set(SAVE_KEY, JSON.stringify({ ...oldSave, dayMinutes: 3 * 1440 + 600, tips: 250 }));
+
+        expect(loadSave(store)).toMatchObject({ tips: 250, dayMinutes: 3 * 1440 + 600, rentDueMinutes: 9 * 1440, weeksPaid: 0, letterRead: false });
+    });
+
+    it('gives a save from before rent at least 5 days of notice', () => {
+        const store = memoryStore();
+        const { rentDueMinutes: _rentDueMinutes, ...oldSave } = newSave();
+        store.data.set(SAVE_KEY, JSON.stringify({ ...oldSave, dayMinutes: 5 * 1440 }));
+
+        expect(loadSave(store)?.rentDueMinutes).toBe(16 * 1440);
+    });
+
+    it('keeps the rent date and the weeks paid of a save that has them', () => {
+        const store = memoryStore();
+        store.data.set(SAVE_KEY, JSON.stringify({ ...newSave(), dayMinutes: 10 * 1440, rentDueMinutes: 16 * 1440, weeksPaid: 2 }));
+
+        expect(loadSave(store)).toMatchObject({ rentDueMinutes: 16 * 1440, weeksPaid: 2 });
+    });
+
+    it('replaces a broken count of weeks paid with 0', () => {
+        const store = memoryStore();
+        store.data.set(SAVE_KEY, JSON.stringify({ ...newSave(), weeksPaid: -1.5 }));
+
+        expect(loadSave(store)?.weeksPaid).toBe(0);
+    });
+
     it('loads a save from before Character Select as the 11-year-old', () => {
         const store = memoryStore();
         const { character: _character, ...oldSave } = newSave('five');
@@ -104,6 +177,19 @@ describe('writeSave and loadSave', () => {
         expect(loadSave(store)?.candyLevel).toBe(6);
     });
 
+    it('keeps the perfect bags toward the next Coco\'s level, 0 for an old save and at most 4', () => {
+        const store = memoryStore();
+        const { candyPerfects: _candyPerfects, ...oldSave } = newSave();
+        store.data.set(SAVE_KEY, JSON.stringify(oldSave));
+        expect(loadSave(store)?.candyPerfects).toBe(0);
+
+        store.data.set(SAVE_KEY, JSON.stringify({ ...newSave(), candyPerfects: 3 }));
+        expect(loadSave(store)?.candyPerfects).toBe(3);
+
+        store.data.set(SAVE_KEY, JSON.stringify({ ...newSave(), candyPerfects: 12 }));
+        expect(loadSave(store)?.candyPerfects).toBe(4);
+    });
+
     it('starts an older save without a Scoop Stack level at level 1, and keeps a saved level in range', () => {
         const store = memoryStore();
         const { scoopLevel: _scoopLevel, ...oldSave } = newSave();
@@ -121,7 +207,7 @@ describe('writeSave and loadSave', () => {
         const store = memoryStore();
         store.data.set(SAVE_KEY, JSON.stringify({
             version: 1, character: 'grandpa', tips: 'lots', dayMinutes: null, lastPosition: 'here', bestScores: { soco: 'high' },
-            sideBests: { hedgeTrim: 'great', croquet: 50 }
+            sideBests: { hedgeTrim: 'great', croquet: 50 }, jobs: 'all'
         }));
 
         const save = loadSave(store);

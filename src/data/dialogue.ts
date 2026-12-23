@@ -4,6 +4,7 @@
 // Each string in a list starts a new page of the dialogue box.
 import type { SideGameId } from './sideGames.ts';
 import { STOPS, type StopId } from './stops.ts';
+import type { JobId } from './unlocks.ts';
 
 export interface Line {
     speaker: string;
@@ -61,8 +62,8 @@ export const STOP_SCRIPTS: Record<StopId, StopScript> = {
         again: ['Up for an encore?'],
         accept: 'BREAK A LEG',
         decline: 'NOT TONIGHT',
-        win: ['Standing ovation! What a show.'],
-        lose: ['The crowd wanted more. Come back for an encore!']
+        win: ["Standing ovation! What a show. Here's your {pay}."],
+        lose: ['The crowd wanted more. Come back tomorrow for an encore!']
     },
     baba: { kind: 'stub', speaker: 'PIZZA MAKER', text: ['Our dough toss contest is still rising. Come back soon!'] },
     bizen: { kind: 'stub', speaker: 'SUSHI CHEF', text: ["{bizen}'s sushi counter isn't open yet. Come back soon!"] },
@@ -92,6 +93,48 @@ export const STOP_SCRIPTS: Record<StopId, StopScript> = {
     }
 };
 
+// On the first Friday, each shop owner says this page first, then their usual lines, whether or not they are hiring.
+export const FIRST_FRIDAY_LINES: Partial<Record<StopId, string>> = {
+    soco: 'More New Yorkers means more scoops means more money.',
+    cocos: 'Did you see all the New York license plates on Main Street? Get ready to really use your brain and be speedy with those bag fills.',
+    steam: 'The New Yorkers have arrived. Three of them already told me about a better noodle place in the city.',
+    gbeats: '*grumble*...New Yorkers... *grumble* .... think they own the place ... always changing the goddamn menu ... get ready.',
+    mahaiwe: 'We have a full house of New Yorkers tonight! One of them said we are almost as good as Broadway. Almost!',
+    baba: 'Six New Yorkers came in today. All six folded their slice and told me it was the water.',
+    bizen: 'New Yorkers all day. Every one of them asked if the fish was flown in from Tokyo.',
+    coop: 'The New Yorkers are up for the weekend. We are already out of oat milk.'
+};
+
+// What the shopkeepers of the shops that start locked say (src/logic/unlocks.ts). `locked` is for a player with no
+// job yet; `lockedAfter` replaces it once the player has worked a shift at that shop. `hired` is said once, when the
+// shop opens, and the shop's `intro` follows it.
+export interface JobLines {
+    locked: string;
+    lockedAfter: Partial<Record<JobId, string>>;
+    hired: string;
+}
+
+export const JOB_LINES: Record<Exclude<JobId, 'soco'>, JobLines> = {
+    cocos: {
+        locked: "Sorry, you don't have enough experience in the sweets business for us to hire you.",
+        lockedAfter: {},
+        hired: 'Ah I see, you are now an experienced confectioner. You would be perfect working the candy counter.'
+    },
+    steam: {
+        locked: "You've never worked a job before! Absolutely not. Come back when you have some work hours under your belt.",
+        lockedAfter: { soco: "Hm, you still don't seem work hardened enough. Get some more experience and come back later." },
+        hired: 'I can see you really care about service industry work. We would love to have you.'
+    },
+    gbeats: {
+        locked: "Ha. You've never worked in a kitchen before.",
+        lockedAfter: {
+            soco: "Scooping ice cream isn't a real job.",
+            cocos: "Putting candy into a bag is even less of a real job than scooping ice cream. Come back when you've been in a real kitchen."
+        },
+        hired: "You've worked in a kitchen before? You're hired!"
+    }
+};
+
 // A side game's lines. After a round, one ending is said: `lost` when the time ran out, `great` for a finished
 // round that scored at least the game's `greatScore` (src/data/sideGames.ts), and `finished` for any other.
 // {score} is replaced with the round's score.
@@ -113,10 +156,47 @@ export const SIDE_GAME_SCRIPTS: Record<SideGameId, SideGameScript> = {
         decline: 'NOT NOW',
         endings: {
             lost: 'Could be better... you only scored {score}.',
-            finished: 'Those look okay, you got {score} points.',
-            great: 'Not bad, you scored {score}.'
+            finished: "Those look okay, you got {score} points. Here's {pay}.",
+            great: "Not bad, you scored {score}. Here's {pay}."
         }
     }
+};
+
+// When the player has already had the day's try at a once-a-day game.
+export const PLAYED_TODAY = {
+    mahaiwe: 'One show a day, or the crowd gets spoiled. Come back tomorrow!',
+    hedgeTrim: 'Whaddya want? The bush is still trimmed. Come back tomorrow!'
+};
+
+// What the player reads about the end of the day. {lost} is filled in by the Overworld.
+export const BEDTIME = {
+    home: { speaker: 'HOME', text: ['Go to bed? You will sleep until 9:00 AM.'], accept: 'GO TO BED', decline: 'NOT YET' },
+    // No speaker: these are messages to the player.
+    sleepy: ['You are getting sleepy.', 'You should return to your apartment.'],
+    passedOut: ["You passed out on the street! You woke up at home, but you lost {lost} of yesterday's pay."],
+    passedOutFree: ['You passed out on the street! Somehow, you woke up at home.'],
+    tooLate: {
+        shop: ["It's too late to start a shift now. Come back tomorrow!"],
+        show: ["It's too late to start now. Come back tomorrow!"]
+    }
+};
+
+// Rent. The landlord writes a letter and never appears. {name} and {rent} are filled in by the Overworld.
+export const RENT_SCRIPT = {
+    // One string for each line of the letter.
+    letter: [
+        'Happy Monday{name}.',
+        '',
+        'Your rent is going up! Starting this',
+        'week, it is {rent} due every Sunday',
+        'night. I heard the ice cream shop on',
+        'Railroad St is hiring. With all those',
+        'tourists coming in from New York, you',
+        'should have no problem making that',
+        'money.',
+        '',
+        '-Your Landlord'
+    ]
 };
 
 export const LINES: Record<string, Line> = {

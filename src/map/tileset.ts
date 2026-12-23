@@ -285,9 +285,17 @@ function tallShopWindow(width: number, glass: ColorName, display: Layer[]): Laye
     ];
 }
 
-// The display paths use absolute moves (M) and relative lines, so moving every M moves the whole shape.
+// The paths use absolute moves (M) and relative lines, so moving every M moves the whole shape.
+function movedBy(path: string, dx: number, dy: number): string {
+    return path.replace(/M(-?\d+) (-?\d+)/g, (_match, x: string, y: string) => `M${Number(x) + dx} ${Number(y) + dy}`);
+}
+
 function movedDown(path: string, dy: number): string {
-    return path.replace(/M(-?\d+) (-?\d+)/g, (_match, x: string, y: string) => `M${x} ${Number(y) + dy}`);
+    return movedBy(path, 0, dy);
+}
+
+function movedRight(picture: Layer[], dx: number): Layer[] {
+    return picture.map((layer) => ({ ...layer, path: movedBy(layer.path, dx, 0) }));
 }
 
 const TALL_PINK_WINDOW: Layer[] = [
@@ -345,6 +353,15 @@ const BIZEN_DOOR: Layer[] = [
     { color: 'bizenNight', path: `${rectPath(6, TALL_TOP + 5, 1, 6)} ${rectPath(10, TALL_TOP + 5, 1, 6)}` },
     { color: 'whiteCream', path: `${rectPath(7, TALL_TOP + 4, 3, 1)} ${rectPath(8, TALL_TOP + 3, 1, 3)}` },
     { color: 'ink', path: rectPath(1, TALL_TOP + 1, 14, 1) }
+];
+
+// Steam's whole ground floor, five tiles wide: the green door to the apartment upstairs, the shop window in the
+// middle, and Steam's door. One picture, because the doors do not line up with tiles: there are 4 pixels of wall on
+// each side of both.
+const STEAM_FRONT: Layer[] = [
+    ...movedRight(tallDoorPicture('shutter', 'gold'), 6),
+    ...movedRight(STEAM_WINDOW, 24),
+    ...movedRight(tallDoorPicture('steamRed', 'glassLight'), 58)
 ];
 
 function upperAndLower(picture: Layer[], col = 0): [TileArt, TileArt] {
@@ -697,7 +714,23 @@ export const TILE_ART = {
     },
     ...tallTiles('shojiBizenLeftTall', BIZEN_SHOJI, 0),
     ...tallTiles('shojiBizenRightTall', BIZEN_SHOJI, 1),
-    ...tallTiles('doorBizenTall', BIZEN_DOOR)
+    ...tallTiles('doorBizenTall', BIZEN_DOOR),
+
+    // Steam's ground floor in one picture, and the apartment's window above it, with sky in the glass by day.
+    ...tallTiles('doorHomeFrontLeft', STEAM_FRONT, 0),
+    ...tallTiles('doorHomeFrontRight', STEAM_FRONT, 1),
+    ...tallTiles('shopSteamFront', STEAM_FRONT, 2),
+    ...tallTiles('doorSteamFrontLeft', STEAM_FRONT, 3),
+    ...tallTiles('doorSteamFrontRight', STEAM_FRONT, 4),
+    windowHome: {
+        blocks: false,
+        layers: [
+            { color: 'steamOrange', path: 'M0 2h3v12h-3z M13 2h3v12h-3z' },
+            { color: 'ink', path: 'M3 2h10v12h-10z' },
+            { color: 'glassLight', path: 'M4 3h8v10h-8z' },
+            { color: 'whiteCream', path: 'M7 3h1v10h-1z M4 7h8v1h-8z' }
+        ]
+    }
 } satisfies Record<string, TileArt>;
 
 export type TileName = keyof typeof TILE_ART;

@@ -6,6 +6,7 @@
 import { Scene, type GameObjects, type Input, type Textures } from 'phaser';
 import { CLIPPERS_POINT, CLIPPERS_SIZE, paintHedge } from '../../art/hedge.ts';
 import { TEXTURES } from '../../art/textures.ts';
+import { hedgeTrimPay } from '../../data/extrasPay.ts';
 import type { Direction } from '../../logic/grid.ts';
 import {
     GUIDE_POINTS, HEDGE_TRIM, aim, neatness, newHedgeTrim, scoreFor, timeLeftMs, traceStroke, updateHedgeTrim,
@@ -14,8 +15,9 @@ import {
 import { CENTER_X, GAME_HEIGHT, GAME_WIDTH } from '../../layout.ts';
 import { colorNumber, type ColorName } from '../../palette.ts';
 import type { SideGameResult } from '../../state/progress.ts';
-import { currentSave } from '../../state/session.ts';
+import { bankPay, currentSave } from '../../state/session.ts';
 import { Button } from '../../ui/Button.ts';
+import { addWeekday } from '../../ui/WeekdayLabel.ts';
 import { Panel } from '../../ui/Panel.ts';
 import { ProgressBar } from '../../ui/ProgressBar.ts';
 import { addPixelText, centeredX, pixelTextWidth } from '../../ui/text.ts';
@@ -33,7 +35,7 @@ const DEPTH = { hedge: 1, leaves: 2, clippers: 3, hud: 10, results: 30 };
 
 const MARGIN = 4;
 const TITLE = { x: MARGIN, y: MARGIN, width: 102, height: 31 };
-const STATS = { x: GAME_WIDTH - MARGIN - 88, y: MARGIN, width: 88, height: 31 };
+const STATS = { x: GAME_WIDTH - MARGIN - 102, y: MARGIN, width: 102, height: 42 };
 const QUIT = { x: GAME_WIDTH - MARGIN - 72, y: GAME_HEIGHT - MARGIN - 24, width: 72, height: 24 };
 const TIP = { x: MARGIN, y: GAME_HEIGHT - MARGIN - 8 };
 const RESULTS = { y: MARGIN, height: 40 };
@@ -205,7 +207,7 @@ export class HedgeTrim extends Scene {
     private quit(): void {
         if (!this.ended) {
             this.ended = true;
-            this.finish({ sideGameId: 'hedgeTrim', passed: false, score: 0 });
+            this.finish({ sideGameId: 'hedgeTrim', passed: false, score: 0, payCents: 0 });
         }
     }
 
@@ -299,9 +301,10 @@ export class HedgeTrim extends Scene {
 
     private addStatsPanel(): void {
         const panel = new Panel(this, STATS.x, STATS.y, STATS.width, STATS.height, { shadow: true }).setDepth(DEPTH.hud);
-        this.neatText = addPixelText(this, STATS.x + 7, STATS.y + 6, '', 'ink').setDepth(DEPTH.hud);
-        this.aimText = addPixelText(this, STATS.x + 7, STATS.y + 17, '', 'ink').setDepth(DEPTH.hud);
-        this.hud.push(panel, this.neatText, this.aimText);
+        this.neatText = addPixelText(this, STATS.x + 7, STATS.y + 17, '', 'ink').setDepth(DEPTH.hud);
+        this.aimText = addPixelText(this, STATS.x + 7, STATS.y + 28, '', 'ink').setDepth(DEPTH.hud);
+        const weekday = addWeekday(this, STATS.x + 7, STATS.y + 6, 'ink').setDepth(DEPTH.hud);
+        this.hud.push(panel, this.neatText, this.aimText, weekday);
     }
 
     // The tip sits on the lawn, so it has a 1px ink shadow to stay readable.
@@ -331,6 +334,7 @@ export class HedgeTrim extends Scene {
         const state = this.state;
         const passed = state.status === 'won';
         const score = scoreFor(state);
+        const payCents = passed ? hedgeTrimPay(aim(state) ?? 0) : 0;
         const best = currentSave(this).sideBests.hedgeTrim ?? 0;
         const seconds = Math.ceil(state.elapsedMs / 1000);
         const lines: [string, ColorName][] = [
@@ -339,11 +343,12 @@ export class HedgeTrim extends Scene {
             [score > best ? `SCORE ${score} BEST!` : `SCORE ${score}`, 'ink']
         ];
 
+        bankPay(this, payCents);
         for (const part of this.hud) {
             part.setVisible(false);
         }
         this.showResults(lines);
-        this.time.delayedCall(END_DELAY_MS, () => this.finish({ sideGameId: 'hedgeTrim', passed, score }));
+        this.time.delayedCall(END_DELAY_MS, () => this.finish({ sideGameId: 'hedgeTrim', passed, score, payCents }));
     }
 
     private showResults(lines: [string, ColorName][]): void {

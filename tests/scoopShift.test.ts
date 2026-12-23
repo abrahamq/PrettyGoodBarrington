@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { SCOOP_SHIFT } from '../src/data/scoopShift.ts';
 import {
     advanceShift, conePay, newScoopCustomer, newScoopShift, passedShift, scoopLevelAfter, scoopLevelInfo, scoopPlayerLevel,
-    settleCone, shiftTimeLeftMs, taxiMarks, tickShiftClock, type ScoopShiftState
+    settleCone, shiftTimeLeftMs, unlockedFlavors, taxiMarks, tickShiftClock, type ScoopShiftState
 } from '../src/logic/scoopShift.ts';
 import type { ScoopStackState } from '../src/logic/scoopStack.ts';
 
@@ -29,6 +29,25 @@ describe('levels', () => {
         expect(scoopPlayerLevel(0)).toBe(1);
         expect(scoopPlayerLevel(9)).toBe(5);
         expect(scoopPlayerLevel(3)).toBe(3);
+    });
+});
+
+describe('flavor unlocks', () => {
+    it('adds cookie dough at level 3, birthday cake at 4 and Oreo at 5', () => {
+        const base = ['vanilla', 'darkChoc', 'strawberry', 'mintChip'];
+
+        expect(unlockedFlavors(2)).toEqual(base);
+        expect(unlockedFlavors(3)).toEqual([...base, 'cookieDough']);
+        expect(unlockedFlavors(4)).toEqual([...base, 'cookieDough', 'birthdayCake']);
+        expect(unlockedFlavors(5)).toEqual([...base, 'cookieDough', 'birthdayCake', 'oreo']);
+    });
+
+    it('orders only unlocked flavors, NY visitors too', () => {
+        for (let i = 0; i < 20; i++) {
+            const [, cone] = newScoopCustomer({ level: 2, good: 0, ruinedInARow: 0 }, () => (i % 2 === 0 ? 0 : 0.97));
+            expect(cone.order.every((flavor) => unlockedFlavors(2).includes(flavor))).toBe(true);
+            expect(cone.flavors).toEqual(unlockedFlavors(2));
+        }
     });
 });
 
@@ -62,10 +81,6 @@ describe('customers', () => {
         expect(customer).toEqual({ level: 6, nyVisitor: true });
         expect(cone.order).toHaveLength(8);
         expect(cone.timeLimitMs).toBe(8 * 4000);
-    });
-
-    it('sends NY visitors 1 time in 10, as at Coco\'s', () => {
-        expect(SCOOP_SHIFT.nyVisitorChance).toBe(1 / 10);
     });
 
     it('ticks the patience strip down as a customer waits', () => {
@@ -169,23 +184,29 @@ describe('a shift', () => {
         expect(shift.served).toBe(12);
     });
 
-    it('ends after 2 minutes, even mid-cone, and the unfinished cone pays nothing', () => {
-        const shift = tickShiftClock(tickShiftClock(newScoopShift(1, LOCAL), 119_000), 1_000);
+    it('starts with the good cones from earlier shifts, so a level can span shifts', () => {
+        const start = newScoopShift(2, LOCAL, 2);
+        expect(start.progress).toEqual({ level: 2, good: 2, ruinedInARow: 0 });
+        expect(finishCone(start, 'won').progress).toEqual({ level: 3, good: 0, ruinedInARow: 0 });
+    });
 
-        expect(SCOOP_SHIFT.shiftMs).toBe(120_000);
+    it('ends after 1 minute, even mid-cone, and the unfinished cone pays nothing', () => {
+        const shift = tickShiftClock(tickShiftClock(newScoopShift(1, LOCAL), 59_000), 1_000);
+
+        expect(SCOOP_SHIFT.shiftMs).toBe(60_000);
         expect(shift.phase).toBe('done');
         expect(shiftTimeLeftMs(shift)).toBe(0);
         expect([shift.served, shift.payCents]).toEqual([0, 0]);
     });
 
-    it('passes with 6 or more good cones', () => {
+    it('passes with 3 or more good cones', () => {
         let shift = newScoopShift(1, LOCAL);
         for (let i = 0; i < 8; i++) {
-            shift = nextCustomer(finishCone(shift, i < 6 ? 'won' : 'lost'));
+            shift = nextCustomer(finishCone(shift, i < 3 ? 'won' : 'lost'));
         }
         const done = tickShiftClock(shift, SCOOP_SHIFT.shiftMs);
 
         expect(passedShift(done)).toBe(true);
-        expect(passedShift({ ...done, counts: { good: 5, ruined: 3 } })).toBe(false);
+        expect(passedShift({ ...done, counts: { good: 2, ruined: 6 } })).toBe(false);
     });
 });

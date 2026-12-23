@@ -1,6 +1,7 @@
 // Checks the in-game clock: the HUD text, the time-of-day tint, and how real time advances it.
 import { describe, expect, it } from 'vitest';
-import { advanceClock, clockText, tintAt, weekdayName } from '../src/logic/clock.ts';
+import { advanceClock, clockText, fullWeekdayName, tintAt, weekdayName } from '../src/logic/clock.ts';
+import { START_DAY_MINUTES } from '../src/state/save.ts';
 
 const at = (hours: number, minutes = 0, day = 0) => day * 1440 + hours * 60 + minutes;
 
@@ -11,8 +12,8 @@ describe('weekdayName', () => {
 });
 
 describe('clockText', () => {
-    it('starts the game on Saturday at 2:00 PM', () => {
-        expect(clockText(840)).toBe('SAT  2:00PM');
+    it('starts the game on Monday at 9:00 AM', () => {
+        expect(clockText(START_DAY_MINUTES)).toBe('MON  9:00AM');
     });
 
     it('always has 11 characters, so the clock box never changes size', () => {
@@ -32,6 +33,14 @@ describe('clockText', () => {
     it('moves to the next weekday after midnight', () => {
         expect(clockText(at(10, 0, 1))).toBe('SUN 10:00AM');
         expect(clockText(at(10, 0, 7))).toBe('SAT 10:00AM');
+    });
+});
+
+describe('fullWeekdayName', () => {
+    it('names the same day as the clock', () => {
+        for (let day = 0; day < 8; day++) {
+            expect(fullWeekdayName(at(9, 0, day)).slice(0, 3)).toBe(weekdayName(at(9, 0, day)));
+        }
     });
 });
 
@@ -57,15 +66,15 @@ describe('tintAt', () => {
 });
 
 describe('advanceClock', () => {
-    it('adds one game minute for every two real seconds', () => {
-        expect(advanceClock({ dayMinutes: 840, carryMs: 0 }, 2000)).toEqual({ dayMinutes: 841, carryMs: 0 });
+    it('adds one game minute for every real second', () => {
+        expect(advanceClock({ dayMinutes: 840, carryMs: 0 }, 1000)).toEqual({ dayMinutes: 841, carryMs: 0 });
     });
 
     it('carries leftover milliseconds to the next frame', () => {
-        const first = advanceClock({ dayMinutes: 840, carryMs: 0 }, 1500);
-        const second = advanceClock(first, 1500);
+        const first = advanceClock({ dayMinutes: 840, carryMs: 0 }, 700);
+        const second = advanceClock(first, 700);
 
-        expect(first).toEqual({ dayMinutes: 840, carryMs: 1500 });
-        expect(second).toEqual({ dayMinutes: 841, carryMs: 1000 });
+        expect(first).toEqual({ dayMinutes: 840, carryMs: 700 });
+        expect(second).toEqual({ dayMinutes: 841, carryMs: 400 });
     });
 });

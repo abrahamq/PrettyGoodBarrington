@@ -9,6 +9,7 @@ import { MAP_HEDGE_POLE_X } from '../art/hedge.ts';
 import { JACK } from '../art/people.ts';
 import { stopById, type StopId } from '../data/stops.ts';
 import { TILE_SIZE } from '../layout.ts';
+import { HOME_WINDOW } from './files.ts';
 import type { TiledMap, TiledObject, TiledObjectLayer, TiledTileLayer } from './tiled.ts';
 import { HEDGE_COLUMNS, HEDGE_ROWS, hedgeTileName, tileGid, tilesetForMap, type TileName } from './tileset.ts';
 
@@ -282,17 +283,21 @@ function layBuildings(map: MapBuilder): void {
     addNameplate(map, 'baba', 'ink', baba, 2);
 
     // Steam, the noodle bar, between Coco's and GB Eats: a narrow grey building with heavy orange accents.
-    // The noodle cook stands in the door.
+    // The noodle cook stands in the right door.
     const steam: Building = {
         col: 35, row: 7, width: 5, height: 6, roof: 'roofSteam', wall: 'wallSteam', wallEdges: ['wallSteamTrimWest', 'wallSteamTrimEast']
     };
     addBuilding(map, steam);
-    addDecorRow(map, 8, [36, 38], 'windowLitOrange');
+    map.set('decor', HOME_WINDOW.col, HOME_WINDOW.row, 'windowHome');
+    map.set('decor', 38, 8, 'windowLitOrange');
     addDecorRun(map, 35, 10, ['scallopOrangeWestEnd', 'scallopOrange', 'scallopOrange', 'scallopOrange', 'scallopOrangeEastEnd']);
-    addTall(map, 36, 12, 'shopSteamLeftTall');
-    addTall(map, 37, 12, 'shopSteamRightTall');
-    addTall(map, 38, 12, 'doorSteamTall');
-    addStopDoor(map, 'steam', 'npc-noodlecook', 38, 12);
+    const front = ['doorHomeFrontLeft', 'doorHomeFrontRight', 'shopSteamFront', 'doorSteamFrontLeft', 'doorSteamFrontRight'] as const;
+    front.forEach((name, index) => addTall(map, steam.col + index, 12, name));
+    // Each door spans parts of two tiles, so it opens from either one. Its area is centered on the drawn door.
+    const doorArea = (centerX: number) => ({ x: steam.col * TILE_SIZE + centerX - 14, y: 12 * TILE_SIZE, width: 28, height: TILE_SIZE });
+    // The player's apartment is upstairs: the green door leads to it, and its window is the top left one.
+    map.addObject('interactables', 'door', 'home', doorArea(14), { home: 'true' });
+    map.addObject('interactables', 'door', 'steam', doorArea(66), { stopId: 'steam', npc: 'npc-noodlecook' });
     addNameplate(map, 'steam', 'steam', steam, 9);
 
     // GB Eats: black with a green awning and white lettering, the door in the middle and a big window on each side.
@@ -364,18 +369,17 @@ function layStreetLife(map: MapBuilder): void {
     addNpc(map, 'npc-local', 37, 16, { dialogueId: 'local', facing: 'up' });
     addNpc(map, 'npc-dog', 27, 16, { dialogueId: 'dog' });
 
-    map.addObject('interactables', 'spawn', 'start', tileArea(28, 13));
+    // A new game starts at the player's own front door.
+    map.addObject('interactables', 'spawn', 'start', tileArea(35, 13));
 
     layJacksLawn(map);
 }
 
-// Mowed stripes, the GB hedge with the flagpole between its letters, and Jack at the far east edge with his mower.
+// The GB hedge with the flagpole between its letters, and Jack at the far east edge with his mower. The lawn is the
+// same grass as the rest of town, without flowers behind the letters.
 function layJacksLawn(map: MapBuilder): void {
-    for (const row of [8, 10, 12]) {
-        map.fill('ground', 51, row, MAP_WIDTH - 51, 1, 'grassMowed');
-    }
-
     const hedge = { col: 51, row: 10 };
+    map.fill('ground', hedge.col, hedge.row, HEDGE_COLUMNS, HEDGE_ROWS, 'grass');
     for (let row = 0; row < HEDGE_ROWS; row++) {
         for (let col = 0; col < HEDGE_COLUMNS; col++) {
             map.set('buildings', hedge.col + col, hedge.row + row, hedgeTileName(col, row));

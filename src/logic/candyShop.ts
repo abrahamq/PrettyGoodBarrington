@@ -1,17 +1,19 @@
 // Coco's Candy Shop rules. No Phaser here: each function takes a state and returns a new one, and the scene
 // only draws the state and passes on taps. The numbers are in src/data/candyShop.ts.
 //
-// A shift lasts 2 minutes. Each customer walks in, shows an order of candies in a bubble, and the bubble fades
+// A shift lasts 1 minute. Each customer walks in, shows an order of candies in a bubble, and the bubble fades
 // (a tap on a jar hides it early).
 // The player fills a bag from memory: each tap on a jar throws one candy in, every tap is final, and the bag
 // holds no more than the order. When it's full it goes to the customer by itself, and the bag is scored:
 // under half right, the customer leaves upset and pays nothing; half or more, they take it; all right is a
-// perfect bag with a bigger tip. Then the next customer walks in, until the 2 minutes are up.
+// perfect bag with a bigger tip. Then the next customer walks in. When the shift clock reaches zero the shift
+// ends at once: a bag that is not full yet pays nothing, and a full one is still scored.
 //
 // The player's level (1-6) sets how big orders are. 5 perfect bags move it up; 2 upset
 // customers in a row move it down. An NY visitor orders one level above the player.
 // Money is counted in cents. The scene adds a finished shift's pay to the player's money (bankPay in session.ts).
 import { CANDIES, CANDY_SHOP, type CandyId, type CandyLevel } from '../data/candyShop.ts';
+import { newYorkerChance, type DayKind } from '../data/newYorkers.ts';
 import { random, randomIndex, shuffle } from './random.ts';
 
 export type Outcome = 'upset' | 'ok' | 'perfect';
@@ -52,6 +54,7 @@ export interface BagResult {
 }
 
 export interface CandyShopState {
+    day: DayKind;
     phase: Phase;
     // Time spent in the current phase.
     phaseMs: number;
@@ -110,10 +113,10 @@ export function makeOrder(level: number, seed: number): [CandyId[], number] {
     return [groups.flatMap((kind) => new Array<CandyId>(counts.get(kind) ?? 0).fill(kind)), next];
 }
 
-// The next customer: an NY visitor 1 time in 10, ordering one level above the player.
-export function newCustomer(progress: LevelProgress, seed: number): [Customer, number] {
+// The next customer: an NY visitor by the odds of the day and level, ordering one level above the player.
+export function newCustomer(progress: LevelProgress, seed: number, day: DayKind = 'weekday'): [Customer, number] {
     const [roll, afterRoll] = random(seed);
-    const nyVisitor = roll < CANDY_SHOP.nyVisitorChance;
+    const nyVisitor = roll < newYorkerChance(day, progress.level === CANDY_SHOP.topPlayerLevel);
     const level = nyVisitor ? progress.level + 1 : progress.level;
     const [order, next] = makeOrder(level, afterRoll);
 
@@ -147,7 +150,7 @@ export function outcomeFor(fraction: number): Outcome {
     return fraction >= CANDY_SHOP.okFraction ? 'ok' : 'upset';
 }
 
-// What a customer pays for their bag, in cents: $1 x the level of their order, x1.5 for a perfect bag.
+// What a customer pays for their bag, in cents: $0.50 x the level of their order, x1.5 for a perfect bag.
 export function payFor(customerLevel: number, outcome: Outcome): number {
     if (outcome === 'upset') {
         return 0;
@@ -175,12 +178,19 @@ export function levelAfter(progress: LevelProgress, outcome: Outcome): { progres
     return { progress: { level: progress.level, perfects, upsetsInARow }, change: null };
 }
 
-// A new shift. `level` is the player's saved level.
-export function newCandyShop(level: number, seed: number): CandyShopState {
-    const progress: LevelProgress = { level: playerLevel(level), perfects: 0, upsetsInARow: 0 };
-    const [customer, next] = newCustomer(progress, seed);
+// Clamps a saved count of perfect bags toward the next level, 0 to 4.
+export function savedPerfects(perfects: number): number {
+    return Math.min(CANDY_SHOP.perfectsToLevelUp - 1, Math.max(0, Math.round(perfects)));
+}
+
+// A new shift. `level` is the player's saved level, and `perfects` their perfect bags so far toward the next one,
+// so leveling up can span shifts. Upset customers in a row start over each shift.
+export function newCandyShop(level: number, seed: number, perfects = 0, day: DayKind = 'weekday'): CandyShopState {
+    const progress: LevelProgress = { level: playerLevel(level), perfects: savedPerfects(perfects), upsetsInARow: 0 };
+    const [customer, next] = newCustomer(progress, seed, day);
 
     return {
+        day,
         phase: 'walkIn',
         phaseMs: 0,
         elapsedMs: 0,
@@ -230,6 +240,10 @@ export function updateCandyShop(state: CandyShopState, deltaMs: number): CandySh
 
 // The next phase, if the current one is over, with the extra time carried into it; otherwise null.
 function advance(state: CandyShopState): CandyShopState | null {
+    if (cutOff(state)) {
+        return { ...state, phase: 'done', phaseMs: 0, bag: [] };
+    }
+
     switch (state.phase) {
         case 'walkIn':
             return over(state, CANDY_SHOP.walkInMs, 'order');
@@ -245,6 +259,12 @@ function advance(state: CandyShopState): CandyShopState | null {
         case 'done':
             return null;
     }
+}
+
+// Time is up and the customer has no full bag on its way to them.
+function cutOff(state: CandyShopState): boolean {
+    const waiting = state.phase === 'walkIn' || state.phase === 'order' || (state.phase === 'fill' && !isBagFull(state));
+    return waiting && timeLeftMs(state) <= 0;
 }
 
 function over(state: CandyShopState, lengthMs: number, then: Phase): CandyShopState | null {
@@ -286,13 +306,13 @@ export function timeLeftMs(state: CandyShopState): number {
     return Math.max(0, CANDY_SHOP.shiftMs - state.elapsedMs);
 }
 
-// After a result, the next customer walks in, or the shift ends if its 2 minutes are up.
+// After a result, the next customer walks in, or the shift ends if its minute is up.
 function nextCustomer(state: CandyShopState, carryMs: number): CandyShopState {
     if (timeLeftMs(state) <= 0) {
         return { ...state, phase: 'done', phaseMs: carryMs };
     }
 
-    const [customer, seed] = newCustomer(state.progress, state.seed);
+    const [customer, seed] = newCustomer(state.progress, state.seed, state.day);
     return { ...state, phase: 'walkIn', phaseMs: carryMs, seed, customer, bag: [] };
 }
 

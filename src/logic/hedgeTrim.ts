@@ -1,7 +1,8 @@
 // Trim the GB rules (Jack's hedge on the town lawn). No Phaser here: each function takes a state and returns a new
 // one, and the scene only draws the state and passes on finger or mouse strokes.
 //
-// The hedge is shaped like the letters G and B: every pixel within `hedgeRadius` of the letters' middle lines.
+// The hedge is shaped like the letters G and B: every pixel within `hedgeRadius` of the letters' middle lines
+// (plus each letter's `thicker`).
 // You trim its edges: guide points sit every 3 pixels around the outline of each letter (and around the two holes
 // in the B). Dragging the clippers trims every guide point within `cutRadius` of them.
 // Trim 95% of the guide points before the 30 seconds run out to win.
@@ -22,7 +23,7 @@ export type HedgeTrimStatus = 'ready' | 'playing' | 'won' | 'lost';
 export const HEDGE_TRIM = {
     timeLimitMs: 30_000,
     sampleSpacing: 3,
-    // Half the hedge's thickness.
+    // Half the hedge's thickness, before each letter's `thicker`.
     hedgeRadius: 10.5,
     // Smaller than hedgeRadius, so cutting along one edge never trims the edge across the hedge.
     cutRadius: 7.5,
@@ -33,25 +34,30 @@ export const HEDGE_TRIM = {
     pointsPerSecondLeft: 10
 };
 
-const G = { x: 192, y: 155, rx: 42, ry: 54 };
-const B = { left: 273, top: 101, middle: 152, bottom: 209 };
+// `thicker` is how much further a letter's edges sit from its middle line than hedgeRadius. `squareness` 1 is a true oval;
+// lower gives straighter sides.
+const G = { x: 199, y: 155, rx: 33, ry: 51, thicker: 3, squareness: 0.85, tip: 50 };
+const B = { left: 272, top: 102, middle: 152, bottom: 208, thicker: 1 };
 
 // The middle lines of the letters, as connected points. Angles are in degrees, counterclockwise from 3 o'clock.
 export const LETTER_STROKES: Point[][] = [
     // G: from its upper tip, around the left side to 3 o'clock, then the bar inward.
-    [...arc(G.x, G.y, G.rx, G.ry, 40, 360), { x: G.x + 9, y: G.y }],
+    [...arc(G.x, G.y, G.rx, G.ry, G.tip, 360, G.squareness), { x: G.x + 13, y: G.y }],
     // B: the spine, then the upper and lower bowls.
     [{ x: B.left, y: B.top }, { x: B.left, y: B.bottom }],
-    [{ x: B.left, y: B.top }, ...arc(297, 126.5, 25.5, 25.5, 90, -90), { x: B.left, y: B.middle }],
-    [{ x: B.left, y: B.middle }, ...arc(300, 180.5, 28.5, 28.5, 90, -90), { x: B.left, y: B.bottom }]
+    [{ x: B.left, y: B.top }, ...arc(291.5, 127, 25, 25, 90, -90), { x: B.left, y: B.middle }],
+    [{ x: B.left, y: B.middle }, ...arc(294.5, 180, 28, 28, 90, -90), { x: B.left, y: B.bottom }]
 ];
 
-export const MIDDLE_POINTS: Point[] = LETTER_STROKES.flatMap((stroke) => resample(stroke, HEDGE_TRIM.sampleSpacing));
+// `thicker` widens the hedge around that point past hedgeRadius.
+const MIDDLE_POINTS = LETTER_STROKES.flatMap((stroke, i) =>
+    resample(stroke, HEDGE_TRIM.sampleSpacing).map((point) => ({ ...point, thicker: i === 0 ? G.thicker : B.thicker })));
 
 // The part of the screen the hedge can cover, with room for its overgrowth.
 export const HEDGE_AREA = { x: 114, y: 68, width: 252, height: 174 };
 
-// For each pixel in HEDGE_AREA, row by row: the distance from its center to the nearest middle point.
+// For each pixel in HEDGE_AREA, row by row: the distance from its center to the nearest middle point,
+// less that point's `thicker`, so hedgeRadius is the edge of both letters.
 export const MIDDLE_DISTANCES: Float32Array = measureMiddleDistances();
 
 export function isHedgePixel(x: number, y: number): boolean {
@@ -212,9 +218,9 @@ function measureMiddleDistances(): Float32Array {
             let nearest = Infinity;
 
             for (const point of MIDDLE_POINTS) {
-                nearest = Math.min(nearest, (point.x - x) ** 2 + (point.y - y) ** 2);
+                nearest = Math.min(nearest, Math.hypot(point.x - x, point.y - y) - point.thicker);
             }
-            distances[row * HEDGE_AREA.width + col] = Math.sqrt(nearest);
+            distances[row * HEDGE_AREA.width + col] = nearest;
         }
     }
 
@@ -250,14 +256,15 @@ export function spacedOut(points: Point[], spacing: number): Point[] {
     return kept;
 }
 
-// Points around an ellipse, every 2 degrees. y grows downward, so a positive angle is above the center.
-function arc(cx: number, cy: number, rx: number, ry: number, fromDegrees: number, toDegrees: number): Point[] {
+// Points around an ellipse, every 2 degrees (squarer when `squareness` is below 1). y grows downward, so a positive angle is above the center.
+function arc(cx: number, cy: number, rx: number, ry: number, fromDegrees: number, toDegrees: number, squareness = 1): Point[] {
+    const bulge = (n: number) => Math.sign(n) * Math.abs(n) ** squareness;
     const points: Point[] = [];
     const steps = Math.ceil(Math.abs(toDegrees - fromDegrees) / 2);
 
     for (let i = 0; i <= steps; i++) {
         const radians = ((fromDegrees + ((toDegrees - fromDegrees) * i) / steps) * Math.PI) / 180;
-        points.push({ x: cx + rx * Math.cos(radians), y: cy - ry * Math.sin(radians) });
+        points.push({ x: cx + rx * bulge(Math.cos(radians)), y: cy - ry * bulge(Math.sin(radians)) });
     }
 
     return points;

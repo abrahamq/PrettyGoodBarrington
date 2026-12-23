@@ -1,5 +1,5 @@
-// Side games: minigames that are not at one of the stops. They pay nothing and do not count toward the
-// leaderboard, but the save keeps each one's best score.
+// Side games: minigames that are not at one of the stops. The save keeps each one's
+// best score. What they pay is in src/data/extrasPay.ts.
 // `scene` is the Phaser scene key of the minigame. A finished round scoring `greatScore` or more gets the
 // script's "great" ending (src/data/dialogue.ts).
 

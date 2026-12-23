@@ -62,7 +62,7 @@ Each minigame has its own file. Add a new minigame decision to that file, not he
 7. **Doors.** A door tile blocks movement. Walking into it opens the shopkeeper's dialogue (once per bump, so holding the key does not reopen it), and the shopkeeper stands in the doorway. Signs and other NPCs need the action key or a tap, so walking past them does not interrupt you.
 8. **HUD at 8px.** The mockup's HUD text is smaller than 8px, so it was simplified: the clock reads "SAT  2:40PM" (no date), the stamp count is the stamp icon plus "3/8", and the location panel has no subtitle.
 9. **Dialogue layout.** 3 lines of 27 characters per page, typed at 40 characters per second. Choices appear in a small menu above the right end of the box, not inside it: at 8px, "LET'S SCOOP" does not fit in the mockup's side column.
-10. **Clock.** `dayMinutes` counts game minutes since midnight of day one (a Saturday); the game starts at 2:00 PM. The tint fades over 30 game minutes at 6:00 AM (night to day), 5:00 PM (day to golden hour), and 7:30 PM (golden hour to night). The save is written after every step and every 5 game minutes.
+10. **Clock.** `dayMinutes` counts game minutes since midnight of day 0 (a Saturday); a new game starts on Monday at 9:00 AM since 2026-12-23 (it was Saturday at 2:00 PM), at Meghan's request. A saved game keeps its day and time. The tint fades over 30 game minutes at 6:00 AM (night to day), 5:00 PM (day to golden hour), and 7:30 PM (golden hour to night). The save is written after every step and every 5 game minutes.
 11. **Minigame placeholders.** Until phases 3-5, the Scoop Stack, Order Up!, and Curtain Call scene keys run a placeholder with WIN, LOSE, and QUIT. A loss still records the best score; a stamp is never taken away.
 12. **Passport button.** Until Phase 6, `[P] PASSPORT` shows a dialogue with the stamp count.
 13. **On-screen d-pad.** Off by default, turned on in Options, stored as `dpad` in `msq-settings`. It adds an A button for talking. It hides while dialogue is open. Replaced by the joystick (2026-11-05).
@@ -181,7 +181,7 @@ Each minigame has its own file. Add a new minigame decision to that file, not he
 
 ## Clock in 10-minute steps (issue #32, 2026-12-17)
 
-1. **Only the HUD steps.** `clockText` rounds the time down to `CLOCK_STEP_MINUTES` (10), so the clock reads 2:00, 2:10, 2:20, ... and changes every 20 real seconds. Underneath, `dayMinutes` still counts every game minute at the same speed, so the sky tint still fades smoothly, the save still happens every 5 game minutes, and old saves load as they are.
+1. **Only the HUD steps.** `clockText` rounds the time down to `CLOCK_STEP_MINUTES` (10), so the clock reads 2:00, 2:10, 2:20, ... and changes every 20 real seconds (every 10 since the clock sped up, issue #45). Underneath, `dayMinutes` still counts every game minute at the same speed, so the sky tint still fades smoothly, the save still happens every 5 game minutes, and old saves load as they are.
 
 ## Downtown layout and storefronts (2026-12-20, decided with Meghan on the art canvas)
 
@@ -237,7 +237,93 @@ You asked for this ahead of the plan (Phase 14 came after rent). The parts of Ph
 1. **CONTINUE is the first row, and NEW GAME is the second.** You asked for this. A player who comes back has the highlight on CONTINUE, so one press of Enter resumes the game and cannot open the "erase your save" question by accident.
 2. **With no save, CONTINUE stays in the first row, grey, and the highlight starts on NEW GAME.** The menu already skips a disabled row, so the rows do not move between a new player and an old one.
 
+## A level belongs to the character (2026-12-23)
+
+1. **Level progress carries over between shifts and days in every game with levels,** at Meghan's request: a level is a trait of the character. The save keeps the level and the progress toward the next one: Coco's `candyLevel` and `candyPerfects`, SoCo's `scoopLevel` and `scoopGood`, Steam's `noodleLevel` and `noodlePerfects`. Before, the progress went back to 0 after each shift, and Steam started at level 1 every time.
+2. **Bad streaks do not carry over.** Two upset customers or ruined cones in a row still move the player down a level, but that count starts over each shift.
+3. **A quit keeps the progress,** as it already kept the level. A new game starts at level 1. An old save keeps its levels and starts with no progress, and at level 1 at Steam.
+
+## Bedtime (2026-12-23, decided with Meghan)
+
+The times and the share of the pay are in `src/data/day.ts`; the rules are in `src/logic/day.ts`.
+
+1. **The green door ends the day,** at any hour, after a GO TO BED question. The player steps in, the window upstairs lights up, someone crosses it, and it goes dark. A tap or a key skips it. The next day starts at 9:00 AM: a dark card names the weekday, the door opens, and the player walks out. A tap or a key skips that too.
+2. **At 10:00 PM a "zzz..." bubble shows over the player.** It types itself out once and goes away. On the first night only, a message then tells them to go home.
+3. **At 11:00 PM on the street the player passes out.** They lose 25% of what they earned since they woke up, and wake up at home at 9:00 AM like any other day.
+4. **A minigame can only start if it ends by 10:30 PM,** so a shift never makes the player pass out. The shopkeeper, the usher or Jack turns them away, and Breakfast Rush drops PLAY AGAIN. It goes by the time the HUD shows: a 2-hour shift can start for as long as the clock says 8:30.
+5. **The end-of-day screen comes between the dark window and the morning** (`src/scenes/DayEnd.ts`, numbers from `src/state/night.ts`). It lists SoCo, Coco's, Steam and GB Eats, then the GB bush and the Mahaiwe, with the shifts and pay of each, then the days until rent and the total. A shop that has not hired the player says LOCKED. A quit counts as a shift, because it costs the same time. After passing out, the loss has its own line.
+6. **The save moves to the next morning before the screen shows,** so closing the page there loses nothing.
+
+## The player's apartment (2026-12-23, decided with Meghan)
+
+1. **Home is upstairs in Steam's building.** The green door on the left leads to it, and its window is the top left one. There is no room inside.
+2. **Steam's ground floor is one picture** (`STEAM_FRONT` in `src/map/tileset.ts`): green door, shop window in the middle, Steam's door, with 4 pixels of wall on each side of both doors. The doors do not line up with the tiles, so each one opens from the two tiles under it, and `Interactable.centerX` says where its middle is.
+3. **A new game starts at the green door.** A saved game keeps its place.
+
+## Shops that start locked (2026-12-23, decided with Meghan)
+
+1. **SoCo is the first job.** Two good shifts at SoCo open Coco's, two at Coco's open Steam, and two at Steam open GB Eats. They need not be in a row. The Mahaiwe and Jack's bush are open from the start. The order is in `src/data/unlocks.ts` and the rules are in `src/logic/unlocks.ts`.
+2. **A good shift** is 6 good cones at SoCo (the game's own pass mark), 5 perfect bags at Coco's, or 3 perfect bowls at Steam, counted over the whole shift. Quitting never counts.
+3. **Shopkeepers react to where the player has worked.** Their "no" changes after the first finished shift at a new shop. When a shop opens, its shopkeeper says a "hired" line once, then how to play, and uses the normal lines after that. Nothing on the street says that a shop has opened: finding who will hire you is part of the game.
+4. **How to play repeats until a shift is finished there,** so saying NOT NOW does not lose the instructions. Coco's and Steam used to say it on every visit.
+5. **A save from before this keeps every shop open.** Only a new game starts with locked shops.
+
 ## No player name in the corner (2026-12-23, issue #46)
 
 1. **The logged-in name no longer shows at the top left of every screen.** You asked for this. The `PlayerName` scene is deleted. The Title menu's `ACCOUNT: NAME` row and the Account screen still show who is logged in.
 2. **The street name stays.** The issue says "the name at the top left". The Overworld also shows the street name there; this change reads the issue as the player's name and leaves the street label alone.
+
+## Scoop Stack flavor unlocks (2026-12-23)
+
+1. **Three new flavors unlock with the level.** Cookie dough (white with light and dark brown spots) at level 3, birthday cake (tanner than vanilla, rainbow sprinkles) at 4, Oreo (white with black crumbs) at 5. Meghan first asked for 3, 5 and 7, then chose 3, 4 and 5 because the levels stop at 5.
+2. **NY visitors order from the player's flavors.** They still want one more scoop, but not a flavor the player hasn't unlocked.
+3. **A taller, wider board, still top right.** Seven rows and BIRTHDAY CAKE needed room, so the board grew down and to the left (x 344-476, y 14-160, with the day's clock at its top). Meghan wanted it kept at the top right rather than moved below the sliding scoop's path, so the sliding scoop passes over its left edge. It is the same size at every level, and locked rows are blank: no swatch, no name and no hint, so new flavors just appear. Locked rows show a dimmed swatch and LEVEL n in chalk grey.
+
+## Time passes in a minigame (2026-12-23, issue #45)
+
+1. **Each minigame takes a flat amount of game time,** at Meghan's request (`src/data/shiftTimes.ts`): Trim the GB 30 minutes; Coco's and Curtain Call 1 hour; Scoop Stack and Steam 2 hours; Breakfast Rush 3 hours. It does not depend on how long the round lasts in real time, so time on a start or end screen is free.
+2. **A win, a loss, an early finish and a quit all cost the same.** PLAY AGAIN in Breakfast Rush is another shift, so it costs another 3 hours.
+3. **The clock stands still during a minigame and moves when it ends.** The Overworld calls `startShift` when it starts a minigame or a side game, and `endShift` when it comes back (`src/state/session.ts`). If the page closes in the middle of a minigame, that shift adds no time.
+4. **On the street, 1 real second is 1 game minute** (`REAL_MS_PER_GAME_MINUTE` in `src/logic/clock.ts`), the speed in `docs/PLAN.md` Phase 11. It was half as fast before. The HUD still moves in 10-minute steps, now every 10 real seconds.
+
+## The game clock in every minigame (2026-12-23, issue #43)
+
+1. **Every minigame shows the game clock, from the save in play.** Coco's said MONDAY on every shift, and the other minigames showed no day or time. Now `addGameClock` (`src/ui/GameClock.ts`) writes one line, for example `SAT  2:40PM`, and reads `dayMinutes` from the save every frame. It uses `clockText`, the same function as the street HUD, so the two always agree.
+2. **The clock is the first line inside each minigame's top right panel, above everything else in it.** You asked for the top right, inside the panel, at the top. Coco's (TIME and PAY), Curtain Call (SCORE) and Trim the GB (NEAT and AIM) each grew one line; the Trim the GB panel is also 14 pixels wider so the line fits. The Scoop Stack chalkboard and the STEAM sign are art, so each is one line taller (16 and 12 pixels). Breakfast Rush has a ticket in the top right corner, so its clock is the first line of the title panel at the top left. A first version drew its own panel at the bottom right, above [B] QUIT.
+3. **Coco's title panel says MAIN ST only.** Its NY visitor odds still do not follow the weekday (1 in 10 every day); that is a rule change, not a display change, and it stays for the day loop.
+4. **A shift's own countdown stays where it was.** TIME 2:00 is the shift clock; the line with the weekday is the game clock.
+5. **`tests/gameClock.test.ts` reads each minigame's source:** each must call `addGameClock` once and must not write a weekday name of its own.
+
+## Joystick on the right (2026-12-13)
+
+1. **The joystick and the A button swap sides.** The joystick sits at the bottom right and the A button at the bottom left (issue #29). This replaces the sides in "Joystick" item 1. Sizes and rules stay the same (`src/ui/TouchControls.ts`).
+
+## Once-a-day extras (2026-12-23, decided with Meghan)
+
+1. **The Mahaiwe and Jack's bush can each be played one time a day.** The try comes back the next morning. A win, a loss and a quit all use it up. After that, the usher or Jack says to come back tomorrow.
+2. **The try is used up when the round starts,** so closing the page in the middle does not give it back. The save's `today` counts it (`isOnceADay` in `src/data/shiftTimes.ts`).
+3. **Pay** (`src/data/extrasPay.ts`): a win at the Mahaiwe pays $10. A finished trim pays by aim: $10 at 90% or higher, $7 at 70%, $5 at 50%, and $3 below that. A loss or a quit pays nothing.
+
+## Weekly rent (2026-12-23, issue #3, story by Meghan)
+
+The numbers are in `src/data/housing.ts`, the rules in `src/logic/rent.ts`, and `src/state/progress.ts` applies them to the save.
+
+1. **Rent is $500 a week, due on Sunday night.** Meghan set the amount from her playtests: a full day of mixed shifts pays more than the $71 a day it takes.
+2. **The first rent is due at the end of the first week.** A new game starts on Monday at 9:00 AM.
+3. **The landlord never appears or speaks.** A new game opens with a card (MONDAY, 9:00 AM) and the player walking out of the green door (`src/scenes/morning.ts`). Then a letter arrives (`src/ui/RentLetter.ts`), with the player's username in the greeting. The clock waits until the player has read it. The game does not explain why a kid pays rent; that is the joke.
+4. **No rent on the HUD.** The end-of-day screen counts down to rent day.
+5. **The end-of-day screen takes the rent on Sunday night,** and the game adds 1 to `weeksPaid`. If the clock passes more than one due date at once, each week is paid in order.
+6. **A player without the rent is evicted, right away.** They start over on Monday at 9:00 AM with $0 and get the letter again. Levels, unlocked shops and best scores stay. No money is taken at an eviction.
+7. **Rent is checked at the end of the day only,** and a player always goes to bed or passes out before midnight.
+8. **Save version stays 1.** New fields: `rentDueMinutes`, `weeksPaid` and `letterRead`. A save from before rent also gets the letter, and at least 5 days before its first rent.
+9. **Not built:** the rise to $550 or the move to Housatonic after week 4, and the leaderboard's "weeks paid" column. The server keeps the highest amount sent, so rent does not lower a row.
+
+## Weekday only in minigames, and the first Friday (2026-12-23, issue #71, decided with Meghan)
+
+1. **Minigames show the day of the week and no time.** `addWeekday` (`src/ui/WeekdayLabel.ts`) replaces `addGameClock`, in the same place in each panel. This replaces items 1 and 5 of "The game clock in every minigame". The street HUD keeps the time, and each shift keeps its own countdown.
+2. **On the first Friday, each shop owner talks about the New Yorkers first,** then says their usual lines (`FIRST_FRIDAY_LINES` in `src/data/dialogue.ts`). It lasts all day, at open, locked and "coming soon" shops. An eviction starts a new first week, so the lines come back.
+
+## The same New Yorker odds in every shop (2026-12-23, decided with Meghan)
+
+1. **1 in 10 customers Monday to Thursday; Friday to Sunday, 1 in 3 at a shop's top level and 1 in 5 below it.** This holds at SoCo (top level 5), Coco's (6), Steam (6) and GB Eats (5). Meghan set the 1 in 10 and the 1 in 3; the 1 in 5 comes from her first GB Eats plan. The numbers are in `src/data/newYorkers.ts`, and `dayKind` (`src/logic/day.ts`) reads the day from the save.
+2. **Before,** SoCo, Coco's and Steam always used 1 in 10, and level 5 at GB Eats also raised weekdays to 1 in 5.

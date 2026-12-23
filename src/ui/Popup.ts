@@ -8,7 +8,7 @@ const POPUP_DEPTH = 25;
 const RISE = 10;
 const DURATION_MS = 900;
 
-export function floatText(scene: Scene, centerX: number, y: number, text: string, color: ColorName): void {
+export function floatText(scene: Scene, centerX: number, y: number, text: string, color: ColorName, durationMs = DURATION_MS): void {
     const x = centeredX(text, centerX);
     const shadow = addPixelText(scene, x + 1, y + 1, text, 'ink').setDepth(POPUP_DEPTH);
     const label = addPixelText(scene, x, y, text, color).setDepth(POPUP_DEPTH);
@@ -17,7 +17,7 @@ export function floatText(scene: Scene, centerX: number, y: number, text: string
         targets: [shadow, label],
         y: `-=${RISE}`,
         alpha: 0,
-        duration: DURATION_MS,
+        duration: durationMs,
         ease: 'Cubic.easeIn',
         onComplete: () => {
             shadow.destroy();

@@ -8,8 +8,10 @@
 //
 // Three plates sit on the counter, not tied to any ticket. A plate holds one egg, one meat, one slice and one serving
 // of home fries. Dragging a plate into the serve pass gives it to the ticket it matches best (see matchTicket) and
-// pays $3 times a multiplier (New Yorkers pay double). The next order replaces the ticket after its stamp shows. New Yorker tickets walk out
-// after 35 s. The shift lasts 3 minutes and starts on the first press. Numbers are in src/data/breakfast.ts.
+// pays $3 times a multiplier (New Yorkers pay double). After its stamp shows, the ticket leaves, the
+// tickets to its right move left, and the next order joins on the right, so the leftmost has always waited longest. New Yorkers, and
+// from level 4 everyone, walk out when their patience is up, after a 5 s warning flash in which they can still be served. The shift lasts 3 minutes and starts on the first press. Numbers are in src/data/breakfast.ts.
+import { newYorkerChance, type DayKind } from '../data/newYorkers.ts';
 import { BREAKFAST } from '../data/breakfast.ts';
 import { random } from './random.ts';
 
@@ -45,7 +47,9 @@ export interface Ticket {
     where: string;
     newYorker: boolean;
     born: number;
-    // When a New Yorker ran out of patience; the ticket flashes red, then the customer walks out.
+    // Seconds until the ticket starts to flash, or null for a customer who waits forever.
+    patienceSec: number | null;
+    // When the customer ran out of patience; the ticket flashes red, the last chance to serve it, then the customer walks out.
     leaving: number | null;
     egg: OrderEgg;
     meat: Meat;
@@ -68,17 +72,18 @@ export interface MeatCooking {
     born: number;
 }
 
-// A slice that is down keeps toasting from `born`; a slice that is up keeps the level it had when it popped.
+// A slice that is down keeps toasting from `born`; a slice that is up keeps the level it had when it popped, and the
+// seconds it has toasted, so it picks up where it left off.
 export type Slot =
     | { bread: BreadKind; down: true; born: number }
-    | { bread: BreadKind; down: false; level: ToastLevel };
+    | { bread: BreadKind; down: false; level: ToastLevel; seconds?: number };
 
 // The item in the player's hand, and where it goes back to if the drop misses.
 export type Held =
     | { cat: 'egg'; born: number; from: number }
     | { cat: 'meat'; kind: MeatKind; born: number; from: number }
     | { cat: 'fries'; born: number; from: number }
-    | { cat: 'bread'; bread: BreadKind; level: ToastLevel; from: number | null }
+    | { cat: 'bread'; bread: BreadKind; level: ToastLevel; seconds?: number; from: number | null }
     | { cat: 'potato' }
     | { cat: 'plate'; index: number };
 
@@ -99,6 +104,7 @@ export type BreakfastEvent =
     | { kind: 'toasterDown' }
     | { kind: 'pop' }
     | { kind: 'served'; plate: number; ticket: number; result: PlateResult; cents: number }
+    | { kind: 'levelUp'; level: number }
     | { kind: 'walkOut'; ticket: number }
     | { kind: 'trash' }
     | { kind: 'over' };
@@ -112,6 +118,7 @@ export interface BreakfastState {
     baskets: (Cooking | null)[];
     slots: (Slot | null)[];
     plates: Plate[];
+    // Left to right, the longest wait first.
     tickets: Ticket[];
     stamps: (Stamp | null)[];
     held: Held | null;
@@ -121,22 +128,32 @@ export interface BreakfastState {
     unpaid: number;
     payCents: number;
     nextNumber: number;
-    newYorkerChance: number;
+    // The player's level (1-5), and the tipped plates in a row so far toward the next one. Both carry over between
+    // shifts. A plate without a tip or a walk-out ends the row; a level is never lost.
+    level: number;
+    tipsInARow: number;
+    // More New Yorkers on the weekend.
+    day: DayKind;
+    // False in the practice order: a ticket that leaves makes no new one.
+    refill: boolean;
     seed: number;
     events: BreakfastEvent[];
 }
 
-const ORDER_EGGS: OrderEgg[] = ['easy', 'medium', 'hard'];
 const ORDER_MEATS: Meat[] = [{ kind: 'bacon', stage: 'crispy' }, { kind: 'sausage', stage: 'browned' }];
-const BREADS: BreadKind[] = ['white', 'wheat', 'pumpernickel'];
 const ORDER_LEVELS: ToastLevel[] = ['plain', 'toasted'];
 
 export const EMPTY_PLATE: Plate = { egg: null, meat: null, bread: null, fries: null };
 
-// A new shift. The first three tickets are always the same (from the prototype), with a New Yorker third.
-// `newYorkerChance` is the share of later tickets that are New Yorkers (see newYorkerChanceFor).
-export function newBreakfast(seed: number, newYorkerChance: number = BREAKFAST.newYorkerChance.quiet): BreakfastState {
-    return {
+export interface ShiftOptions {
+    level?: number;
+    tipsInARow?: number;
+    day?: DayKind;
+}
+
+// A new shift, with the level's tickets on the rail.
+export function newBreakfast(seed: number, { level = 1, tipsInARow = 0, day = 'weekday' }: ShiftOptions = {}): BreakfastState {
+    return fillRail({
         time: 0,
         running: false,
         over: false,
@@ -145,27 +162,34 @@ export function newBreakfast(seed: number, newYorkerChance: number = BREAKFAST.n
         baskets: new Array(2).fill(null),
         slots: new Array(4).fill(null),
         plates: [EMPTY_PLATE, EMPTY_PLATE, EMPTY_PLATE],
-        tickets: [
-            openingTicket(21, 'TABLE 4', false, 'medium', ORDER_MEATS[1], { kind: 'pumpernickel', level: 'toasted' }),
-            openingTicket(22, 'COUNTER', false, 'easy', ORDER_MEATS[0], { kind: 'white', level: 'plain' }),
-            openingTicket(23, 'TO GO', true, 'hard', ORDER_MEATS[0], { kind: 'wheat', level: 'toasted' })
-        ],
-        stamps: [null, null, null],
+        tickets: [],
+        stamps: [],
         held: null,
         active: 0,
         served: 0,
         unpaid: 0,
         payCents: 0,
         nextNumber: BREAKFAST.firstTicketNumber,
-        newYorkerChance,
+        level: breakfastLevel(level),
+        tipsInARow: savedTipsInARow(tipsInARow),
+        day,
+        refill: true,
         seed,
         events: []
-    };
+    });
 }
 
-// Friday to Sunday are busy days: more New Yorkers. `weekday` is the clock's short name ('MON', 'SAT', ...).
-export function newYorkerChanceFor(weekday: string): number {
-    return ['FRI', 'SAT', 'SUN'].includes(weekday) ? BREAKFAST.newYorkerChance.busy : BREAKFAST.newYorkerChance.quiet;
+// A saved level, kept within 1 to the top level.
+export function breakfastLevel(value: number): number {
+    return Math.max(1, Math.min(BREAKFAST.levels.length, Math.floor(value) || 1));
+}
+
+export function savedTipsInARow(value: number): number {
+    return Math.max(0, Math.min(BREAKFAST.tipsToLevelUp - 1, Math.floor(value) || 0));
+}
+
+function rules(level: number): typeof BREAKFAST.levels[number] {
+    return BREAKFAST.levels[level - 1];
 }
 
 // Stages, from seconds of cooking
@@ -214,9 +238,9 @@ export function sizzleFrame(kind: MeatKind | 'fries', seconds: number): number {
     return Math.floor(phase) % frames;
 }
 
-// How many seconds of toasting a level stands for, so a slice pushed back down picks up where it left off.
-function toastSeconds(level: ToastLevel): number {
-    return level === 'plain' ? 0 : level === 'toasted' ? BREAKFAST.toast.toasted : BREAKFAST.toast.burnt;
+// How long a slice has toasted so far.
+function toastSeconds({ level, seconds }: { level: ToastLevel; seconds?: number }): number {
+    return seconds ?? (level === 'plain' ? 0 : level === 'toasted' ? BREAKFAST.toast.toasted : BREAKFAST.toast.burnt);
 }
 
 // The toast level a slot shows right now.
@@ -226,16 +250,16 @@ export function slotLevel(state: BreakfastState, slot: Slot): ToastLevel {
 
 // Tickets
 
-// Black marks left on a New Yorker's taxi tape, from 10 down to 0. Locals have no tape.
+// Black marks left on a ticket's patience tape, from 10 down to 0. A customer who waits forever has no tape.
 export function taxiMarks(ticket: Ticket, time: number): number {
-    if (!ticket.newYorker) {
+    if (ticket.patienceSec === null) {
         return 0;
     }
-    const left = Math.ceil(BREAKFAST.taxiMarks * (1 - (time - ticket.born) / BREAKFAST.newYorkerPatienceSec));
+    const left = Math.ceil(BREAKFAST.taxiMarks * (1 - (time - ticket.born) / ticket.patienceSec));
     return Math.max(0, Math.min(BREAKFAST.taxiMarks, left));
 }
 
-// True while a leaving New Yorker's ticket border is lit red (it switches every 0.25 s).
+// True while a leaving customer's ticket border is lit red (it switches every 0.25 s).
 export function flashOn(ticket: Ticket, time: number): boolean {
     return ticket.leaving !== null && Math.floor((time - ticket.leaving) / BREAKFAST.flashStepSec) % 2 === 0;
 }
@@ -301,9 +325,9 @@ export function plateIsEmpty(plate: Plate): boolean {
     return !plate.egg && !plate.meat && !plate.bread && !plate.fries;
 }
 
-// A ticket that shows a stamp, or whose New Yorker is leaving, can't take a plate.
+// A ticket that shows a stamp can't take a plate. One that is flashing red still can.
 export function ticketIsOpen(state: BreakfastState, index: number): boolean {
-    return state.stamps[index] === null && state.tickets[index].leaving === null;
+    return state.stamps[index] === null;
 }
 
 const RESULT_RANK: Record<PlateResult, number> = { perfect: 3, small: 2, noTip: 1, noPay: 0 };
@@ -355,18 +379,20 @@ export function update(state: BreakfastState, deltaMs: number): BreakfastState {
     const time = Math.min(BREAKFAST.roundSec, Math.round(state.time * 1000 + deltaMs) / 1000);
     let next: BreakfastState = { ...state, time, events: [] };
 
-    for (let i = 0; i < next.tickets.length; i++) {
-        const ticket = next.tickets[i];
-        const stamp = next.stamps[i];
+    // Each ticket there was at the start of the frame, once. When one leaves, the next slides into its index.
+    for (let index = 0, left = next.tickets.length; left > 0; left--) {
+        const ticket = next.tickets[index];
+        const stamp = next.stamps[index];
 
-        if (stamp) {
-            if (time >= stamp.until) {
-                next = replaceTicket({ ...next, stamps: setAt(next.stamps, i, null) }, i);
+        if (stamp && time >= stamp.until) {
+            next = nextTicket(next, index);
+        } else if (!stamp && ticket.leaving !== null && time - ticket.leaving >= BREAKFAST.walkOutFlashSec) {
+            next = nextTicket({ ...next, unpaid: next.unpaid + 1, tipsInARow: 0, events: [...next.events, { kind: 'walkOut', ticket: index }] }, index);
+        } else {
+            if (!stamp && ticket.patienceSec !== null && ticket.leaving === null && time - ticket.born >= ticket.patienceSec) {
+                next = { ...next, tickets: setAt(next.tickets, index, { ...ticket, leaving: time }) };
             }
-        } else if (ticket.newYorker && ticket.leaving === null && time - ticket.born >= BREAKFAST.newYorkerPatienceSec) {
-            next = { ...next, tickets: setAt(next.tickets, i, { ...ticket, leaving: time }) };
-        } else if (ticket.leaving !== null && time - ticket.leaving >= BREAKFAST.walkOutFlashSec) {
-            next = replaceTicket({ ...next, unpaid: next.unpaid + 1, events: [...next.events, { kind: 'walkOut', ticket: i }] }, i);
+            index++;
         }
     }
 
@@ -416,7 +442,7 @@ export function pickUp(state: BreakfastState, target: Target): BreakfastState {
         case 'slot': {
             const slot = next.slots[target.index];
             return slot && !slot.down
-                ? { ...next, slots: setAt(next.slots, target.index, null), held: { cat: 'bread', bread: slot.bread, level: slot.level, from: target.index } }
+                ? { ...next, slots: setAt(next.slots, target.index, null), held: { cat: 'bread', bread: slot.bread, level: slot.level, seconds: slot.seconds, from: target.index } }
                 : next;
         }
         case 'plate':
@@ -440,8 +466,8 @@ export function tap(state: BreakfastState, target: Target): BreakfastState {
             return state;
         }
         const flipped: Slot = slot.down
-            ? { bread: slot.bread, down: false, level: toastLevel(state.time - slot.born) }
-            : { bread: slot.bread, down: true, born: state.time - toastSeconds(slot.level) };
+            ? { bread: slot.bread, down: false, level: toastLevel(state.time - slot.born), seconds: state.time - slot.born }
+            : { bread: slot.bread, down: true, born: state.time - toastSeconds(slot) };
         return { ...state, slots: setAt(state.slots, target.index, flipped), events: [{ kind: flipped.down ? 'toasterDown' : 'pop' }] };
     }
     if (target.kind === 'trash' && !plateIsEmpty(state.plates[state.active])) {
@@ -512,7 +538,7 @@ export function drop(state: BreakfastState, target: Target | null): BreakfastSta
         return { ...next, baskets: setAt(next.baskets, target.index, { born: next.time }), events: [{ kind: 'sizzle' }] };
     }
     if (target.kind === 'slot' && held.cat === 'bread') {
-        const slot: Slot = { bread: held.bread, down: true, born: next.time - toastSeconds(held.level) };
+        const slot: Slot = { bread: held.bread, down: true, born: next.time - toastSeconds(held) };
         return { ...next, slots: setAt(next.slots, target.index, slot), events: [{ kind: 'toasterDown' }] };
     }
     if (target.kind === 'plate') {
@@ -540,7 +566,7 @@ export function putBack(state: BreakfastState): BreakfastState {
         case 'bread':
             return held.from === null || next.slots[held.from]
                 ? next
-                : { ...next, slots: setAt(next.slots, held.from, { bread: held.bread, down: false, level: held.level }) };
+                : { ...next, slots: setAt(next.slots, held.from, { bread: held.bread, down: false, level: held.level, seconds: held.seconds }) };
         default:
             return next;
     }
@@ -582,43 +608,76 @@ function serve(state: BreakfastState, plateIndex: number): BreakfastState {
     const cents = payFor(result, ticket.newYorker);
     const paid = result !== 'noPay';
 
-    return {
+    return countTip({
         ...state,
         plates: setAt(state.plates, plateIndex, EMPTY_PLATE),
+        // Served in time: the red flash stops.
+        tickets: setAt(state.tickets, index, { ...ticket, leaving: null }),
         stamps: setAt(state.stamps, index, { result, cents, until: state.time + BREAKFAST.stampSec }),
         served: state.served + (paid ? 1 : 0),
         unpaid: state.unpaid + (paid ? 0 : 1),
         payCents: state.payCents + cents,
         active: plateIndex,
         events: [{ kind: 'served', plate: plateIndex, ticket: index, result, cents }]
-    };
+    }, result === 'perfect' || result === 'small');
 }
 
-function replaceTicket(state: BreakfastState, index: number): BreakfastState {
+// Counts a served plate toward the next level. A new level's extra ticket comes at once. The practice order
+// (no refill) doesn't count.
+function countTip(state: BreakfastState, tipped: boolean): BreakfastState {
+    if (!state.refill || state.level === BREAKFAST.levels.length) {
+        return state;
+    }
+    const tipsInARow = tipped ? state.tipsInARow + 1 : 0;
+    if (tipsInARow < BREAKFAST.tipsToLevelUp) {
+        return { ...state, tipsInARow };
+    }
+    const level = state.level + 1;
+    return fillRail({ ...state, level, tipsInARow: 0, events: [...state.events, { kind: 'levelUp', level }] });
+}
+
+// Takes the ticket at `index` off the rail and hangs a new order at the right end.
+function nextTicket(before: BreakfastState, index: number): BreakfastState {
+    const state = {
+        ...before,
+        tickets: before.tickets.filter((_ticket, i) => i !== index),
+        stamps: before.stamps.filter((_stamp, i) => i !== index)
+    };
+    return state.refill ? fillRail(state) : state;
+}
+
+function fillRail(state: BreakfastState): BreakfastState {
+    let next = state;
+    while (next.tickets.length < rules(next.level).tickets) {
+        next = addOrder(next);
+    }
+    return next;
+}
+
+// A random order the level allows, at the right end of the rail.
+function addOrder(state: BreakfastState): BreakfastState {
+    const { eggs, breads, patience } = rules(state.level);
     const [newYorkerRoll, seed1] = random(state.seed);
     const [whereRoll, seed2] = random(seed1);
     const [eggRoll, seed3] = random(seed2);
     const [meatRoll, seed4] = random(seed3);
     const [breadRoll, seed5] = random(seed4);
     const [levelRoll, seed6] = random(seed5);
-    const newYorker = newYorkerRoll < state.newYorkerChance;
+    const newYorker = newYorkerRoll < newYorkerChance(state.day, state.level === BREAKFAST.levels.length);
 
     const ticket: Ticket = {
         number: state.nextNumber,
         where: newYorker ? 'TO GO' : pick(BREAKFAST.tables, whereRoll),
         newYorker,
         born: state.time,
+        patienceSec: newYorker ? patience.newYorker : patience.regular,
         leaving: null,
-        egg: pick(ORDER_EGGS, eggRoll),
+        egg: pick<OrderEgg>(eggs, eggRoll),
         meat: pick(ORDER_MEATS, meatRoll),
-        bread: { kind: pick(BREADS, breadRoll), level: pick(ORDER_LEVELS, levelRoll) }
+        bread: { kind: pick<BreadKind>(breads, breadRoll), level: pick(ORDER_LEVELS, levelRoll) }
     };
 
-    return { ...state, tickets: setAt(state.tickets, index, ticket), nextNumber: state.nextNumber + 1, seed: seed6 };
-}
-
-function openingTicket(number: number, where: string, newYorker: boolean, egg: OrderEgg, meat: Meat, bread: Bread): Ticket {
-    return { number, where, newYorker, born: 0, leaving: null, egg, meat, bread };
+    return { ...state, tickets: [...state.tickets, ticket], stamps: [...state.stamps, null], nextNumber: state.nextNumber + 1, seed: seed6 };
 }
 
 function pick<T>(items: readonly T[], roll: number): T {

@@ -17,6 +17,7 @@ export interface DialogueChoice {
 }
 
 export interface DialogueRequest {
+    // Empty for a message that nobody says: the box then has no name tab.
     speaker: string;
     paragraphs: string[];
     choices?: DialogueChoice[];
@@ -192,7 +193,7 @@ export class DialogueBox {
 
     private setVisible(visible: boolean): void {
         this.panel.setVisible(visible);
-        this.tab.setVisible(visible);
+        this.tab.setVisible(visible && this.speaker.text !== '');
         this.speaker.setVisible(visible);
         this.lines.forEach((line) => line.setVisible(visible));
         this.more.setVisible(false);

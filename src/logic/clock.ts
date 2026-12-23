@@ -1,14 +1,16 @@
-// The in-game clock. `dayMinutes` counts game minutes since midnight on the first day (a Saturday),
-// so 840 is 2:00 PM on day one. One game minute passes every two real seconds, but the HUD shows
-// the time in CLOCK_STEP_MINUTES steps (2:00, 2:10, 2:20, ...), so it changes every 20 real seconds.
+// The in-game clock. `dayMinutes` counts game minutes since midnight on day 0, a Saturday.
+// A new game starts on the Monday after it (START_DAY_MINUTES in src/state/save.ts). One game minute passes every real second on the street, but the HUD
+// shows the time in CLOCK_STEP_MINUTES steps (2:00, 2:10, 2:20, ...), so it changes every 10 real seconds.
+// The clock stands still in a minigame, which takes a flat amount of time instead (src/data/shiftTimes.ts).
 // Also works out the time-of-day tint: clear by day, orange at golden hour, dark blue at night.
 import { colorNumber } from '../palette.ts';
 
 export const MINUTES_PER_DAY = 24 * 60;
-export const REAL_MS_PER_GAME_MINUTE = 2000;
+export const REAL_MS_PER_GAME_MINUTE = 1000;
 export const CLOCK_STEP_MINUTES = 10;
 
 const WEEKDAYS = ['SAT', 'SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI'];
+const FULL_WEEKDAYS = ['SATURDAY', 'SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY'];
 const FADE_MINUTES = 30;
 
 export interface ClockState {
@@ -59,6 +61,11 @@ export function clockText(dayMinutes: number): string {
 // The weekday's short name ('SAT', 'SUN', 'MON', ...) at `dayMinutes`.
 export function weekdayName(dayMinutes: number): string {
     return WEEKDAYS[Math.floor(dayMinutes / MINUTES_PER_DAY) % 7];
+}
+
+// The weekday in full, for the card that opens a day.
+export function fullWeekdayName(dayMinutes: number): string {
+    return FULL_WEEKDAYS[Math.floor(dayMinutes / MINUTES_PER_DAY) % 7];
 }
 
 export function tintAt(dayMinutes: number): Tint {

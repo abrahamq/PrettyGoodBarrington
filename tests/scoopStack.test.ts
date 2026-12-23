@@ -54,6 +54,16 @@ describe('landing', () => {
     });
 });
 
+describe('locked flavors', () => {
+    it('cannot be picked, and stepping skips them', () => {
+        const state = newScoopStack(['vanilla', 'mintChip'], null, ['vanilla', 'darkChoc', 'strawberry', 'mintChip', 'cookieDough']);
+
+        expect(selectFlavor(state, 'oreo').selected).toBe('vanilla');
+        expect(selectFlavor(state, 'cookieDough').selected).toBe('cookieDough');
+        expect(stepFlavor(state, -1).selected).toBe('cookieDough');
+    });
+});
+
 describe('small orders', () => {
     it('topple a 3-scoop cone at a lower wobble than a bigger one', () => {
         const small = { ...selectFlavor(newScoopStack(['vanilla', 'mintChip', 'vanilla']), 'mintChip'), stack: [{ flavor: 'vanilla' as Flavor, x: 0 }] };
@@ -290,10 +300,13 @@ describe('winning and losing', () => {
 
 // The 240x160 game had a 16px scoop: 7px tolerance, a ±44px slide at 60px/s (+15 per scoop), and a 60px fall at 180px/s.
 describe('feel at 480x270', () => {
-    it('forgives the same share of the scoop width', () => {
-        expect(SCOOP_STACK.tolerance / SCOOP_STACK.scoopWidth).toBeCloseTo(7 / 16);
-        expect(SCOOP_STACK.toppleWobble / SCOOP_STACK.tolerance).toBeCloseTo(20 / 7);
-        expect(SCOOP_STACK.maxSway / SCOOP_STACK.tolerance).toBeCloseTo(10 / 7);
+    it('forgives the same share of the scoop width, plus a little since 2026-12-23', () => {
+        // The tuned landing tolerance was 7/16 of the scoop (12.25 px); it was raised to 13.5 px to make the game a
+        // little easier. Topple and sway still scale from the tuned 12.25.
+        const tuned = SCOOP_STACK.scoopWidth * 7 / 16;
+        expect(SCOOP_STACK.tolerance).toBeCloseTo(13.5);
+        expect(SCOOP_STACK.toppleWobble / tuned).toBeCloseTo(20 / 7);
+        expect(SCOOP_STACK.maxSway / tuned).toBeCloseTo(10 / 7);
         expect(SCOOP_STACK.wobbleDecayPerSecond / SCOOP_STACK.toppleWobble).toBeCloseTo(2 / 20);
     });
 

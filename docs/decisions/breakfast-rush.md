@@ -49,3 +49,46 @@ Plan: the Claude Doc "Breakfast Rush: build plan".
 3. **Bigger toast hit areas.** Each loaf's box is its whole share of the bread shelf, edge to edge, from y 74 down to the toaster (46x44, was 44x24). Each toaster slot owns a 30-pixel column from y 118 to 190: with the slice up, the top half takes the slice and the bottom half pushes the lever; with the slice down, the whole column pops it. Bread drops onto an empty slot anywhere in its column.
 4. **A trash can, not a chute.** The black chute is gone. A 38x52 steel trash can sits between the third plate and QUIT, and its hit box is that whole stretch of counter (318, 200, 78x70).
 5. **Griddle shelf order.** Left to right: sausage tray, bacon pack, egg carton, so the meat sits over the meat rows and the eggs over the egg spots. Their hit boxes moved with them.
+
+## Breakfast Rush: practice order (2026-12-23, issue #42)
+
+1. **A practice order, not a text box.** Meghan rejected the first version, a HOW TO PLAY box with ten lines of text. The player now cooks one real ticket (egg over easy, crispy bacon, toasted white, home fries) in the real kitchen, one step at a time. The rules are in `src/logic/breakfastTutorial.ts`.
+2. **Everything on, then everything plated,** in Meghan's order: the ticket alone; then a pop-up and a move each for toast, eggs, bacon (its pop-up shows sausage too) and home fries; the toast smokes at once; toast and egg onto the plate; the burnt bacon into the trash and a new strip on; home fries, then the good bacon onto the plate; serve. One food at a time was tried and had too much waiting.
+3. **Look, then do.** Pop-ups have red arrows from each stage to the next and no circles (Meghan, 2026-12-23). On the ticket, a red arrow points at the food the step is about. Circles are only for the kitchen: a red circle marks the next thing to press, where a hand shows the tap or drag.
+4. **It can't go wrong.** Only the circled thing answers, ready food waits, the kitchen stands still behind a pop-up, and there is no time limit. The practice pays nothing and does not count as a served plate.
+5. **The first bacon burns the moment the egg is picked up** (Meghan), which teaches the trash. The toast smokes and the egg is ready as soon as the potatoes are in, so there is no wait there. Practice food cooks 2.5 times as fast as in a shift.
+6. **Shown until the player has a best score at GB Eats** (at least one plate served in a real shift), so the save needs no new field. SKIP or S leaves it, and PLAY AGAIN never shows it.
+7. **Then a New Yorker, alone** (Meghan). Their ticket joins on the right while the first is stamped, and slides left when it leaves. A pop-up says they are impatient but tip well and will walk out. The player cooks the order with no circles, at full speed, against the 40-second tape. Served or not, the real shift follows.
+8. **Fixed on the way.** The title panel is 61 px tall again, so it no longer covers the potatoes. A slice popped up early keeps the seconds it has toasted; before, it went back to 0 (or to 8 once toasted) when pushed down again.
+
+## Breakfast Rush: the ticket rail (2026-12-23, issue #55)
+
+1. **The leftmost ticket has always waited longest** (Meghan). When one leaves, the others slide left and the new order comes in from the right edge. Before, a new order took the place of the one that left.
+2. **Regulars have no patience meter until level 4** (see levels, below).
+
+## Breakfast Rush: New Yorker patience (2026-12-23)
+
+1. **40 seconds, up from 35** (Meghan). An over hard egg takes 30 of them, so that order is meant to be the hard one.
+2. **A flashing ticket can still be served,** for the full pay, during its 5 seconds of red. Before, it took no plate.
+
+## Breakfast Rush: levels (2026-12-23)
+
+Meghan's plan. The numbers are in `BREAKFAST.levels` in `src/data/breakfast.ts`. New Yorkers follow the same odds as in every shop (`src/data/newYorkers.ts`): 1 in 10 Monday to Thursday, 1 in 5 Friday to Sunday, and 1 in 3 Friday to Sunday at the top level, which is all that level 5 changes.
+
+| Level | Tickets | Eggs | Bread | Regulars wait | New Yorkers wait |
+|---|---|---|---|---|---|
+| 1 | 2 | over easy | white, wheat | forever | 40 s |
+| 2 | 3 | + over medium | white, wheat | forever | 40 s |
+| 3 | 3 | + over hard | + pumpernickel | forever | 40 s |
+| 4 | 3 | all | all | 45 s | 35 s |
+| 5 | 3 | all | all | 45 s | 35 s |
+
+1. **3 tipped plates in a row reach the next level.** A plate without a tip, an unpaid plate or a walk-out starts the row again. A level is never lost.
+2. **The level and the row carry over** between shifts (`breakfastLevel` and `breakfastTips` in the save), like the other games. The practice order doesn't count.
+3. **"Rye" in the plan is whole wheat,** which replaced rye in issue #28.
+4. **The first three tickets are no longer fixed.** They follow the level like the rest.
+5. **From level 4 regulars have a teal tape** in the same spot as the taxi tape. Like New Yorkers, they flash red for 5 more seconds, can still be served, and then walk out. A regular who was already waiting when level 4 came keeps no tape.
+
+## Breakfast Rush: pumpernickel crust (2026-12-23)
+
+1. **Pumpernickel has a 2-pixel dark crust in one flat color,** and the other breads keep their 1-pixel outline (Meghan; a 3-pixel crust with an outline and shading was tried and looked ugly). Plain pumpernickel and toasted whole wheat were too close in color to tell apart. The slices, the toaster and the loaf on the shelf all have it; it is drawn in the mock, which stays the source.

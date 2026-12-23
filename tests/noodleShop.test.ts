@@ -241,6 +241,7 @@ describe('scoring', () => {
         }
         expect(state.level).toBe(2);
         expect(state.events).toContainEqual({ kind: 'levelUp', level: 2 });
+        expect([state.perfects, state.perfectBowls], 'the shift still counts all 3').toEqual([0, 3]);
     });
 
     it('does not count a messy perfect bowl toward the level', () => {
@@ -259,7 +260,7 @@ describe('customers and the shift', () => {
         }
     });
 
-    it('sends about 1 in 10 New Yorkers on a weekday and 1 in 3 on a weekend', () => {
+    it('sends about 1 in 10 New Yorkers on a weekday and 1 in 5 on a weekend', () => {
         const share = (day: 'weekday' | 'weekend') => {
             let ny = 0;
             let seed = 7;
@@ -271,7 +272,7 @@ describe('customers and the shift', () => {
             return ny / 3000;
         };
         expect(share('weekday')).toBeCloseTo(0.1, 1);
-        expect(share('weekend')).toBeCloseTo(1 / 3, 1);
+        expect(share('weekend')).toBeCloseTo(1 / 5, 1);
     });
 
     it('gives every customer the same patience, weekday or weekend', () => {
@@ -296,5 +297,10 @@ describe('customers and the shift', () => {
 
     it('ends after 2 minutes', () => {
         expect(run(newNoodleShop(1), NOODLE_SHOP.shiftMs + STEP).stage).toBe('done');
+    });
+
+    it('starts at the saved level with the saved perfect bowls', () => {
+        const { level, perfects } = newNoodleShop(1, 'weekday', 4, 2);
+        expect([level, perfects]).toEqual([4, 2]);
     });
 });

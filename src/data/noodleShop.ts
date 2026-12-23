@@ -26,13 +26,12 @@ export const INGREDIENT_NAMES: Record<IngredientId, string> = {
 };
 
 export const NOODLE_SHOP = {
-    // A shift is a fixed 2 minutes, like Scoop Stack.
+    // A shift is a fixed 2 minutes.
     shiftMs: 120_000,
 
     // Customers. Every customer gets the same patience; weekday and weekend differ only in how many
-    // New Yorkers come in. There are no days yet, so the scene always plays a weekday.
+    // New Yorkers come in (src/data/newYorkers.ts).
     patienceMs: 56_000,
-    nyVisitorChance: { weekday: 1 / 10, weekend: 1 / 3 },
     firstTicketMs: 400,
     nextTicketMs: 1000,
     // How long a ticket takes to leave the rail.
@@ -42,6 +41,8 @@ export const NOODLE_SHOP = {
     // Difficulty lives only in the pull timing and in how fast and jumpy the bowl is.
     // 3 perfect bowls (all three items right, and not a messy pour) move the level up, to a top of 6.
     perfectsToLevelUp: 3,
+    // A shift with at least this many perfect bowls is a good shift, which counts toward opening the next shop.
+    perfectsForGoodShift: 3,
     topLevel: 6,
 
     pull: {

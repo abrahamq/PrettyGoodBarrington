@@ -232,6 +232,11 @@ export function playerTextureKey(character: CharacterId): string {
     return `player-${character}`;
 }
 
+// The frame of a character standing still.
+export function idleFrame(row: PlayerRow): number {
+    return PLAYER_ROWS.indexOf(row) * PLAYER_FRAMES_PER_ROW;
+}
+
 export function walkAnimationKey(character: CharacterId, row: PlayerRow): string {
     return `${playerTextureKey(character)}-walk-${row}`;
 }
@@ -245,14 +250,15 @@ export function playerFrame(character: CharacterId, row: PlayerRow, step: number
     return { layers: [SHADOW, ...view, ...legs[step]], mirror: row === 'right' };
 }
 
-// Jack mows the town lawn and runs Trim the GB. His art exists only as a painted PNG: two 20x22 frames stacked
-// top to bottom, of him behind his mower. The game shows only the top frame, standing still.
+// Jack mows the town lawn and runs Trim the GB. His art exists only as a painted PNG: two 26x29 frames stacked
+// top to bottom, with him on his mower in the top one and nothing in the bottom one. He has the same ink outline and
+// pixel size as the other characters. The game shows only the top frame, standing still.
 // He stands on one tile, and his art hangs over its edges.
 export const JACK = {
     key: 'npc-jack',
     url: 'assets/sprites/jack_sprite.png',
-    frameWidth: 20,
-    frameHeight: 22
+    frameWidth: 26,
+    frameHeight: 29
 } as const;
 
 export function spriteUrl(key: string): string {

@@ -1,4 +1,4 @@
-// The on-screen controls for touch screens: a joystick at the bottom left and an A button at the bottom right.
+// The on-screen controls for touch screens: a joystick at the bottom right and an A button at the bottom left.
 // Drag the knob to walk; tap A to talk to whoever you face. A second finger can tap A while the thumb walks.
 import { Geom, type GameObjects, type Input, type Scene, type Types } from 'phaser';
 import { TEXTURES } from '../art/textures.ts';
@@ -8,9 +8,9 @@ import { knobOffset, stickDirection } from '../logic/joystick.ts';
 import { colorNumber } from '../palette.ts';
 import { addPixelText } from './text.ts';
 
-const STICK = { x: 48, y: GAME_HEIGHT - 52, grabRadius: 52, travel: 22 };
+const STICK = { x: GAME_WIDTH - 48, y: GAME_HEIGHT - 52, grabRadius: 52, travel: 22 };
 const ACTION_SIZE = 44;
-const ACTION = { x: GAME_WIDTH - 8 - ACTION_SIZE, y: GAME_HEIGHT - 40 - ACTION_SIZE, size: ACTION_SIZE };
+const ACTION = { x: 8, y: GAME_HEIGHT - 40 - ACTION_SIZE, size: ACTION_SIZE };
 const ACTION_LABEL_INSET = (ACTION_SIZE - 16) / 2;
 
 type Part = GameObjects.GameObject & GameObjects.Components.Visible;

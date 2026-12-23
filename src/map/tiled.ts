@@ -94,9 +94,13 @@ export interface Interactable {
     row: number;
     width: number;
     height: number;
+    // The middle of its area, in pixels: a door does not have to line up with the tiles.
+    centerX: number;
     stopId?: StopId;
     sideGameId?: SideGameId;
     dialogueId?: string;
+    // The door to the player's apartment.
+    home?: boolean;
     npc?: string;
     facing?: string;
 }
@@ -212,7 +216,7 @@ function toTiles(object: TiledObject, tileSize: number) {
 
 function toInteractable(object: TiledObject, tileSize: number): Interactable {
     const stopId = propertyOf(object, 'stopId');
-    const item: Interactable = { kind: object.type as InteractableKind, ...toTiles(object, tileSize) };
+    const item: Interactable = { kind: object.type as InteractableKind, ...toTiles(object, tileSize), centerX: object.x + object.width / 2 };
 
     if (isStopId(stopId)) {
         item.stopId = stopId;
@@ -220,6 +224,9 @@ function toInteractable(object: TiledObject, tileSize: number): Interactable {
     const sideGameId = propertyOf(object, 'sideGameId');
     if (isSideGameId(sideGameId)) {
         item.sideGameId = sideGameId;
+    }
+    if (propertyOf(object, 'home') === 'true') {
+        item.home = true;
     }
     for (const key of ['dialogueId', 'npc', 'facing'] as const) {
         const value = propertyOf(object, key);

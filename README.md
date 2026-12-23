@@ -1,6 +1,6 @@
 # Main Street Quest
 
-A retro top-down game set in downtown Great Barrington, MA. You walk Main Street and Railroad Street, talk to shopkeepers, and work short shifts in minigames to earn money. It runs in a phone browser and on desktop. It uses Phaser 4, Vite, and TypeScript.
+A retro top-down game set in downtown Great Barrington, MA. You walk Main Street and Railroad Street, talk to shopkeepers, and work short shifts in minigames to earn money. Rent is due every Sunday night; a player who can't pay is evicted and starts over. It runs in a phone browser and on desktop. It uses Phaser 4, Vite, and TypeScript.
 
 ## Setup
 

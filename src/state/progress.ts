@@ -3,19 +3,33 @@
 // Pay does not travel in a result: a minigame banks it when its shift ends or the player quits (bankPay in
 // session.ts), so a PLAY AGAIN keeps it.
 import { isSideGameId, type SideGameId } from '../data/sideGames.ts';
+import type { MinigameKey } from '../data/shiftTimes.ts';
 import { STOPS, type StopId } from '../data/stops.ts';
-import { playerLevel } from '../logic/candyShop.ts';
-import { scoopPlayerLevel } from '../logic/scoopShift.ts';
+import { breakfastLevel, savedTipsInARow } from '../logic/breakfast.ts';
+import { HOUSING } from '../data/housing.ts';
+import { playerLevel, savedPerfects } from '../logic/candyShop.ts';
+import { nextMorning, passOutCost } from '../logic/day.ts';
+import { noodlePlayerLevel, savedPerfectBowls } from '../logic/noodleShop.ts';
+import { settleRent, type RentSettlement } from '../logic/rent.ts';
+import { savedGoodCones, scoopPlayerLevel } from '../logic/scoopShift.ts';
+import { addShift, isJobId } from '../logic/unlocks.ts';
 import type { Progress } from '../net/leaderboardClient.ts';
-import type { SaveData } from './save.ts';
+import { newSave, type DayWork, type SaveData } from './save.ts';
 import { isRecord } from './storage.ts';
 
 export interface MinigameResult {
     stopId: StopId;
     passed: boolean;
     score: number;
-    // Scoop Stack only: the player's level at the end of the shift, kept for the next visit.
+    // Scoop Stack only: true for a shift played to the end, not a quit. With `passed`, it counts as a good shift.
+    finished?: boolean;
+    // Scoop Stack only: the player's level at the end of the shift, and the good cones so far toward the next one,
+    // kept for the next visit.
     scoopLevel?: number;
+    scoopGood?: number;
+    // Breakfast Rush only: the same, with the tipped plates in a row so far.
+    breakfastLevel?: number;
+    breakfastTips?: number;
 }
 
 export function applyResult(save: SaveData, result: MinigameResult): SaveData {
@@ -25,7 +39,11 @@ export function applyResult(save: SaveData, result: MinigameResult): SaveData {
     return {
         ...save,
         bestScores,
-        scoopLevel: result.scoopLevel === undefined ? save.scoopLevel : scoopPlayerLevel(result.scoopLevel)
+        scoopLevel: result.scoopLevel === undefined ? save.scoopLevel : scoopPlayerLevel(result.scoopLevel),
+        scoopGood: result.scoopGood === undefined ? save.scoopGood : savedGoodCones(result.scoopGood),
+        breakfastLevel: result.breakfastLevel === undefined ? save.breakfastLevel : breakfastLevel(result.breakfastLevel),
+        breakfastTips: result.breakfastTips === undefined ? save.breakfastTips : savedTipsInARow(result.breakfastTips),
+        jobs: result.finished && isJobId(result.stopId) ? addShift(save.jobs, result.stopId, result.passed) : save.jobs
     };
 }
 
@@ -35,6 +53,8 @@ export interface SideGameResult {
     sideGameId: SideGameId;
     passed: boolean;
     score: number;
+    // What the round paid, for the line after it.
+    payCents: number;
 }
 
 export function applySideGameResult(save: SaveData, result: SideGameResult): SaveData {
@@ -47,43 +67,117 @@ export function isSideGameResult(value: unknown): value is SideGameResult {
     return isRecord(value)
         && isSideGameId(value.sideGameId)
         && typeof value.passed === 'boolean'
-        && typeof value.score === 'number';
+        && typeof value.score === 'number'
+        && typeof value.payCents === 'number';
 }
 
-// Coco's Candy Shop hands back { level, payCents, finished }. The level is kept for the next visit; the pay
-// is here for the candy maker's line.
+// Coco's Candy Shop hands back { level, perfects, payCents, finished, good }. The level and the perfect bags toward
+// the next one are kept for the next visit; the pay is here for the candy maker's line.
 export interface CandyShopResult {
     level: number;
+    perfects: number;
     payCents: number;
     // False when the player quit before the end of the shift.
     finished: boolean;
+    // Whether the shift was good enough to count toward opening the next shop.
+    good: boolean;
 }
 
 export function applyCandyShopResult(save: SaveData, result: CandyShopResult): SaveData {
-    return { ...save, candyLevel: playerLevel(result.level) };
+    return {
+        ...save,
+        candyLevel: playerLevel(result.level),
+        candyPerfects: savedPerfects(result.perfects),
+        jobs: result.finished ? addShift(save.jobs, 'cocos', result.good) : save.jobs
+    };
 }
 
 export function isCandyShopResult(value: unknown): value is CandyShopResult {
     return isRecord(value)
         && typeof value.level === 'number'
+        && typeof value.perfects === 'number'
         && typeof value.payCents === 'number'
-        && typeof value.finished === 'boolean';
+        && typeof value.finished === 'boolean'
+        && typeof value.good === 'boolean';
 }
 
-// Steam hands back { payCents, finished }, for the noodle cook's line. Its level starts at 1 every shift, so
-// nothing is kept.
+// Steam hands back { level, perfects, payCents, finished, good }. The level and the perfect bowls toward the next one are
+// kept for the next visit; the pay is here for the noodle cook's line.
 export interface NoodleShopResult {
+    level: number;
+    perfects: number;
     payCents: number;
     // False when the player quit before the end of the shift.
     finished: boolean;
+    // Whether the shift was good enough to count toward opening the next shop.
+    good: boolean;
+}
+
+export function applyNoodleShopResult(save: SaveData, result: NoodleShopResult): SaveData {
+    return {
+        ...save,
+        noodleLevel: noodlePlayerLevel(result.level),
+        noodlePerfects: savedPerfectBowls(result.perfects),
+        jobs: result.finished ? addShift(save.jobs, 'steam', result.good) : save.jobs
+    };
 }
 
 export function isNoodleShopResult(value: unknown): value is NoodleShopResult {
-    return isRecord(value) && typeof value.payCents === 'number' && typeof value.finished === 'boolean';
+    return isCandyShopResult(value);
 }
 
-export function addPay(save: SaveData, cents: number): SaveData {
-    return cents > 0 ? { ...save, tips: save.tips + cents } : save;
+// A shift's pay goes to the player's money and to the minigame's line on the end-of-day screen.
+export function addPay(save: SaveData, minigame: MinigameKey, cents: number): SaveData {
+    return cents > 0 ? { ...save, tips: save.tips + cents, today: addWork(save, minigame, { shifts: 0, payCents: cents }) } : save;
+}
+
+// Counts one more shift today, whether it was finished or not.
+export function countShift(save: SaveData, minigame: MinigameKey): SaveData {
+    return { ...save, today: addWork(save, minigame, { shifts: 1, payCents: 0 }) };
+}
+
+export function playedToday(save: SaveData, minigame: MinigameKey): boolean {
+    return (save.today[minigame]?.shifts ?? 0) > 0;
+}
+
+function addWork(save: SaveData, minigame: MinigameKey, more: DayWork): SaveData['today'] {
+    const { shifts, payCents } = save.today[minigame] ?? { shifts: 0, payCents: 0 };
+
+    return { ...save.today, [minigame]: { shifts: shifts + more.shifts, payCents: payCents + more.payCents } };
+}
+
+export function dayPay(save: SaveData): number {
+    return Object.values(save.today).reduce((sum, work) => sum + work.payCents, 0);
+}
+
+export function sleepUntilMorning(save: SaveData): SaveData {
+    return { ...save, dayMinutes: nextMorning(save.dayMinutes), today: {} };
+}
+
+// Passing out on the street costs a share of the day's pay; the player still wakes up in the morning.
+export function passOut(save: SaveData): { save: SaveData; lostCents: number } {
+    const lostCents = Math.min(save.tips, passOutCost(dayPay(save)));
+
+    return { save: sleepUntilMorning({ ...save, tips: save.tips - lostCents }), lostCents };
+}
+
+export function payRent(save: SaveData): { outcome: RentSettlement['outcome']; save: SaveData } {
+    const account = { moneyCents: save.tips, rentDueMinutes: save.rentDueMinutes, weeksPaid: save.weeksPaid };
+    const settled = settleRent(account, save.dayMinutes, HOUSING);
+
+    if (settled.outcome !== 'paid') {
+        return { outcome: settled.outcome, save };
+    }
+
+    const { moneyCents, rentDueMinutes, weeksPaid } = settled.account;
+    return { outcome: 'paid', save: { ...save, tips: moneyCents, rentDueMinutes, weeksPaid } };
+}
+
+// Back to the first Monday morning with no money. Everything the player has learned stays: levels, jobs, best scores.
+export function startOverAfterEviction(save: SaveData): SaveData {
+    const { tips, dayMinutes, today, rentDueMinutes, weeksPaid, letterRead, lastPosition } = newSave(save.character);
+
+    return { ...save, tips, dayMinutes, today, rentDueMinutes, weeksPaid, letterRead, lastPosition };
 }
 
 export function leaderboardProgress(save: SaveData): Progress {
@@ -99,5 +193,9 @@ export function isMinigameResult(value: unknown): value is MinigameResult {
         && isStopId(value.stopId)
         && typeof value.passed === 'boolean'
         && typeof value.score === 'number'
-        && (value.scoopLevel === undefined || typeof value.scoopLevel === 'number');
+        && (value.scoopLevel === undefined || typeof value.scoopLevel === 'number')
+        && (value.finished === undefined || typeof value.finished === 'boolean')
+        && (value.scoopGood === undefined || typeof value.scoopGood === 'number')
+        && (value.breakfastLevel === undefined || typeof value.breakfastLevel === 'number')
+        && (value.breakfastTips === undefined || typeof value.breakfastTips === 'number');
 }

@@ -11,6 +11,7 @@ import { arrangeSong } from '../../audio/openingNight.ts';
 import { SongClock, performanceClockSource } from '../../audio/songClock.ts';
 import { SongPlayer, playOneShot } from '../../audio/synth.ts';
 import openingNight from '../../data/charts/openingNight.json';
+import { CURTAIN_CALL_PAY } from '../../data/extrasPay.ts';
 import type { StopId } from '../../data/stops.ts';
 import { CENTER_X, GAME_HEIGHT, GAME_WIDTH } from '../../layout.ts';
 import {
@@ -18,9 +19,11 @@ import {
 } from '../../logic/curtainCall.ts';
 import { colorNumber, type ColorName } from '../../palette.ts';
 import type { MinigameResult } from '../../state/progress.ts';
+import { bankPay } from '../../state/session.ts';
 import { loadSettings } from '../../state/settings.ts';
 import { showBanner } from '../../ui/Banner.ts';
 import { Button } from '../../ui/Button.ts';
+import { addWeekday } from '../../ui/WeekdayLabel.ts';
 import { Panel } from '../../ui/Panel.ts';
 import { floatText } from '../../ui/Popup.ts';
 import { ProgressBar } from '../../ui/ProgressBar.ts';
@@ -61,7 +64,7 @@ const JUDGMENT_TEXT: Record<CallEvent['judgment'], [string, ColorName]> = {
 const MARGIN = 8;
 const PADDING = 9;
 const TITLE = { x: MARGIN, y: 7, width: 150, height: 36 };
-const SCORE = { x: GAME_WIDTH - MARGIN - 112, y: 7, width: 112, height: 36 };
+const SCORE = { x: GAME_WIDTH - MARGIN - 112, y: 7, width: 112, height: 47 };
 const APPLAUSE = { x: 115, y: GAME_HEIGHT - MARGIN - 26, width: 250, height: 26 };
 const QUIT = { x: GAME_WIDTH - MARGIN - 80, y: GAME_HEIGHT - MARGIN - 26, width: 80, height: 26 };
 const DEPTH = { notes: 1, targets: 2, valance: 3, hud: 10 };
@@ -243,10 +246,11 @@ export class CurtainCall extends Scene {
         addPixelText(this, TITLE.x + PADDING, TITLE.y + 20, 'MAHAIWE THEATER', 'wood').setDepth(DEPTH.hud);
 
         new Panel(this, SCORE.x, SCORE.y, SCORE.width, SCORE.height, { shadow: true }).setDepth(DEPTH.hud);
-        addPixelText(this, SCORE.x + PADDING, SCORE.y + 9, 'SCORE', 'ink').setDepth(DEPTH.hud);
-        this.scoreText = addPixelText(this, 0, SCORE.y + 9, '', 'ink').setDepth(DEPTH.hud);
-        addPixelText(this, SCORE.x + PADDING, SCORE.y + 20, 'COMBO', 'ink').setDepth(DEPTH.hud);
-        this.comboText = addPixelText(this, 0, SCORE.y + 20, '', 'red').setDepth(DEPTH.hud);
+        addPixelText(this, SCORE.x + PADDING, SCORE.y + 20, 'SCORE', 'ink').setDepth(DEPTH.hud);
+        this.scoreText = addPixelText(this, 0, SCORE.y + 20, '', 'ink').setDepth(DEPTH.hud);
+        addPixelText(this, SCORE.x + PADDING, SCORE.y + 31, 'COMBO', 'ink').setDepth(DEPTH.hud);
+        this.comboText = addPixelText(this, 0, SCORE.y + 31, '', 'red').setDepth(DEPTH.hud);
+        addWeekday(this, SCORE.x + PADDING, SCORE.y + 9, 'ink').setDepth(DEPTH.hud);
 
         new Panel(this, APPLAUSE.x, APPLAUSE.y, APPLAUSE.width, APPLAUSE.height, { shadow: true }).setDepth(DEPTH.hud);
         addPixelText(this, APPLAUSE.x + PADDING, APPLAUSE.y + 9, 'APPLAUSE', 'ink').setDepth(DEPTH.hud);
@@ -279,6 +283,7 @@ export class CurtainCall extends Scene {
             playOneShot(audio.context, audio.destination, 'cheer', audio.context.currentTime);
         }
 
+        bankPay(this, passed ? CURTAIN_CALL_PAY : 0);
         this.time.delayedCall(END_DELAY_MS, () => this.finish({ stopId: this.stopId, passed, score: this.state.score }));
     }
 
