@@ -1,0 +1,84 @@
+// Checks which shops are open, and what a shopkeeper says as the player works their way up Main Street.
+import { describe, expect, it } from 'vitest';
+import { JOB_LINES, STOP_SCRIPTS } from '../src/data/dialogue.ts';
+import type { StopId } from '../src/data/stops.ts';
+import { JOB_ORDER, type JobId } from '../src/data/unlocks.ts';
+import { addShift, everyJob, isOpen, markHired, newlyOpen, noJobs, shopTalk, type Jobs } from '../src/logic/unlocks.ts';
+
+function worked(...shifts: [JobId, boolean][]): Jobs {
+    return shifts.reduce((jobs, [job, good]) => addShift(jobs, job, good), noJobs());
+}
+
+function script(stopId: StopId): { intro: string[]; again: string[] } {
+    const found = STOP_SCRIPTS[stopId];
+    if (found.kind === 'stub') {
+        throw new Error(`${stopId} has no minigame`);
+    }
+
+    return found;
+}
+
+const says = (jobs: Jobs, stopId: StopId): string[] => shopTalk(jobs, stopId, false).paragraphs;
+
+const twoSoco = worked(['soco', true], ['soco', true]);
+const twoCocos = addShift(addShift(markHired(twoSoco, 'cocos'), 'cocos', true), 'cocos', true);
+const twoSteam = addShift(addShift(markHired(twoCocos, 'steam'), 'steam', true), 'steam', true);
+
+describe('isOpen', () => {
+    it('starts with only the first shop and the Mahaiwe open', () => {
+        expect(JOB_ORDER.filter((job) => isOpen(noJobs(), job))).toEqual(['soco']);
+        expect(isOpen(noJobs(), 'mahaiwe')).toBe(true);
+    });
+
+    it('opens the next shop after two good shifts, not always in a row', () => {
+        expect(isOpen(worked(['soco', true], ['soco', false]), 'cocos')).toBe(false);
+        expect(isOpen(worked(['soco', true], ['soco', false], ['soco', true]), 'cocos')).toBe(true);
+        expect(isOpen(twoSoco, 'steam')).toBe(false);
+        expect(isOpen(twoCocos, 'steam')).toBe(true);
+        expect(isOpen(twoSteam, 'gbeats')).toBe(true);
+    });
+});
+
+describe('shopTalk', () => {
+    it('turns away a player who has never worked', () => {
+        for (const job of ['cocos', 'steam', 'gbeats'] as const) {
+            expect(shopTalk(noJobs(), job, false)).toEqual({ open: false, hiring: false, paragraphs: [JOB_LINES[job].locked] });
+        }
+    });
+
+    it('changes the "no" after the first shift at each shop, good or not', () => {
+        const scooped = worked(['soco', false]);
+        expect(says(scooped, 'cocos')).toEqual([JOB_LINES.cocos.locked]);
+        expect(says(scooped, 'steam')).toEqual([JOB_LINES.steam.lockedAfter.soco]);
+        expect(says(scooped, 'gbeats')).toEqual([JOB_LINES.gbeats.lockedAfter.soco]);
+
+        const bagged = addShift(twoSoco, 'cocos', false);
+        expect(says(bagged, 'steam')).toEqual([JOB_LINES.steam.lockedAfter.soco]);
+        expect(says(bagged, 'gbeats')).toEqual([JOB_LINES.gbeats.lockedAfter.cocos]);
+    });
+
+    it('hires the player once, then explains the game until they finish a shift, then uses the normal line', () => {
+        expect(shopTalk(twoSoco, 'cocos', false))
+            .toEqual({ open: true, hiring: true, paragraphs: [JOB_LINES.cocos.hired, ...script('cocos').intro] });
+
+        const hired = markHired(twoSoco, 'cocos');
+        expect(says(hired, 'cocos')).toEqual(script('cocos').intro);
+        expect(says(addShift(hired, 'cocos', false), 'cocos')).toEqual(script('cocos').again);
+    });
+
+    it('uses only normal lines in a save from before shops could be locked', () => {
+        for (const job of JOB_ORDER) {
+            expect(says(everyJob(), job)).toEqual(script(job).intro);
+            expect(shopTalk(everyJob(), job, true).paragraphs).toEqual(script(job).again);
+        }
+    });
+});
+
+describe('newlyOpen', () => {
+    it('lists a shop from when it opens until it hires the player', () => {
+        expect(newlyOpen(noJobs())).toEqual([]);
+        expect(newlyOpen(twoSoco)).toEqual(['cocos']);
+        expect(newlyOpen(markHired(twoSoco, 'cocos'))).toEqual([]);
+        expect(newlyOpen(everyJob())).toEqual([]);
+    });
+});

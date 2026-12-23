@@ -264,8 +264,9 @@ export class NoodleShop extends Scene {
         if (this.mode === 'play') {
             bankPay(this, this.state.payCents);
         }
-        const { level, perfects, payCents } = this.state;
-        const result: NoodleShopResult = { level, perfects, payCents, finished };
+        const { level, perfects, perfectBowls, payCents } = this.state;
+        const good = finished && perfectBowls >= NOODLE_SHOP.perfectsForGoodShift;
+        const result: NoodleShopResult = { level, perfects, payCents, finished, good };
         this.scene.start('Overworld', { noodleShopResult: result });
     }
 

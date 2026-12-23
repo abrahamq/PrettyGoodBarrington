@@ -4,6 +4,7 @@
 // Each string in a list starts a new page of the dialogue box.
 import type { SideGameId } from './sideGames.ts';
 import { STOPS, type StopId } from './stops.ts';
+import type { JobId } from './unlocks.ts';
 
 export interface Line {
     speaker: string;
@@ -89,6 +90,36 @@ export const STOP_SCRIPTS: Record<StopId, StopScript> = {
         decline: 'NOT NOW',
         win: ['Nice shift! The customers paid {pay}.'],
         lose: ['Come back for another shift any time.']
+    }
+};
+
+// What the shopkeepers of the shops that start locked say (src/logic/unlocks.ts). `locked` is for a player with no
+// job yet; `lockedAfter` replaces it once the player has worked a shift at that shop. `hired` is said once, when the
+// shop opens, and the shop's `intro` follows it.
+export interface JobLines {
+    locked: string;
+    lockedAfter: Partial<Record<JobId, string>>;
+    hired: string;
+}
+
+export const JOB_LINES: Record<Exclude<JobId, 'soco'>, JobLines> = {
+    cocos: {
+        locked: "Sorry, you don't have enough experience in the sweets business for us to hire you.",
+        lockedAfter: {},
+        hired: 'Ah I see, you are now an experienced confectioner. You would be perfect working the candy counter.'
+    },
+    steam: {
+        locked: "You've never worked a job before! Absolutely not. Come back when you have some work hours under your belt.",
+        lockedAfter: { soco: "Hm, you still don't seem work hardened enough. Get some more experience and come back later." },
+        hired: 'I can see you really care about service industry work. We would love to have you.'
+    },
+    gbeats: {
+        locked: "Ha. You've never worked in a kitchen before.",
+        lockedAfter: {
+            soco: "Scooping ice cream isn't a real job.",
+            cocos: "Putting candy into a bag is even less of a real job than scooping ice cream. Come back when you've been in a real kitchen."
+        },
+        hired: "You've worked in a kitchen before? You're hired!"
     }
 };
 

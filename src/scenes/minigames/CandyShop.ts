@@ -509,7 +509,8 @@ export class CandyShop extends Scene {
         this.leaving = true;
 
         const { level, perfects } = this.state.progress;
-        const result: CandyShopResult = { level, perfects, payCents: this.state.payCents, finished };
+        const good = finished && this.state.counts.perfect >= CANDY_SHOP.perfectsForGoodShift;
+        const result: CandyShopResult = { level, perfects, payCents: this.state.payCents, finished, good };
         this.scene.start('Overworld', { candyShopResult: result });
     }
 }

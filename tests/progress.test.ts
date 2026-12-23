@@ -1,5 +1,6 @@
 // Checks how a finished minigame changes the save: best scores, levels, and money.
 import { describe, expect, it } from 'vitest';
+import { addShift, noJobs } from '../src/logic/unlocks.ts';
 import {
     addPay, applyCandyShopResult, applyNoodleShopResult, applyResult, applySideGameResult, isCandyShopResult, isMinigameResult, isSideGameResult,
     leaderboardProgress
@@ -18,6 +19,14 @@ describe('applyResult', () => {
 
         expect([save.scoopLevel, save.scoopGood]).toEqual([2, 2]);
         expect(applyResult(save, { stopId: 'gbeats', passed: false, score: 4 }).scoopGood).toBe(2);
+    });
+
+    it('counts a finished Scoop Stack shift, good if it passed, but not a quit', () => {
+        const passed = applyResult(newSave(), { stopId: 'soco', passed: true, finished: true, score: 7 });
+        const failed = applyResult(passed, { stopId: 'soco', passed: false, finished: true, score: 2 });
+        const quit = applyResult(failed, { stopId: 'soco', passed: false, score: 0 });
+
+        expect(quit.jobs.worked).toEqual({ soco: { shifts: 2, good: 1 } });
     });
 
     it('records the score, win or lose', () => {
@@ -116,25 +125,28 @@ describe('applyNoodleShopResult', () => {
     it('keeps the Steam level and the perfect bowls toward the next one', () => {
         const before = newSave();
 
-        expect(applyNoodleShopResult(before, { level: 3, perfects: 2, payCents: 1700, finished: true }))
-            .toEqual({ ...before, noodleLevel: 3, noodlePerfects: 2 });
+        expect(applyNoodleShopResult(before, { level: 3, perfects: 2, payCents: 1700, finished: true, good: true }))
+            .toEqual({ ...before, noodleLevel: 3, noodlePerfects: 2, jobs: addShift(before.jobs, 'steam', true) });
     });
 });
 
 describe('applyCandyShopResult', () => {
     it('keeps the level for the next visit, and touches no score or money', () => {
         const before = newSave();
-        const after = applyCandyShopResult(before, { level: 4, perfects: 3, payCents: 5400, finished: true });
+        const after = applyCandyShopResult(before, { level: 4, perfects: 3, payCents: 5400, finished: true, good: false });
 
-        expect(after).toEqual({ ...before, candyLevel: 4, candyPerfects: 3 });
+        expect(after).toEqual({ ...before, candyLevel: 4, candyPerfects: 3, jobs: addShift(before.jobs, 'cocos', false) });
     });
 
     it('keeps the level after a quit too, in range', () => {
-        expect(applyCandyShopResult(newSave(), { level: 9, perfects: 0, payCents: 0, finished: false }).candyLevel).toBe(6);
+        const save = applyCandyShopResult(newSave(), { level: 9, perfects: 0, payCents: 0, finished: false, good: false });
+
+        expect(save.candyLevel).toBe(6);
+        expect(save.jobs, 'a quit is not a shift worked').toEqual(noJobs());
     });
 
     it('recognizes a Coco\'s result and nothing else', () => {
-        expect(isCandyShopResult({ level: 2, perfects: 1, payCents: 300, finished: true })).toBe(true);
+        expect(isCandyShopResult({ level: 2, perfects: 1, payCents: 300, finished: true, good: true })).toBe(true);
         expect(isCandyShopResult({ stopId: 'cocos', passed: false, score: 0 })).toBe(false);
         expect(isCandyShopResult(undefined)).toBe(false);
     });
