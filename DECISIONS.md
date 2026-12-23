@@ -181,7 +181,7 @@ Each minigame has its own file. Add a new minigame decision to that file, not he
 
 ## Clock in 10-minute steps (issue #32, 2026-12-17)
 
-1. **Only the HUD steps.** `clockText` rounds the time down to `CLOCK_STEP_MINUTES` (10), so the clock reads 2:00, 2:10, 2:20, ... and changes every 20 real seconds. Underneath, `dayMinutes` still counts every game minute at the same speed, so the sky tint still fades smoothly, the save still happens every 5 game minutes, and old saves load as they are.
+1. **Only the HUD steps.** `clockText` rounds the time down to `CLOCK_STEP_MINUTES` (10), so the clock reads 2:00, 2:10, 2:20, ... and changes every 20 real seconds (every 10 since the clock sped up, issue #45). Underneath, `dayMinutes` still counts every game minute at the same speed, so the sky tint still fades smoothly, the save still happens every 5 game minutes, and old saves load as they are.
 
 ## Downtown layout and storefronts (2026-12-20, decided with Meghan on the art canvas)
 
@@ -253,6 +253,13 @@ You asked for this ahead of the plan (Phase 14 came after rent). The parts of Ph
 1. **Three new flavors unlock with the level.** Cookie dough (white with light and dark brown spots) at level 3, birthday cake (tanner than vanilla, rainbow sprinkles) at 4, Oreo (white with black crumbs) at 5. Meghan first asked for 3, 5 and 7, then chose 3, 4 and 5 because the levels stop at 5.
 2. **NY visitors order from the player's flavors.** They still want one more scoop, but not a flavor the player hasn't unlocked.
 3. **A taller, wider board, still top right.** Seven rows and BIRTHDAY CAKE needed room, so the board grew down and to the left (x 344-476, y 14-160, with the day's clock at its top). Meghan wanted it kept at the top right rather than moved below the sliding scoop's path, so the sliding scoop passes over its left edge. It is the same size at every level, and locked rows are blank: no swatch, no name and no hint, so new flavors just appear. Locked rows show a dimmed swatch and LEVEL n in chalk grey.
+
+## Time passes in a minigame (2026-12-23, issue #45)
+
+1. **Each minigame takes a flat amount of game time,** at Meghan's request (`src/data/shiftTimes.ts`): Trim the GB 30 minutes; Coco's and Curtain Call 1 hour; Scoop Stack and Steam 2 hours; Breakfast Rush 3 hours. It does not depend on how long the round lasts in real time, so time on a start or end screen is free.
+2. **A win, a loss, an early finish and a quit all cost the same.** PLAY AGAIN in Breakfast Rush is another shift, so it costs another 3 hours.
+3. **The clock stands still during a minigame and moves when it ends.** The Overworld calls `startShift` when it starts a minigame or a side game, and `endShift` when it comes back (`src/state/session.ts`). If the page closes in the middle of a minigame, that shift adds no time.
+4. **On the street, 1 real second is 1 game minute** (`REAL_MS_PER_GAME_MINUTE` in `src/logic/clock.ts`), the speed in `docs/PLAN.md` Phase 11. It was half as fast before. The HUD still moves in 10-minute steps, now every 10 real seconds.
 
 ## The game clock in every minigame (2026-12-23, issue #43)
 
