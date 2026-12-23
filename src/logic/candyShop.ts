@@ -1,12 +1,12 @@
 // Coco's Candy Shop rules. No Phaser here: each function takes a state and returns a new one, and the scene
 // only draws the state and passes on taps. The numbers are in src/data/candyShop.ts.
 //
-// A shift lasts 2 minutes. Each customer walks in, shows an order of candies in a bubble, and the bubble fades
+// A shift lasts 1 minute. Each customer walks in, shows an order of candies in a bubble, and the bubble fades
 // (a tap on a jar hides it early).
 // The player fills a bag from memory: each tap on a jar throws one candy in, every tap is final, and the bag
 // holds no more than the order. When it's full it goes to the customer by itself, and the bag is scored:
 // under half right, the customer leaves upset and pays nothing; half or more, they take it; all right is a
-// perfect bag with a bigger tip. Then the next customer walks in, until the 2 minutes are up.
+// perfect bag with a bigger tip. Then the next customer walks in, until the minute is up.
 //
 // The player's level (1-6) sets how big orders are. 5 perfect bags move it up; 2 upset
 // customers in a row move it down. An NY visitor orders one level above the player.
@@ -147,7 +147,7 @@ export function outcomeFor(fraction: number): Outcome {
     return fraction >= CANDY_SHOP.okFraction ? 'ok' : 'upset';
 }
 
-// What a customer pays for their bag, in cents: $1 x the level of their order, x1.5 for a perfect bag.
+// What a customer pays for their bag, in cents: $0.50 x the level of their order, x1.5 for a perfect bag.
 export function payFor(customerLevel: number, outcome: Outcome): number {
     if (outcome === 'upset') {
         return 0;
@@ -286,7 +286,7 @@ export function timeLeftMs(state: CandyShopState): number {
     return Math.max(0, CANDY_SHOP.shiftMs - state.elapsedMs);
 }
 
-// After a result, the next customer walks in, or the shift ends if its 2 minutes are up.
+// After a result, the next customer walks in, or the shift ends if its minute is up.
 function nextCustomer(state: CandyShopState, carryMs: number): CandyShopState {
     if (timeLeftMs(state) <= 0) {
         return { ...state, phase: 'done', phaseMs: carryMs };

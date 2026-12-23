@@ -60,7 +60,7 @@ The candies are 12×12 sprites:
 | 7 (NY visitors only) | 10 | 4.0 s | Yes |
 
 - **Pop-up time (changed 2026-12-17, issue #38):** 4.0 s at every level; a jar tap while the bubble shows hides it and counts as the first candy.
-- **Shift (changed 2026-12-17):** 2 minutes instead of a set number of customers; the customer at the counter when time runs out is still served.
+- **Shift (changed 2026-12-17, shortened 2026-12-23):** 1 minute instead of a set number of customers; the customer at the counter when time runs out is still served.
 - **Doubles:** an order may ask for the same candy more than once, up to 3 of one candy.
 - **Level up:** after 5 perfect bags. They need not be in a row, and the count resets when the level changes.
 - **Level down:** after 2 upset customers in a row. An accepted bag that is not perfect breaks the row.
@@ -92,9 +92,9 @@ Order does not matter. Because the bag cannot hold more than the order, extras n
 
 **Pay.** Each customer who leaves with candy pays
 
-$$\text{pay} = \$1 \times L \times m$$
+$$\text{pay} = \$0.50 \times L \times m$$
 
-where $L$ is the level of that customer's order (the player's level, or one higher for an NY visitor). A shift's pay is the sum over its customers. Examples: a perfect bag at level 4 pays $6, and an OK bag at level 2 pays $2. The end-of-shift screen shows Perfect, OK and Upset counts, the pay, and tomorrow's day and level.
+where $L$ is the level of that customer's order (the player's level, or one higher for an NY visitor). A shift's pay is the sum over its customers. Examples: a perfect bag at level 4 pays $3, and an OK bag at level 2 pays $1. The end-of-shift screen shows Perfect, OK and Upset counts, the pay, and tomorrow's day and level.
 
 All numbers are drafts to tune in playtesting.
 

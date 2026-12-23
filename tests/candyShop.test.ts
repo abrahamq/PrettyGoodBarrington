@@ -120,15 +120,16 @@ describe('scoreBag and outcomeFor', () => {
 });
 
 describe('payFor', () => {
-    it('pays $1 x the order level, x1.5 for a perfect bag, and nothing when upset', () => {
-        expect(payFor(4, 'perfect')).toBe(600);
-        expect(payFor(2, 'ok')).toBe(200);
+    it('pays $0.50 x the order level, x1.5 for a perfect bag, and nothing when upset', () => {
+        expect(payFor(1, 'perfect')).toBe(75);
+        expect(payFor(4, 'perfect')).toBe(300);
+        expect(payFor(2, 'ok')).toBe(100);
         expect(payFor(6, 'upset')).toBe(0);
     });
 
     it('pays an NY visitor at their own level, one above the player', () => {
-        expect(payFor(7, 'perfect')).toBe(1050);
-        expect(payFor(7, 'ok')).toBe(700);
+        expect(payFor(7, 'perfect')).toBe(525);
+        expect(payFor(7, 'ok')).toBe(350);
     });
 });
 
@@ -275,12 +276,13 @@ describe('a shift', () => {
         return state;
     }
 
-    it('keeps sending customers until 2 minutes are up, then ends', () => {
+    it('keeps sending customers until 1 minute is up, then ends', () => {
         const done = playShift(1, 77, 'perfect');
 
+        expect(CANDY_SHOP.shiftMs).toBe(60_000);
         expect(done.elapsedMs).toBeGreaterThanOrEqual(CANDY_SHOP.shiftMs);
         expect(timeLeftMs(done)).toBe(0);
-        expect(done.served).toBeGreaterThan(8);
+        expect(done.served).toBeGreaterThan(5);
         expect(done.counts.perfect).toBe(done.served);
         expect(updateCandyShop(done, 10_000)).toBe(done);
     });
