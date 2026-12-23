@@ -275,12 +275,13 @@ describe('a shift', () => {
         return state;
     }
 
-    it('keeps sending customers until 2 minutes are up, then ends', () => {
+    it('keeps sending customers until 1 minute is up, then ends', () => {
         const done = playShift(1, 77, 'perfect');
 
+        expect(CANDY_SHOP.shiftMs).toBe(60_000);
         expect(done.elapsedMs).toBeGreaterThanOrEqual(CANDY_SHOP.shiftMs);
         expect(timeLeftMs(done)).toBe(0);
-        expect(done.served).toBeGreaterThan(8);
+        expect(done.served).toBeGreaterThan(5);
         expect(done.counts.perfect).toBe(done.served);
         expect(updateCandyShop(done, 10_000)).toBe(done);
     });

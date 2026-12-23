@@ -47,12 +47,12 @@ export const CANDY_SHOP = {
     // With doubles, an order holds at most this many of one candy.
     maxOfOneCandy: 3,
 
-    // A shift lasts 2 minutes on the shift clock. Once time is up no new customer comes in, but the one at the
+    // A shift lasts 1 minute on the shift clock. Once time is up no new customer comes in, but the one at the
     // counter is served, so a bag is never cut off half filled. There are no days yet, so every shift is a
     // Monday shift. When the day loop arrives (PLAN.md Phase 13), 1 in 3 Friday to Sunday customers are NY visitors.
-    shiftMs: 120_000,
-    // The HUD's time turns red for the last 30 seconds.
-    hurryMs: 30_000,
+    shiftMs: 60_000,
+    // The HUD's time turns red for the last 15 seconds.
+    hurryMs: 15_000,
     nyVisitorChance: 1 / 10,
 
     // A customer who takes the bag pays basePayCents x the level of their order x the tip.
