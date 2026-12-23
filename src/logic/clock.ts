@@ -1,14 +1,13 @@
 // The in-game clock. `dayMinutes` counts game minutes since midnight on the first day (a Saturday),
-// so 840 is 2:00 PM on day one. One game minute passes every real second, on the street and in a
-// minigame, but the HUD shows
-// the time in CLOCK_STEP_MINUTES steps (2:00, 2:10, 2:20, ...), so it changes every 10 real seconds.
+// so 840 is 2:00 PM on day one. One game minute passes every real second on the street, but the HUD
+// shows the time in CLOCK_STEP_MINUTES steps (2:00, 2:10, 2:20, ...), so it changes every 10 real seconds.
+// The clock stands still in a minigame, which takes a flat amount of time instead (src/data/shiftTimes.ts).
 // Also works out the time-of-day tint: clear by day, orange at golden hour, dark blue at night.
 import { colorNumber } from '../palette.ts';
 
 export const MINUTES_PER_DAY = 24 * 60;
 export const REAL_MS_PER_GAME_MINUTE = 1000;
 export const CLOCK_STEP_MINUTES = 10;
-export const MAX_SHIFT_GAME_MINUTES = 8 * 60;
 
 const WEEKDAYS = ['SAT', 'SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI'];
 const FADE_MINUTES = 30;
@@ -42,14 +41,6 @@ export function advanceClock(clock: ClockState, deltaMs: number): ClockState {
         dayMinutes: clock.dayMinutes + minutes,
         carryMs: totalMs - minutes * REAL_MS_PER_GAME_MINUTE
     };
-}
-
-// The game minutes a minigame took, at the same speed as the street: 2 real minutes are 2 game hours. The cap
-// is for a phone that sleeps in the middle of a minigame: the real time is long, but the shift is not.
-export function shiftMinutes(elapsedMs: number): number {
-    const minutes = Math.floor(elapsedMs / REAL_MS_PER_GAME_MINUTE);
-
-    return Math.min(MAX_SHIFT_GAME_MINUTES, Math.max(0, minutes || 0));
 }
 
 // Always 11 characters, for example 'SAT  2:40PM'. The time is rounded down to CLOCK_STEP_MINUTES.

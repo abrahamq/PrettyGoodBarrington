@@ -79,6 +79,7 @@ export class Overworld extends Scene {
 
     create(data: OverworldData): void {
         this.resetState();
+        endShift(this);
         this.save = currentSave(this);
 
         const result = isMinigameResult(data?.result) ? data.result : undefined;
@@ -94,11 +95,7 @@ export class Overworld extends Scene {
             this.save = applyCandyShopResult(this.save, candyShopResult);
         }
         const noodleShopResult = isNoodleShopResult(data?.noodleShopResult) ? data.noodleShopResult : undefined;
-        const shiftGameMinutes = endShift(this);
-        if (shiftGameMinutes > 0) {
-            this.save = { ...this.save, dayMinutes: this.save.dayMinutes + shiftGameMinutes };
-        }
-        if (result || sideGameResult || candyShopResult || shiftGameMinutes > 0) {
+        if (result || sideGameResult || candyShopResult) {
             startSession(this, this.save);
             saveGame(this.save);
         }

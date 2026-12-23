@@ -250,13 +250,10 @@ You asked for this ahead of the plan (Phase 14 came after rent). The parts of Ph
 
 ## Time passes in a minigame (2026-12-23, issue #45)
 
-1. **One clock speed everywhere: 1 real second is 1 game minute,** on the street and in a minigame (`REAL_MS_PER_GAME_MINUTE` in `src/logic/clock.ts`). This is the speed in `docs/PLAN.md` Phase 11, at Meghan's request. A 1-minute shift takes 1 game hour, a 2-minute shift 2, and a 3-minute shift 3. The street was half as fast before. The HUD still moves in 10-minute steps, now every 10 real seconds.
-2. **One mechanism for every minigame.** The Overworld calls `startShift` when it starts a minigame or a side game, and `endShift` when it comes back (`src/state/session.ts`). The time is the real time between the two, so it includes the start screen, the end screen, and PLAY AGAIN. No minigame scene has clock code, and a new minigame gets this for free.
-3. **A quit counts too.** The player was at work until the quit. A quit after 10 real seconds adds 10 game minutes, except in the two games of point 6.
-4. **One shift adds 8 game hours at most** (`MAX_SHIFT_GAME_MINUTES`, reached after 8 real minutes). A phone that sleeps in the middle of a minigame must not skip days.
-5. **The saved time moves when the player comes back to the street, not during the minigame.** The save does not change while the minigame runs. If the page closes in the middle of a minigame, that shift adds no time.
-6. **Curtain Call always takes 1 game hour and Trim the GB always 30 game minutes,** at Meghan's request (`src/data/shiftTimes.ts`). It is the same for a win, a loss, an early finish or a quit. They will be playable once per day when the day loop exists, and a loss or a quit will use up the day's try.
-7. **The clock inside a minigame ticks during the shift** (`shiftMinutesSoFar` in `src/state/session.ts`): the saved time plus the time spent so far, so it agrees with the street clock when the player comes out. In Curtain Call and Trim the GB it stops at the set time.
+1. **Each minigame takes a flat amount of game time,** at Meghan's request (`src/data/shiftTimes.ts`): Trim the GB 30 minutes; Coco's and Curtain Call 1 hour; Scoop Stack and Steam 2 hours; Breakfast Rush 3 hours. It does not depend on how long the round lasts in real time, so time on a start or end screen is free.
+2. **A win, a loss, an early finish and a quit all cost the same.** PLAY AGAIN in Breakfast Rush is another shift, so it costs another 3 hours.
+3. **The clock stands still during a minigame and moves when it ends.** The Overworld calls `startShift` when it starts a minigame or a side game, and `endShift` when it comes back (`src/state/session.ts`). If the page closes in the middle of a minigame, that shift adds no time.
+4. **On the street, 1 real second is 1 game minute** (`REAL_MS_PER_GAME_MINUTE` in `src/logic/clock.ts`), the speed in `docs/PLAN.md` Phase 11. It was half as fast before. The HUD still moves in 10-minute steps, now every 10 real seconds.
 
 ## The game clock in every minigame (2026-12-23, issue #43)
 

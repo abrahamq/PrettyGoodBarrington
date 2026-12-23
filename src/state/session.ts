@@ -1,19 +1,13 @@
 // The save that is in play right now. Scenes share it through Phaser's game-wide registry.
 import type { Scene } from 'phaser';
-import { setGameMinutes } from '../data/shiftTimes.ts';
-import { shiftMinutes } from '../logic/clock.ts';
+import { shiftGameMinutes } from '../data/shiftTimes.ts';
 import { addPay } from './progress.ts';
 import type { SaveData } from './save.ts';
 import { saveGame } from './saveSync.ts';
 
 const SESSION_KEY = 'currentSave';
+// The Phaser scene key of the minigame that is running.
 const SHIFT_KEY = 'shift';
-
-interface Shift {
-    // The minigame's Phaser scene key.
-    minigame: string;
-    startedAt: number;
-}
 
 export function startSession(scene: Scene, save: SaveData): void {
     scene.registry.set(SESSION_KEY, save);
@@ -44,22 +38,20 @@ export function startGame(scene: Scene, save: SaveData): void {
     scene.scene.start('Overworld');
 }
 
-export function startShift(scene: Scene, minigame: string, now = Date.now()): void {
-    scene.registry.set(SHIFT_KEY, { minigame, startedAt: now } satisfies Shift);
+export function startShift(scene: Scene, minigame: string): void {
+    scene.registry.set(SHIFT_KEY, minigame);
 }
 
-// The game minutes spent in the running minigame so far, for the clock on its screen. It never passes a set time.
-export function shiftMinutesSoFar(scene: Scene, now = Date.now()): number {
-    const shift = scene.registry.get(SHIFT_KEY) as Shift | undefined;
-
-    return shift === undefined ? 0 : Math.min(setGameMinutes(shift.minigame) ?? Infinity, shiftMinutes(now - shift.startedAt));
-}
-
-// The game minutes the last minigame took: its set time if it has one, or the real time spent in it. 0 if none ran.
-export function endShift(scene: Scene, now = Date.now()): number {
-    const shift = scene.registry.get(SHIFT_KEY) as Shift | undefined;
+// Adds the flat time of the minigame that just ended to the clock, and saves. Does nothing if none was running.
+export function endShift(scene: Scene): void {
+    const minigame = scene.registry.get(SHIFT_KEY) as string | undefined;
+    if (minigame === undefined) {
+        return;
+    }
 
     scene.registry.remove(SHIFT_KEY);
-
-    return shift === undefined ? 0 : setGameMinutes(shift.minigame) ?? shiftMinutes(now - shift.startedAt);
+    const save = currentSave(scene);
+    const next = { ...save, dayMinutes: save.dayMinutes + shiftGameMinutes(minigame) };
+    startSession(scene, next);
+    saveGame(next);
 }

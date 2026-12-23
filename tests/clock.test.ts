@@ -1,6 +1,6 @@
 // Checks the in-game clock: the HUD text, the time-of-day tint, and how real time advances it.
 import { describe, expect, it } from 'vitest';
-import { advanceClock, clockText, MAX_SHIFT_GAME_MINUTES, shiftMinutes, tintAt, weekdayName } from '../src/logic/clock.ts';
+import { advanceClock, clockText, tintAt, weekdayName } from '../src/logic/clock.ts';
 
 const at = (hours: number, minutes = 0, day = 0) => day * 1440 + hours * 60 + minutes;
 
@@ -67,30 +67,5 @@ describe('advanceClock', () => {
 
         expect(first).toEqual({ dayMinutes: 840, carryMs: 700 });
         expect(second).toEqual({ dayMinutes: 841, carryMs: 400 });
-    });
-});
-
-describe('shiftMinutes', () => {
-    it('passes one game minute for every real second in a minigame, so 2 minutes are 2 game hours', () => {
-        expect(shiftMinutes(1000)).toBe(1);
-        expect(shiftMinutes(60 * 1000)).toBe(60);
-        expect(shiftMinutes(2 * 60 * 1000)).toBe(2 * 60);
-        expect(shiftMinutes(3 * 60 * 1000)).toBe(3 * 60);
-    });
-
-    it('rounds down to whole game minutes', () => {
-        expect(shiftMinutes(999)).toBe(0);
-        expect(shiftMinutes(1999)).toBe(1);
-    });
-
-    it('stops at 8 game hours, so a phone left asleep in a minigame does not skip days', () => {
-        expect(MAX_SHIFT_GAME_MINUTES).toBe(8 * 60);
-        expect(shiftMinutes(8 * 60 * 1000)).toBe(8 * 60);
-        expect(shiftMinutes(3 * 60 * 60 * 1000)).toBe(8 * 60);
-    });
-
-    it('passes no time when the device clock went backward', () => {
-        expect(shiftMinutes(-5000)).toBe(0);
-        expect(shiftMinutes(Number.NaN)).toBe(0);
     });
 });
