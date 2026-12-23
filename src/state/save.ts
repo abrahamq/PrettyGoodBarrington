@@ -2,9 +2,13 @@
 // Each save has a version number, so a later phase can upgrade old saves instead of losing them.
 import { DEFAULT_CHARACTER, isCharacterId, type CharacterId } from '../data/characters.ts';
 import { SIDE_GAME_IDS, type SideGameId } from '../data/sideGames.ts';
+import { isMinigameKey, type MinigameKey } from '../data/shiftTimes.ts';
 import { STOPS, type StopId } from '../data/stops.ts';
+import { breakfastLevel, savedTipsInARow } from '../logic/breakfast.ts';
+import { HOUSING } from '../data/housing.ts';
 import { playerLevel, savedPerfects } from '../logic/candyShop.ts';
 import { noodlePlayerLevel, savedPerfectBowls } from '../logic/noodleShop.ts';
+import { firstRentDue } from '../logic/rent.ts';
 import { savedGoodCones, scoopPlayerLevel } from '../logic/scoopShift.ts';
 import { everyJob, isJobId, noJobs, type Jobs } from '../logic/unlocks.ts';
 import { browserStore, isRecord, readJson, removeKey, writeJson, type KeyValueStore } from './storage.ts';
@@ -19,6 +23,11 @@ export interface Position {
     y: number;
 }
 
+export interface DayWork {
+    shifts: number;
+    payCents: number;
+}
+
 export interface SaveData {
     version: typeof SAVE_VERSION;
     character: CharacterId;
@@ -28,8 +37,12 @@ export interface SaveData {
     // The player's money, in cents: the pay from every finished shift. The name is from Order Up!, which paid tips.
     tips: number;
     dayMinutes: number;
-    // What the player earned since they woke up, in cents. Passing out costs a share of it.
-    dayPay: number;
+    rentDueMinutes: number;
+    weeksPaid: number;
+    // Whether the player has read the landlord's letter about the rent.
+    letterRead: boolean;
+    // The shifts since the player woke up, and their pay in cents, by minigame. The end-of-day screen shows them.
+    today: Partial<Record<MinigameKey, DayWork>>;
     // Whether the player has seen the message about getting sleepy, which shows on the first night only.
     toldSleepy: boolean;
     // The player's level at Coco's Candy Shop (1-6), kept between visits.
@@ -43,6 +56,9 @@ export interface SaveData {
     // The player's level at Steam (1-6), and the perfect bowls so far toward the next one (0-2), kept between visits.
     noodleLevel: number;
     noodlePerfects: number;
+    // The player's level at GB Eats (1-5), and the tipped plates in a row toward the next one (0-2), kept between visits.
+    breakfastLevel: number;
+    breakfastTips: number;
     // The shifts worked at each shop, which open the next ones, and the shops that have hired the player.
     jobs: Jobs;
     // null means "start at the map's start point".
@@ -57,7 +73,10 @@ export function newSave(character: CharacterId = DEFAULT_CHARACTER): SaveData {
         sideBests: {},
         tips: 0,
         dayMinutes: START_DAY_MINUTES,
-        dayPay: 0,
+        rentDueMinutes: firstRentDue(START_DAY_MINUTES, HOUSING),
+        weeksPaid: 0,
+        letterRead: false,
+        today: {},
         toldSleepy: false,
         candyLevel: 1,
         candyPerfects: 0,
@@ -65,6 +84,8 @@ export function newSave(character: CharacterId = DEFAULT_CHARACTER): SaveData {
         scoopGood: 0,
         noodleLevel: 1,
         noodlePerfects: 0,
+        breakfastLevel: 1,
+        breakfastTips: 0,
         jobs: noJobs(),
         lastPosition: null
     };
@@ -123,8 +144,20 @@ function readVersion1(stored: Record<string, unknown>): SaveData {
         save.dayMinutes = stored.dayMinutes;
     }
 
-    if (typeof stored.dayPay === 'number') {
-        save.dayPay = stored.dayPay;
+    save.rentDueMinutes = typeof stored.rentDueMinutes === 'number'
+        ? stored.rentDueMinutes
+        : firstRentDue(save.dayMinutes, HOUSING);
+
+    if (typeof stored.weeksPaid === 'number' && Number.isInteger(stored.weeksPaid) && stored.weeksPaid >= 0) {
+        save.weeksPaid = stored.weeksPaid;
+    }
+
+    save.letterRead = stored.letterRead === true;
+
+    for (const [key, work] of Object.entries(isRecord(stored.today) ? stored.today : {})) {
+        if (isMinigameKey(key) && isRecord(work) && typeof work.shifts === 'number' && typeof work.payCents === 'number') {
+            save.today[key] = { shifts: work.shifts, payCents: work.payCents };
+        }
     }
 
     save.toldSleepy = stored.toldSleepy === true;
@@ -151,6 +184,14 @@ function readVersion1(stored: Record<string, unknown>): SaveData {
 
     if (typeof stored.noodlePerfects === 'number') {
         save.noodlePerfects = savedPerfectBowls(stored.noodlePerfects);
+    }
+
+    if (typeof stored.breakfastLevel === 'number') {
+        save.breakfastLevel = breakfastLevel(stored.breakfastLevel);
+    }
+
+    if (typeof stored.breakfastTips === 'number') {
+        save.breakfastTips = savedTipsInARow(stored.breakfastTips);
     }
 
     // A save from before shops could be locked keeps every shop open.

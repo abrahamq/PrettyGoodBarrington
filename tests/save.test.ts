@@ -14,7 +14,10 @@ describe('newSave', () => {
             sideBests: {},
             tips: 0,
             dayMinutes: 2 * 1440 + 540,
-            dayPay: 0,
+            rentDueMinutes: 9 * 1440,
+            weeksPaid: 0,
+            letterRead: false,
+            today: {},
             toldSleepy: false,
             candyLevel: 1,
             candyPerfects: 0,
@@ -22,6 +25,8 @@ describe('newSave', () => {
             scoopGood: 0,
             noodleLevel: 1,
             noodlePerfects: 0,
+            breakfastLevel: 1,
+            breakfastTips: 0,
             jobs: { worked: {}, hired: [] },
             lastPosition: null
         });
@@ -75,7 +80,7 @@ describe('writeSave and loadSave', () => {
         save.sideBests.hedgeTrim = 1234;
         save.tips = 12;
         save.dayMinutes = 900;
-        save.dayPay = 7;
+        save.today = { CandyShop: { shifts: 1, payCents: 700 } };
         save.toldSleepy = true;
         save.lastPosition = { x: 48, y: 96 };
         save.character = 'fifteen';
@@ -111,6 +116,36 @@ describe('writeSave and loadSave', () => {
         store.data.set(SAVE_KEY, JSON.stringify({ ...newSave(), stamps: { soco: true }, bestScores: { soco: 5 }, tips: 250 }));
 
         expect(loadSave(store)).toEqual({ ...newSave(), bestScores: { soco: 5 }, tips: 250 });
+    });
+
+    it('loads a save from before rent with no weeks paid and rent due at the end of the coming Sunday, and the letter unread', () => {
+        const store = memoryStore();
+        const { rentDueMinutes: _rentDueMinutes, weeksPaid: _weeksPaid, ...oldSave } = newSave();
+        store.data.set(SAVE_KEY, JSON.stringify({ ...oldSave, dayMinutes: 3 * 1440 + 600, tips: 250 }));
+
+        expect(loadSave(store)).toMatchObject({ tips: 250, dayMinutes: 3 * 1440 + 600, rentDueMinutes: 9 * 1440, weeksPaid: 0, letterRead: false });
+    });
+
+    it('gives a save from before rent at least 5 days of notice', () => {
+        const store = memoryStore();
+        const { rentDueMinutes: _rentDueMinutes, ...oldSave } = newSave();
+        store.data.set(SAVE_KEY, JSON.stringify({ ...oldSave, dayMinutes: 5 * 1440 }));
+
+        expect(loadSave(store)?.rentDueMinutes).toBe(16 * 1440);
+    });
+
+    it('keeps the rent date and the weeks paid of a save that has them', () => {
+        const store = memoryStore();
+        store.data.set(SAVE_KEY, JSON.stringify({ ...newSave(), dayMinutes: 10 * 1440, rentDueMinutes: 16 * 1440, weeksPaid: 2 }));
+
+        expect(loadSave(store)).toMatchObject({ rentDueMinutes: 16 * 1440, weeksPaid: 2 });
+    });
+
+    it('replaces a broken count of weeks paid with 0', () => {
+        const store = memoryStore();
+        store.data.set(SAVE_KEY, JSON.stringify({ ...newSave(), weeksPaid: -1.5 }));
+
+        expect(loadSave(store)?.weeksPaid).toBe(0);
     });
 
     it('loads a save from before Character Select as the 11-year-old', () => {

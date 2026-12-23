@@ -1,7 +1,7 @@
 // Checks the dialogue data: every stop has a script of the right kind, and business names
 // only come from src/data/stops.ts (dialogue uses {stopId} tokens instead of writing names out).
 import { describe, expect, it } from 'vitest';
-import { BEDTIME, JOB_LINES, LINES, SIDE_GAME_SCRIPTS, STOP_SCRIPTS, fillNames } from '../src/data/dialogue.ts';
+import { BEDTIME, JOB_LINES, LINES, RENT_SCRIPT, SIDE_GAME_SCRIPTS, STOP_SCRIPTS, fillNames } from '../src/data/dialogue.ts';
 import { STOPS } from '../src/data/stops.ts';
 
 describe('STOP_SCRIPTS', () => {
@@ -23,7 +23,7 @@ describe('STOP_SCRIPTS', () => {
 
 describe('business names', () => {
     it('never writes a business name straight into dialogue', () => {
-        const allText = JSON.stringify({ STOP_SCRIPTS, JOB_LINES, SIDE_GAME_SCRIPTS, BEDTIME, LINES });
+        const allText = JSON.stringify({ STOP_SCRIPTS, JOB_LINES, SIDE_GAME_SCRIPTS, BEDTIME, RENT_SCRIPT, LINES });
 
         for (const stop of STOPS) {
             expect(allText, stop.name).not.toContain(stop.name);

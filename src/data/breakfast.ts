@@ -20,9 +20,33 @@ export const BREAKFAST = {
     // then black smoke.
     smoke: { white: 8, grey: 16, black: 20 },
 
-    // New Yorkers (TO GO tickets): the same odds as Coco's Candy Shop, by in-game weekday.
-    newYorkerChance: { quiet: 0.1, busy: 1 / 3 },
-    newYorkerPatienceSec: 35,
+    // The player's levels. A level says how many tickets hang at once, what customers order, how long they wait in
+    // seconds (null: forever), and the share of New Yorkers (TO GO tickets) on quiet days (Monday to Thursday) and
+    // busy ones. `news` shows when it is reached.
+    levels: [
+        {
+            tickets: 2, eggs: ['easy'], breads: ['white', 'wheat'],
+            patience: { regular: null, newYorker: 40 }, newYorkers: { quiet: 1 / 10, busy: 1 / 5 }, news: []
+        },
+        {
+            tickets: 3, eggs: ['easy', 'medium'], breads: ['white', 'wheat'],
+            patience: { regular: null, newYorker: 40 }, newYorkers: { quiet: 1 / 10, busy: 1 / 5 }, news: ['3 TICKETS', 'OVER MEDIUM EGGS']
+        },
+        {
+            tickets: 3, eggs: ['easy', 'medium', 'hard'], breads: ['white', 'wheat', 'pumpernickel'],
+            patience: { regular: null, newYorker: 40 }, newYorkers: { quiet: 1 / 10, busy: 1 / 5 }, news: ['PUMPERNICKEL', 'OVER HARD EGGS']
+        },
+        {
+            tickets: 3, eggs: ['easy', 'medium', 'hard'], breads: ['white', 'wheat', 'pumpernickel'],
+            patience: { regular: 45, newYorker: 35 }, newYorkers: { quiet: 1 / 10, busy: 1 / 5 }, news: ['EVERYONE IS IN', 'A HURRY NOW']
+        },
+        {
+            tickets: 3, eggs: ['easy', 'medium', 'hard'], breads: ['white', 'wheat', 'pumpernickel'],
+            patience: { regular: 45, newYorker: 35 }, newYorkers: { quiet: 1 / 5, busy: 1 / 3 }, news: ['MORE NEW YORKERS']
+        }
+    ],
+    // Tipped plates in a row to reach the next level.
+    tipsToLevelUp: 3,
     taxiMarks: 10,
     walkOutFlashSec: 5,
     flashStepSec: 0.25,
@@ -35,7 +59,7 @@ export const BREAKFAST = {
     payMultiplier: { perfect: 1.5, small: 1.25, noTip: 1, noPay: 0 },
     newYorkerPayMultiplier: 2,
 
-    firstTicketNumber: 24,
+    firstTicketNumber: 21,
     tables: ['TABLE 1', 'TABLE 2', 'TABLE 3', 'TABLE 4', 'TABLE 5', 'COUNTER', 'BOOTH']
 } as const;
 

@@ -365,7 +365,7 @@ function layStreetLife(map: MapBuilder): void {
     addNpc(map, 'npc-dog', 27, 16, { dialogueId: 'dog' });
 
     // A new game starts at the player's own front door.
-    map.addObject('interactables', 'spawn', 'start', tileArea(36, 13));
+    map.addObject('interactables', 'spawn', 'start', tileArea(35, 13));
 
     layJacksLawn(map);
 }

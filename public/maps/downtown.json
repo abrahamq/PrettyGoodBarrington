@@ -2140,7 +2140,7 @@
           "id": 24,
           "name": "start",
           "type": "spawn",
-          "x": 576,
+          "x": 560,
           "y": 208,
           "width": 16,
           "height": 16,

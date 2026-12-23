@@ -3,14 +3,23 @@
 import { describe, expect, it } from 'vitest';
 import { BREAKFAST } from '../src/data/breakfast.ts';
 import {
-    EMPTY_PLATE, canDrop, drop, matchTicket, eggStage, flashOn, friesStage, meatStage, newBreakfast, newYorkerChanceFor, payFor, pickUp,
+    EMPTY_PLATE, canDrop, drop, matchTicket, eggStage, flashOn, friesStage, meatStage, isBusyDay, newBreakfast, newYorkerChance, payFor, pickUp,
     putBack, scorePlate, shiftPay, sizzleFrame, slotLevel, smokeFor, start, tap, taxiMarks, toastLevel, update,
     type BreakfastState, type Plate, type Target, type Ticket
 } from '../src/logic/breakfast.ts';
 import { dropCandidates, grow, pickTarget, pressCandidates } from '../src/logic/breakfastTargets.ts';
 
 const t = (target: Target) => target;
-const running = (seed = 1): BreakfastState => start(newBreakfast(seed));
+
+// A shift with three known tickets, a New Yorker third.
+const running = (seed = 1): BreakfastState => ({
+    ...start(newBreakfast(seed, { level: 3 })),
+    tickets: [
+        ticket({ number: 21, where: 'TABLE 4', meat: { kind: 'sausage', stage: 'browned' } }),
+        ticket({ number: 22, where: 'COUNTER', egg: 'easy', bread: { kind: 'white', level: 'plain' } }),
+        ticket({ number: 23, where: 'TO GO', newYorker: true, patienceSec: 40, egg: 'hard', bread: { kind: 'wheat', level: 'toasted' } })
+    ]
+});
 
 // Moves the shift clock forward by `seconds`, in 100 ms frames like the game.
 function wait(state: BreakfastState, seconds: number): BreakfastState {
@@ -23,7 +32,7 @@ function wait(state: BreakfastState, seconds: number): BreakfastState {
 
 function ticket(overrides: Partial<Ticket> = {}): Ticket {
     return {
-        number: 1, where: 'TABLE 1', newYorker: false, born: 0, leaving: null,
+        number: 1, where: 'TABLE 1', newYorker: false, born: 0, patienceSec: null, leaving: null,
         egg: 'medium', meat: { kind: 'bacon', stage: 'crispy' }, bread: { kind: 'pumpernickel', level: 'toasted' }, ...overrides
     };
 }
@@ -193,7 +202,7 @@ describe('the toaster', () => {
 
     it('freezes the level when popped up and resumes from it when pushed back down', () => {
         let state = tap(wait(toasting(), 10), t({ kind: 'lever', index: 2 }));
-        expect(state.slots[2]).toEqual({ bread: 'pumpernickel', down: false, level: 'toasted' });
+        expect(state.slots[2]).toMatchObject({ bread: 'pumpernickel', down: false, level: 'toasted' });
         state = wait(state, 30);
         expect(slotLevel(state, state.slots[2]!)).toBe('toasted');
         state = tap(state, t({ kind: 'lever', index: 2 }));
@@ -205,7 +214,7 @@ describe('the toaster', () => {
     it('lets a popped slice go onto a plate and puts it back up in its slot after a missed drop', () => {
         let state = tap(wait(toasting(), 10), t({ kind: 'lever', index: 2 }));
         state = putBack(pickUp(state, t({ kind: 'slot', index: 2 })));
-        expect(state.slots[2]).toEqual({ bread: 'pumpernickel', down: false, level: 'toasted' });
+        expect(state.slots[2]).toMatchObject({ bread: 'pumpernickel', down: false, level: 'toasted' });
         state = drop(pickUp(state, t({ kind: 'slot', index: 2 })), t({ kind: 'plate', index: 0 }));
         expect(state.plates[0].bread).toEqual({ kind: 'pumpernickel', level: 'toasted' });
     });
@@ -253,7 +262,7 @@ describe('pay', () => {
         expect(shiftPay(state)).toBe(450);
         expect(state.plates[0]).toEqual(EMPTY_PLATE);
         expect(wait(state, 1.5).tickets[0].number).toBe(7);
-        expect(wait(state, 1.7).tickets[0].number).toBe(BREAKFAST.firstTicketNumber);
+        expect(wait(state, 1.7).tickets.map((each) => each.number)).toEqual([22, 23, 24]);
     });
 
     it('skips a ticket that shows a stamp', () => {
@@ -291,40 +300,52 @@ describe('matchTicket', () => {
         expect(matchTicket(at([ticket({ born: 4, newYorker: true }), ticket({ born: 1 }), ticket({ born: 8 })]), junk)?.ticket).toBe(1);
     });
 
-    it('has nowhere to send a plate while every ticket is stamped or leaving', () => {
+    it('has nowhere to send a plate while every ticket is stamped', () => {
         let state = { ...running(), plates: [perfectPlate, EMPTY_PLATE, EMPTY_PLATE] };
         const stamp = { result: 'noPay' as const, cents: 0, until: 99 };
-        state = { ...state, stamps: [stamp, stamp, null], tickets: [state.tickets[0], state.tickets[1], { ...state.tickets[2], leaving: 0 }] };
+        state = { ...state, stamps: [stamp, stamp, stamp] };
         expect(matchTicket(state, perfectPlate)).toBeNull();
         expect(canDrop(pickUp(state, t({ kind: 'plate', index: 0 })), t({ kind: 'pass' }))).toBe(false);
     });
 });
 
 describe('New Yorkers', () => {
-    it('ticks the taxi tape from 10 marks down to 0 over 35 s', () => {
-        const ny = ticket({ newYorker: true });
-        expect([0, 17.5, 34.9, 35].map((time) => taxiMarks(ny, time))).toEqual([10, 5, 1, 0]);
+    it('ticks the taxi tape from 10 marks down to 0 over 40 s', () => {
+        const ny = ticket({ newYorker: true, patienceSec: 40 });
+        expect([0, 20, 39.9, 40].map((time) => taxiMarks(ny, time))).toEqual([10, 5, 1, 0]);
         expect(taxiMarks(ticket(), 10)).toBe(0);
     });
 
-    it('flashes for 5 s at 35 s, then walks out as an unpaid plate and a new order arrives', () => {
-        let state = wait(running(), 35.05);
+    it('flashes for 5 s at 40 s, then walks out as an unpaid plate and a new order arrives', () => {
+        let state = wait(running(), 40.05);
         expect(state.tickets[2].leaving).not.toBeNull();
         expect(flashOn(state.tickets[2], state.time)).toBe(true);
         state = wait(state, 4.7);
         expect(state.unpaid).toBe(0);
         state = wait(state, 0.3);
         expect(state.unpaid).toBe(1);
-        expect(state.tickets[2].number).toBe(BREAKFAST.firstTicketNumber);
+        expect(state.tickets[2].number).toBe(24);
     });
 
-    it('uses 1 in 10 on Monday to Thursday and 1 in 3 on Friday to Sunday', () => {
-        expect(newYorkerChanceFor('TUE')).toBe(0.1);
-        expect(newYorkerChanceFor('SAT')).toBeCloseTo(1 / 3);
+    it('can still be served while the ticket flashes, for full pay, and then stays', () => {
+        let state = wait(running(), 43);
+        expect(state.tickets[2].leaving).not.toBeNull();
+        state = { ...state, plates: [{ egg: 'hard', meat: { kind: 'bacon', stage: 'crispy' }, bread: { kind: 'wheat', level: 'toasted' }, fries: 'golden' }, EMPTY_PLATE, EMPTY_PLATE] };
+        state = drop(pickUp(state, t({ kind: 'plate', index: 0 })), t({ kind: 'pass' }));
+        expect(state.events).toEqual([{ kind: 'served', plate: 0, ticket: 2, result: 'perfect', cents: 900 }]);
+        expect(flashOn(state.tickets[2], state.time)).toBe(false);
+        state = wait(state, 3);
+        expect([state.served, state.unpaid]).toEqual([1, 0]);
+    });
+
+    it('are 1 in 10 on quiet days and 1 in 5 on busy ones, then 1 in 5 and 1 in 3 at level 5', () => {
+        expect(['MON', 'THU', 'FRI', 'SAT', 'SUN'].map(isBusyDay)).toEqual([false, false, true, true, true]);
+        expect([1, 2, 3, 4, 5].map((level) => newYorkerChance(level, false))).toEqual([0.1, 0.1, 0.1, 0.1, 0.2]);
+        expect([1, 2, 3, 4, 5].map((level) => newYorkerChance(level, true))).toEqual([0.2, 0.2, 0.2, 0.2, 1 / 3]);
     });
 
     it('makes about that share of New Yorkers, always TO GO, and never orders raw eggs or burnt bread', () => {
-        let state = start(newBreakfast(42, 0.3));
+        let state = start(newBreakfast(42, { level: 5, busyDay: true }));
         const seen: Ticket[] = [];
         for (let i = 0; i < 2000; i++) {
             state = { ...state, plates: [{ ...EMPTY_PLATE, egg: 'easy' }, EMPTY_PLATE, EMPTY_PLATE], over: false, time: 0 };
@@ -334,8 +355,8 @@ describe('New Yorkers', () => {
             seen.push(state.tickets[served.ticket]);
         }
         const newYorkers = seen.filter((tk) => tk.newYorker);
-        expect(newYorkers.length / seen.length).toBeGreaterThan(0.25);
-        expect(newYorkers.length / seen.length).toBeLessThan(0.35);
+        expect(newYorkers.length / seen.length).toBeGreaterThan(0.29);
+        expect(newYorkers.length / seen.length).toBeLessThan(0.38);
         expect(newYorkers.every((tk) => tk.where === 'TO GO')).toBe(true);
         expect(seen.filter((tk) => !tk.newYorker).some((tk) => tk.where === 'TO GO')).toBe(false);
         expect(seen.some((tk) => (tk.egg as string) === 'raw' || tk.bread.level === 'burnt')).toBe(false);
@@ -402,7 +423,7 @@ describe('hit testing', () => {
 describe('a good player', () => {
     // Cooks every plate to order with perfect timing and serves it as soon as it is ready, one plate at a time.
     it('earns a plausible amount in a 3-minute shift', () => {
-        let state = start(newBreakfast(7, 0.1));
+        let state = start(newBreakfast(7, { level: 3 }));
         let plateIndex = 0;
 
         while (!state.over) {
@@ -442,5 +463,118 @@ describe('a good player', () => {
         // One plate at a time takes up to 32 s (an over-hard egg), so this slow, careful player serves about 6.
         expect(state.served).toBeGreaterThanOrEqual(4);
         expect(shiftPay(state)).toBeGreaterThan(1500);
+    });
+});
+
+describe('a slice popped up early', () => {
+    it('picks up where it left off when pushed back down', () => {
+        const lever: Target = { kind: 'lever', index: 0 };
+        let state = start(newBreakfast(1));
+        state = drop(pickUp(state, { kind: 'loaf', bread: 'white' }), { kind: 'slot', index: 0 });
+        state = wait(state, 6);
+        state = wait(tap(state, lever), 5);
+        state = wait(tap(state, lever), 3);
+        expect(slotLevel(state, state.slots[0]!)).toBe('toasted');
+    });
+});
+
+describe('the ticket rail', () => {
+    it('keeps the longest wait on the left for a whole shift', () => {
+        let state = start(newBreakfast(3, { level: 5, busyDay: true }));
+        for (let i = 0; i < 1790; i++) {
+            state = update(state, 100);
+            if (i % 70 === 0) {
+                state = { ...state, plates: [{ ...EMPTY_PLATE, egg: 'easy' }, EMPTY_PLATE, EMPTY_PLATE] };
+                state = drop(pickUp(state, { kind: 'plate', index: 0 }), { kind: 'pass' });
+            }
+            const numbers = state.tickets.map((each) => each.number);
+            expect(numbers).toEqual([...numbers].sort((a, b) => a - b));
+            expect([state.tickets.length, state.stamps.length]).toEqual([3, 3]);
+        }
+    });
+
+    it('moves on correctly when two tickets leave in the same frame', () => {
+        const stamp = { result: 'perfect' as const, cents: 0, until: 1 };
+        const state = wait({ ...start(newBreakfast(1, { level: 2 })), stamps: [stamp, stamp, null] }, 1.1);
+        expect(state.tickets.map((each) => each.number)).toEqual([23, 24, 25]);
+        expect(state.stamps).toEqual([null, null, null]);
+    });
+});
+
+describe('levels', () => {
+    // Serves a plate that earns `result` on the first open ticket, then waits for its ticket to go.
+    function serveOne(state: BreakfastState, result: 'perfect' | 'small' | 'noTip'): BreakfastState {
+        const { egg, meat, bread } = state.tickets[0];
+        const plate: Plate = { egg: result === 'small' ? 'raw' : egg, meat, bread, fries: result === 'noTip' ? 'burnt' : 'golden' };
+        const only = { ...state, plates: [plate, EMPTY_PLATE, EMPTY_PLATE], tickets: state.tickets.map((each) => ({ ...each, born: state.time })) };
+        return drop(pickUp(only, t({ kind: 'plate', index: 0 })), t({ kind: 'pass' }));
+    }
+    const serveAll = (state: BreakfastState, results: ('perfect' | 'small' | 'noTip')[]) =>
+        results.reduce((now, result) => wait(serveOne(now, result), 1.7), state);
+
+    it('starts with two tickets, over easy eggs, and white and wheat toast', () => {
+        for (let seed = 0; seed < 40; seed++) {
+            const { tickets, stamps } = newBreakfast(seed);
+            expect([tickets.length, stamps.length]).toEqual([2, 2]);
+            expect(tickets.every((each) => each.egg === 'easy' && each.bread.kind !== 'pumpernickel')).toBe(true);
+        }
+    });
+
+    it.each([
+        [2, 3, ['easy', 'medium'], ['wheat', 'white']],
+        [3, 3, ['easy', 'hard', 'medium'], ['pumpernickel', 'wheat', 'white']],
+        [4, 3, ['easy', 'hard', 'medium'], ['pumpernickel', 'wheat', 'white']],
+        [5, 3, ['easy', 'hard', 'medium'], ['pumpernickel', 'wheat', 'white']]
+    ])('level %i has %i tickets and orders %j on %j', (level, count, eggs, breads) => {
+        const seen = Array.from({ length: 80 }, (_unused, seed) => newBreakfast(seed, { level }).tickets);
+        expect(seen.every((tickets) => tickets.length === count)).toBe(true);
+        expect([...new Set(seen.flat().map((each) => each.egg))].sort()).toEqual(eggs);
+        expect([...new Set(seen.flat().map((each) => each.bread.kind))].sort()).toEqual(breads);
+    });
+
+    it('goes up after 3 tipped plates in a row, and the third ticket comes at once', () => {
+        let state = serveAll(start(newBreakfast(1)), ['perfect', 'small']);
+        expect([state.level, state.tipsInARow, state.tickets.length]).toEqual([1, 2, 2]);
+        state = serveOne(state, 'perfect');
+        expect(state.events).toContainEqual({ kind: 'levelUp', level: 2 });
+        expect([state.level, state.tipsInARow, state.tickets.length, state.stamps.length]).toEqual([2, 0, 3, 3]);
+    });
+
+    it('starts the row again after a plate without a tip or a walk-out, and never goes down', () => {
+        let state = serveAll(start(newBreakfast(1, { level: 2 })), ['perfect', 'perfect', 'noTip', 'perfect', 'perfect']);
+        expect([state.level, state.tipsInARow]).toEqual([2, 2]);
+        state = { ...state, tickets: [{ ...state.tickets[0], newYorker: true, leaving: state.time - 5 }, ...state.tickets.slice(1)] };
+        expect(wait(state, 0.1)).toMatchObject({ level: 2, tipsInARow: 0, unpaid: 1 });
+    });
+
+    it('gives regulars 45 s and New Yorkers 35 s from level 4, and before that only New Yorkers 40 s', () => {
+        const patience = (level: number) => {
+            const seen = Array.from({ length: 80 }, (_unused, seed) => newBreakfast(seed, { level, busyDay: true }).tickets).flat();
+            return [false, true].map((ny) => [...new Set(seen.filter((each) => each.newYorker === ny).map((each) => each.patienceSec))]);
+        };
+        expect([1, 2, 3, 4, 5].map(patience)).toEqual([[[null], [40]], [[null], [40]], [[null], [40]], [[45], [35]], [[45], [35]]]);
+    });
+
+    it('has a regular flash at 45 s and walk out at 50 s from level 4', () => {
+        const regular = ticket({ patienceSec: 45 });
+        const state = { ...start(newBreakfast(1, { level: 4 })), tickets: [regular, regular, regular] };
+        expect(wait(state, 44.9).tickets[0].leaving).toBeNull();
+        expect(wait(state, 45.1).tickets[0].leaving).not.toBeNull();
+        expect(wait(state, 49.8).unpaid).toBe(0);
+        expect(wait(state, 50.2).unpaid).toBe(3);
+    });
+
+    it('leaves customers who are already waiting as patient as they were when level 4 comes', () => {
+        const state = serveAll(wait(start(newBreakfast(1, { level: 3, tipsInARow: 2 })), 60), ['perfect']);
+        expect(state.level).toBe(4);
+        const regulars = state.tickets.filter((each) => !each.newYorker).map((each) => each.patienceSec);
+        expect(regulars).toContain(null);
+        expect(state.tickets.at(-1)?.patienceSec).not.toBeNull();
+    });
+
+    it('stops at level 5, and reads a broken saved level safely', () => {
+        expect(serveAll(start(newBreakfast(1, { level: 5 })), ['perfect', 'perfect', 'perfect', 'perfect']).level).toBe(5);
+        expect(newBreakfast(1, { level: 99, tipsInARow: 9 })).toMatchObject({ level: 5, tipsInARow: 2 });
+        expect(newBreakfast(1, { level: Number.NaN })).toMatchObject({ level: 1 });
     });
 });

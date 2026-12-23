@@ -1,5 +1,5 @@
 // UI scene: runs on top of the Overworld and holds the HUD (street name at the top left; clock and money at
-// the top right), the dialogue box, and, on touch screens, the joystick and A button.
+// the top right), the dialogue box, the landlord's letter, and, on touch screens, the joystick and A button.
 // The Overworld asks it to show dialogue and checks isBusy() before it moves the player.
 import { Scene } from 'phaser';
 import { clockText } from '../logic/clock.ts';
@@ -8,6 +8,7 @@ import { GAME_WIDTH } from '../layout.ts';
 import { formatDollars } from '../logic/money.ts';
 import { currentSave } from '../state/session.ts';
 import { DialogueBox, type DialogueRequest } from '../ui/DialogueBox.ts';
+import { RentLetter } from '../ui/RentLetter.ts';
 import { Panel } from '../ui/Panel.ts';
 import { TouchControls } from '../ui/TouchControls.ts';
 import { addPixelText, pixelTextWidth } from '../ui/text.ts';
@@ -29,6 +30,7 @@ const MONEY_Y = CLOCK.y + (CLOCK.height - 8) / 2;
 export class UI extends Scene {
     private dialogue?: DialogueBox;
     private controls?: TouchControls;
+    private letter?: RentLetter;
     private locationText!: Phaser.GameObjects.Text;
     private dayLabel!: Phaser.GameObjects.Text;
     private timeLabel!: Phaser.GameObjects.Text;
@@ -41,6 +43,7 @@ export class UI extends Scene {
     create(): void {
         this.dialogue = undefined;
         this.controls = undefined;
+        this.letter = undefined;
 
         new Panel(this, LOCATION.x, LOCATION.y, LOCATION.width, LOCATION.height, { shadow: true });
         this.locationText = addPixelText(this, LOCATION.x + PADDING, LOCATION.y + PADDING, '', 'ink');
@@ -60,12 +63,24 @@ export class UI extends Scene {
 
     update(_time: number, deltaMs: number): void {
         this.dialogue?.update(deltaMs);
+        this.letter?.update(deltaMs);
         this.controls?.setVisible(!this.isBusy());
         this.refreshClock();
     }
 
     isBusy(): boolean {
-        return this.dialogue?.isOpen ?? false;
+        return this.isLetterOpen() || (this.dialogue?.isOpen ?? false);
+    }
+
+    isLetterOpen(): boolean {
+        return this.letter !== undefined;
+    }
+
+    showLetter(lines: string[], onClose: () => void): void {
+        this.letter = new RentLetter(this, lines, () => {
+            this.letter = undefined;
+            onClose();
+        });
     }
 
     showDialogue(request: DialogueRequest): void {

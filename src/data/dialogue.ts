@@ -163,6 +163,24 @@ export const BEDTIME = {
     }
 };
 
+// Rent. The landlord writes a letter and never appears. {name} and {rent} are filled in by the Overworld.
+export const RENT_SCRIPT = {
+    // One string for each line of the letter.
+    letter: [
+        'Happy Monday{name}.',
+        '',
+        'Your rent is going up! Starting this',
+        'week, it is {rent} due every Sunday',
+        "night. Don't worry, I heard the shops",
+        'on Main Street are hiring. With all',
+        'those tourists coming in from New',
+        'York, you should have no problem',
+        'making that money.',
+        '',
+        '-Your Landlord'
+    ]
+};
+
 export const LINES: Record<string, Line> = {
     local: { speaker: 'LOCAL', text: ['I walk up Railroad Street every day. The ice cream is worth the trip.'] },
     dog: { speaker: 'DOG', text: ['Woof! It looks like it wants you to go earn some money.'] },

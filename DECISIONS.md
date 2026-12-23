@@ -251,7 +251,8 @@ The times and the share of the pay are in `src/data/day.ts`; the rules are in `s
 2. **At 10:00 PM a "zzz..." bubble shows over the player.** It types itself out once and goes away. On the first night only, a message then tells them to go home.
 3. **At 11:00 PM on the street the player passes out.** They lose 25% of what they earned since they woke up, and wake up at home at 9:00 AM like any other day.
 4. **A minigame can only start if it ends by 10:30 PM,** so a shift never makes the player pass out. The shopkeeper, the usher or Jack turns them away, and Breakfast Rush drops PLAY AGAIN. It goes by the time the HUD shows: a 2-hour shift can start for as long as the clock says 8:30.
-5. **No end-of-day screen yet.** It goes between the dark window and the morning.
+5. **The end-of-day screen comes between the dark window and the morning** (`src/scenes/DayEnd.ts`, numbers from `src/state/night.ts`). It lists SoCo, Coco's, Steam and GB Eats, then the GB bush and the Mahaiwe, with the shifts and pay of each, then the days until rent and the total. A shop that has not hired the player says LOCKED. A quit counts as a shift, because it costs the same time. After passing out, the loss has its own line.
+6. **The save moves to the next morning before the screen shows,** so closing the page there loses nothing.
 
 ## The player's apartment (2026-12-23, decided with Meghan)
 
@@ -296,3 +297,17 @@ The times and the share of the pay are in `src/data/day.ts`; the rules are in `s
 ## Joystick on the right (2026-12-13)
 
 1. **The joystick and the A button swap sides.** The joystick sits at the bottom right and the A button at the bottom left (issue #29). This replaces the sides in "Joystick" item 1. Sizes and rules stay the same (`src/ui/TouchControls.ts`).
+
+## Weekly rent (2026-12-23, issue #3, story by Meghan)
+
+The numbers are in `src/data/housing.ts`, the rules in `src/logic/rent.ts`, and `src/state/progress.ts` applies them to the save.
+
+1. **Rent is $500 a week, due on Sunday night.** Meghan set the amount from her playtests: a full day of mixed shifts pays more than the $71 a day it takes.
+2. **The first rent is due at the end of the first week.** A new game starts on Monday at 9:00 AM.
+3. **The landlord never appears or speaks.** A new game opens with a card (MONDAY, 9:00 AM) and the player walking out of the green door (`src/scenes/morning.ts`). Then a letter arrives (`src/ui/RentLetter.ts`), with the player's username in the greeting. The clock waits until the player has read it. The game does not explain why a kid pays rent; that is the joke.
+4. **No rent on the HUD.** The end-of-day screen counts down to rent day.
+5. **The end-of-day screen takes the rent on Sunday night,** and the game adds 1 to `weeksPaid`. If the clock passes more than one due date at once, each week is paid in order.
+6. **A player without the rent is evicted, right away.** They start over on Monday at 9:00 AM with $0 and get the letter again. Levels, unlocked shops and best scores stay. No money is taken at an eviction.
+7. **Rent is checked at the end of the day only,** and a player always goes to bed or passes out before midnight.
+8. **Save version stays 1.** New fields: `rentDueMinutes`, `weeksPaid` and `letterRead`. A save from before rent also gets the letter, and at least 5 days before its first rent.
+9. **Not built:** the rise to $550 or the move to Housatonic after week 4, and the leaderboard's "weeks paid" column. The server keeps the highest amount sent, so rent does not lower a row.

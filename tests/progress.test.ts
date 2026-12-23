@@ -2,8 +2,8 @@
 import { describe, expect, it } from 'vitest';
 import { addShift, noJobs } from '../src/logic/unlocks.ts';
 import {
-    addPay, applyCandyShopResult, applyNoodleShopResult, applyResult, applySideGameResult, isCandyShopResult, isMinigameResult, isSideGameResult,
-    leaderboardProgress, passOut, sleepUntilMorning
+    addPay, dayPay, applyCandyShopResult, applyNoodleShopResult, applyResult, applySideGameResult, isCandyShopResult, isMinigameResult, isSideGameResult,
+    leaderboardProgress, passOut, payRent, sleepUntilMorning, startOverAfterEviction
 } from '../src/state/progress.ts';
 import { newSave } from '../src/state/save.ts';
 
@@ -61,36 +61,97 @@ describe('applyResult', () => {
     });
 });
 
+describe('payRent', () => {
+    const sundayNight = 9 * 1440;
+
+    it('changes nothing while rent is not due', () => {
+        const save = { ...newSave(), tips: 50_000 };
+
+        expect(payRent(save)).toEqual({ outcome: 'notDue', save });
+    });
+
+    it('takes $500 from the money at the end of Sunday and counts the week', () => {
+        const save = { ...newSave(), tips: 53_000, dayMinutes: sundayNight };
+
+        expect(payRent(save)).toEqual({
+            outcome: 'paid',
+            save: { ...save, tips: 3_000, rentDueMinutes: sundayNight + 7 * 1440, weeksPaid: 1 }
+        });
+    });
+
+    it('evicts a player without the rent, and leaves the save as it was', () => {
+        const save = { ...newSave(), tips: 49_900, dayMinutes: sundayNight + 30 };
+
+        expect(payRent(save)).toEqual({ outcome: 'evicted', save });
+    });
+});
+
+describe('startOverAfterEviction', () => {
+    it('starts a new run with no money, and keeps the character, the best scores, the levels and the jobs', () => {
+        const save = {
+            ...newSave('fifteen'),
+            bestScores: { soco: 9 },
+            sideBests: { hedgeTrim: 1200 },
+            tips: 4_500,
+            dayMinutes: 9 * 1440 + 5,
+            rentDueMinutes: 9 * 1440,
+            weeksPaid: 1,
+            letterRead: true,
+            jobs: addShift(noJobs(), 'soco', true),
+            candyLevel: 4,
+            candyPerfects: 2,
+            scoopLevel: 3,
+            scoopGood: 1,
+            noodleLevel: 2,
+            noodlePerfects: 1,
+            lastPosition: { x: 5, y: 7 }
+        };
+
+        expect(startOverAfterEviction(save)).toEqual({
+            ...newSave('fifteen'),
+            bestScores: { soco: 9 },
+            sideBests: { hedgeTrim: 1200 },
+            jobs: addShift(noJobs(), 'soco', true),
+            candyLevel: 4,
+            candyPerfects: 2,
+            scoopLevel: 3,
+            scoopGood: 1,
+            noodleLevel: 2,
+            noodlePerfects: 1
+        });
+    });
+});
+
 describe('addPay', () => {
     it('adds a shift\'s pay to the money', () => {
-        const save = addPay(addPay(newSave(), 1250), 400);
+        const save = addPay(addPay(newSave(), 'ScoopStack', 1250), 'CandyShop', 400);
 
         expect(save.tips).toBe(1650);
-        expect(save.dayPay).toBe(1650);
+        expect(dayPay(save)).toBe(1650);
     });
 
     it('does not change the save it was given, and ignores a shift with no pay', () => {
         const save = newSave();
 
-        expect(addPay(save, 300)).not.toBe(save);
+        expect(addPay(save, 'CandyShop', 300)).not.toBe(save);
         expect(save.tips).toBe(0);
-        expect(addPay(save, 0)).toBe(save);
+        expect(addPay(save, 'CandyShop', 0)).toBe(save);
     });
 });
 
 describe('the end of the day', () => {
-    const late = { ...newSave(), dayMinutes: 23 * 60, tips: 5000, dayPay: 2000 };
+    const late = { ...newSave(), dayMinutes: 23 * 60, tips: 5000, today: { ScoopStack: { shifts: 2, payCents: 2000 } } };
 
     it('wakes the player up at 9:00 AM with all their money, and starts counting the day\'s pay again', () => {
-        expect(sleepUntilMorning(late)).toEqual({ ...late, dayMinutes: 33 * 60, dayPay: 0 });
+        expect(sleepUntilMorning(late)).toEqual({ ...late, dayMinutes: 33 * 60, today: {} });
     });
 
     it('takes a quarter of the day\'s pay when the player passes out', () => {
         const { save, lostCents } = passOut(late);
 
         expect(lostCents).toBe(500);
-        expect(save).toMatchObject({ tips: 4500, dayMinutes: 33 * 60, dayPay: 0 });
-        expect(passOut({ ...late, dayPay: 0 }).lostCents).toBe(0);
+        expect(save).toMatchObject({ tips: 4500, dayMinutes: 33 * 60, today: {} });
+        expect(passOut({ ...late, today: {} }).lostCents).toBe(0);
     });
 });
 

@@ -1,0 +1,53 @@
+// The icons on the end-of-day screen, one character per pixel ('.' is clear): SoCo's cone, Coco's lollipop, Steam's
+// bowl, the GB Eats egg, and the Mahaiwe's note. The GB bush uses the clippers from src/art/hedge.ts.
+import type { ColorName } from '../palette.ts';
+import type { Layer } from './paint.ts';
+import { rectPath } from './svgPath.ts';
+
+export interface PixelIcon {
+    width: number;
+    height: number;
+    layers: Layer[];
+}
+
+function icon(colors: Record<string, ColorName>, rows: string[]): PixelIcon {
+    const paths = new Map<ColorName, string[]>();
+    rows.forEach((row, y) => {
+        for (const run of row.matchAll(/([^.])\1*/g)) {
+            const color = colors[run[1]];
+            paths.set(color, [...(paths.get(color) ?? []), rectPath(run.index, y, run[0].length, 1)]);
+        }
+    });
+
+    return { width: rows[0].length, height: rows.length, layers: [...paths].map(([color, parts]) => ({ color, path: parts.join(' ') })) };
+}
+
+const BOWL = [
+    'iiiiiiiiiiiiiiii', 'iooooooooooooooi', 'iwwwwwwwwwwwwwgi', 'iooooooooooooooi', '.iwwwwwwwwwwwgi.', '.iwwwwwwwwwwwgi.',
+    '..iwwwwwwwwwgi..', '...iiggggggii...', '.....iiiiii.....'
+];
+const BOWL_STEAM = ['.....v....v.....', '....v....v......', '....v....v......', '.....v....v.....', '.....v....v.....', '................'];
+const BOWL_COLORS: Record<string, ColorName> = { i: 'ink', w: 'white', g: 'cupPleat', o: 'steamOrange', v: 'bowlSteam' };
+
+export const DAY_ICONS = {
+    cone: icon({ p: 'vanillaScoop', e: 'vanillaScoopShade', i: 'ink', w: 'ochre', d: 'plank', s: 'white' }, [
+        '...iiiii...', '..ipppppi..', '.ipssppppi.', '.ipspppppi.', '.ippppppei.', '.ieppppeei.', '.iiiiiiiii.', '..iwdwdwi..',
+        '..iwwdwwi..', '...iwdwi...', '...iwwwi...', '....iwi....', '.....i.....'
+    ]),
+    lollipop: icon({ i: 'ink', p: 'dayLollipopPink', w: 'white', k: 'white' }, [
+        '....iiiii....', '..iipppppii..', '.ippwwwwwppi.', '.ipwwpppwwpi.', 'ippwppppppwpi', 'ipwwppwwwpwpi', 'ipwppwwpwpwpi',
+        'ipwppwpppwwpi', 'ipwwppwwwwppi', '.ipwwppppppi.', '.ippwwwwwwpi.', '..iipppppii..', '....iiiii....', '.....iki.....',
+        '.....iki.....', '.....iki.....', '.....iii.....'
+    ]),
+    // Two frames: the steam sways from one to the other.
+    bowl: icon(BOWL_COLORS, [...BOWL_STEAM, ...BOWL]),
+    bowlSway: icon(BOWL_COLORS, [...BOWL_STEAM.map((row) => [...row].reverse().join('')), ...BOWL]),
+    friedEgg: icon({ i: 'ink', w: 'white', g: 'eggWhiteShade', y: 'yolkOrange', s: 'dayYolkShine', d: 'yolkShade' }, [
+        '....iii...ii....', '...iwwwiiiwwi...', '.iiwwwwwwwwwwi..', 'iwwwwwyyyywwwi..', 'iwwwwyssyyywwwi.', '.iwwwysyyyywwwwi',
+        '..iwwyyyyydwwwwi', '.iwwwwyyddwwwgi.', '.iwwwwwwwwwwgi..', '..iggwwiiwwgi...', '...iiii..iii....'
+    ]),
+    note: icon({ i: 'ink', p: 'grapePurple', l: 'grapeShine' }, [
+        '...iiiiiiiii', '...ilppppppi', '...ipiiiiipi', '...ipi...ipi', '...ipi...ipi', '.iiipi.iiipi', 'iplppiiplppi', 'ippppiippppi',
+        '.iiii..iiii.'
+    ])
+};

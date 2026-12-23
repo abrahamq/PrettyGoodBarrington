@@ -7,6 +7,7 @@ import { Account } from './scenes/Account.ts';
 import { Boot } from './scenes/Boot.ts';
 import { Calibrate } from './scenes/Calibrate.ts';
 import { CharacterSelect } from './scenes/CharacterSelect.ts';
+import { DayEnd } from './scenes/DayEnd.ts';
 import { Leaderboard } from './scenes/Leaderboard.ts';
 import { BreakfastRush } from './scenes/minigames/BreakfastRush.ts';
 import { CurtainCall } from './scenes/minigames/CurtainCall.ts';
@@ -41,6 +42,7 @@ const config: Phaser.Types.Core.GameConfig = {
         CharacterSelect,
         Overworld,
         UI,
+        DayEnd,
         ScoopStack,
         BreakfastRush,
         CurtainCall,

@@ -2,6 +2,7 @@
 // someone crosses it, and it goes dark. A tap or a key skips to the end.
 import type { GameObjects, Scene } from 'phaser';
 import { colorNumber } from '../palette.ts';
+import { openDoor } from './door.ts';
 
 export interface GoingHome {
     player: GameObjects.Sprite;
@@ -16,17 +17,11 @@ export interface GoingHome {
     onDone: () => void;
 }
 
-const DOOR_HEIGHT = 24;
 const STAIRS_MS = 800;
 const CROSSING_MS = 1500;
 const SHADOW_WIDTH = 7;
 // Halos around the lit glass: how far each one reaches, and how strong it is.
 const GLOW = [[14, 0.1], [8, 0.14], [4, 0.2]] as const;
-
-// The green door standing open: a dark doorway over the drawn door.
-export function openDoor(scene: Scene, doorX: number, doorstepY: number, depth: number): GameObjects.Rectangle {
-    return scene.add.rectangle(doorX - 6, doorstepY - DOOR_HEIGHT, 12, DOOR_HEIGHT, colorNumber('ink')).setOrigin(0).setDepth(depth);
-}
 
 export function playGoingHome(scene: Scene, { player, doorX, doorstepY, glass, doorDepth, lightDepth, onDone }: GoingHome): void {
     const door = openDoor(scene, doorX, doorstepY, doorDepth);
