@@ -300,9 +300,9 @@ export class HedgeTrim extends Scene {
 
     private addStatsPanel(): void {
         const panel = new Panel(this, STATS.x, STATS.y, STATS.width, STATS.height, { shadow: true }).setDepth(DEPTH.hud);
-        this.neatText = addPixelText(this, STATS.x + 7, STATS.y + 6, '', 'ink').setDepth(DEPTH.hud);
-        this.aimText = addPixelText(this, STATS.x + 7, STATS.y + 17, '', 'ink').setDepth(DEPTH.hud);
-        const clock = addGameClock(this, STATS.x + 7, STATS.y + 28, 'ink').setDepth(DEPTH.hud);
+        this.neatText = addPixelText(this, STATS.x + 7, STATS.y + 17, '', 'ink').setDepth(DEPTH.hud);
+        this.aimText = addPixelText(this, STATS.x + 7, STATS.y + 28, '', 'ink').setDepth(DEPTH.hud);
+        const clock = addGameClock(this, STATS.x + 7, STATS.y + 6, 'ink').setDepth(DEPTH.hud);
         this.hud.push(panel, this.neatText, this.aimText, clock);
     }
 

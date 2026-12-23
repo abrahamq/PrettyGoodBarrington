@@ -469,9 +469,9 @@ export class CandyShop extends Scene {
 
     private addShiftPanel(): void {
         new Panel(this, SHIFT.x, SHIFT.y, SHIFT.width, SHIFT.height, { shadow: true }).setDepth(DEPTH.hud);
-        this.timeText = addPixelText(this, SHIFT.x + 7, SHIFT.y + 7, '', 'ink').setDepth(DEPTH.hud);
-        this.payText = addPixelText(this, SHIFT.x + 7, SHIFT.y + 19, '', 'teal').setDepth(DEPTH.hud);
-        addGameClock(this, SHIFT.x + 7, SHIFT.y + 31, 'ink').setDepth(DEPTH.hud);
+        this.timeText = addPixelText(this, SHIFT.x + 7, SHIFT.y + 19, '', 'ink').setDepth(DEPTH.hud);
+        this.payText = addPixelText(this, SHIFT.x + 7, SHIFT.y + 31, '', 'teal').setDepth(DEPTH.hud);
+        addGameClock(this, SHIFT.x + 7, SHIFT.y + 7, 'ink').setDepth(DEPTH.hud);
     }
 
     // Ending

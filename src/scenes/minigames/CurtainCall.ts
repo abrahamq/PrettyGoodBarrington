@@ -244,11 +244,11 @@ export class CurtainCall extends Scene {
         addPixelText(this, TITLE.x + PADDING, TITLE.y + 20, 'MAHAIWE THEATER', 'wood').setDepth(DEPTH.hud);
 
         new Panel(this, SCORE.x, SCORE.y, SCORE.width, SCORE.height, { shadow: true }).setDepth(DEPTH.hud);
-        addPixelText(this, SCORE.x + PADDING, SCORE.y + 9, 'SCORE', 'ink').setDepth(DEPTH.hud);
-        this.scoreText = addPixelText(this, 0, SCORE.y + 9, '', 'ink').setDepth(DEPTH.hud);
-        addPixelText(this, SCORE.x + PADDING, SCORE.y + 20, 'COMBO', 'ink').setDepth(DEPTH.hud);
-        this.comboText = addPixelText(this, 0, SCORE.y + 20, '', 'red').setDepth(DEPTH.hud);
-        addGameClock(this, SCORE.x + PADDING, SCORE.y + 31, 'ink').setDepth(DEPTH.hud);
+        addPixelText(this, SCORE.x + PADDING, SCORE.y + 20, 'SCORE', 'ink').setDepth(DEPTH.hud);
+        this.scoreText = addPixelText(this, 0, SCORE.y + 20, '', 'ink').setDepth(DEPTH.hud);
+        addPixelText(this, SCORE.x + PADDING, SCORE.y + 31, 'COMBO', 'ink').setDepth(DEPTH.hud);
+        this.comboText = addPixelText(this, 0, SCORE.y + 31, '', 'red').setDepth(DEPTH.hud);
+        addGameClock(this, SCORE.x + PADDING, SCORE.y + 9, 'ink').setDepth(DEPTH.hud);
 
         new Panel(this, APPLAUSE.x, APPLAUSE.y, APPLAUSE.width, APPLAUSE.height, { shadow: true }).setDepth(DEPTH.hud);
         addPixelText(this, APPLAUSE.x + PADDING, APPLAUSE.y + 9, 'APPLAUSE', 'ink').setDepth(DEPTH.hud);

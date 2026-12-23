@@ -83,7 +83,7 @@ export const NOODLE_SHOP_BACKGROUND: Layer[] = [
     // The sign board, top right: white frame, black board, an orange rule, a flower in each corner
     { color: 'whiteCream', path: rectPath(SIGN.x, SIGN.y, SIGN.width, SIGN.height) },
     { color: 'ink', path: rectPath(SIGN.x + 2, SIGN.y + 2, SIGN.width - 4, SIGN.height - 4) },
-    { color: 'steamOrange', path: rectPath(336, 40, 133, 1) },
+    { color: 'steamOrange', path: rectPath(336, 50, 133, 1) },
     ...flower(333, 8, 'whiteCream', 'steamOrange'),
     ...flower(465, 8, 'whiteCream', 'steamOrange'),
     ...flower(333, 88, 'whiteCream', 'steamOrange'),

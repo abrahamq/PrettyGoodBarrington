@@ -39,11 +39,11 @@ const COUNTER_FRONT: Pattern = {
 // Where the scene writes on the flavor board, and where each flavor's 10x8 swatch sits (top-left).
 export const FLAVOR_BOARD = {
     titleCenterX: 414,
-    titleY: 24,
+    clockY: 24,
+    titleY: 40,
     swatchX: 366,
     nameX: 384,
-    rowY: { vanilla: 46, darkChoc: 64, strawberry: 82, mintChip: 100 } as Record<Flavor, number>,
-    clockY: 120
+    rowY: { vanilla: 62, darkChoc: 80, strawberry: 98, mintChip: 116 } as Record<Flavor, number>
 };
 
 function swatch(flavor: Flavor, base: ColorName, shade: ColorName): Layer[] {
@@ -90,7 +90,7 @@ export const SHOP_BACKGROUND: Layer[] = [
     // Flavor board: a swatch per flavor. The scene writes FLAVORS and the names.
     { color: 'wood', path: rectPath(356, 14, 116, 126) },
     { color: 'flavorBoard', path: rectPath(360, 18, 108, 118) },
-    { color: 'flavorBoardLine', path: `${rectPath(370, 36, 88, 1)} ${rectPath(370, 114, 88, 1)}` },
+    { color: 'flavorBoardLine', path: `${rectPath(370, 36, 88, 1)} ${rectPath(370, 52, 88, 1)}` },
     ...swatch('vanilla', 'vanillaIce', 'vanillaShade'),
     ...swatch('darkChoc', 'bark', 'chocShade'),
     ...swatch('strawberry', 'pink', 'strawberryShade'),

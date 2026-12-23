@@ -470,11 +470,11 @@ export class BreakfastRush extends Scene {
     private addTitlePanel(): void {
         const { x, y, width, height } = TITLE;
         new Panel(this, x, y, width, height, { shadow: true }).setDepth(DEPTH.hud);
-        addPixelText(this, x + 7, y + 7, 'BREAKFAST RUSH', 'ink').setDepth(DEPTH.hud);
-        this.timeBar = new ProgressBar(this, x + 7, y + 19, width - 14, 6, 'teal').setDepth(DEPTH.hud);
-        this.payText = addPixelText(this, x + 7, y + 30, '', 'teal').setDepth(DEPTH.hud);
-        this.servedText = addPixelText(this, x + 7, y + 42, '', 'ink').setDepth(DEPTH.hud);
-        addGameClock(this, x + 7, y + 54, 'ink').setDepth(DEPTH.hud);
+        addPixelText(this, x + 7, y + 19, 'BREAKFAST RUSH', 'ink').setDepth(DEPTH.hud);
+        this.timeBar = new ProgressBar(this, x + 7, y + 31, width - 14, 6, 'teal').setDepth(DEPTH.hud);
+        this.payText = addPixelText(this, x + 7, y + 42, '', 'teal').setDepth(DEPTH.hud);
+        this.servedText = addPixelText(this, x + 7, y + 54, '', 'ink').setDepth(DEPTH.hud);
+        addGameClock(this, x + 7, y + 7, 'ink').setDepth(DEPTH.hud);
     }
 
     // Ending
