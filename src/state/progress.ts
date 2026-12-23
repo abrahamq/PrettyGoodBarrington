@@ -4,8 +4,9 @@
 // session.ts), so a PLAY AGAIN keeps it.
 import { isSideGameId, type SideGameId } from '../data/sideGames.ts';
 import { STOPS, type StopId } from '../data/stops.ts';
-import { playerLevel } from '../logic/candyShop.ts';
-import { scoopPlayerLevel } from '../logic/scoopShift.ts';
+import { playerLevel, savedPerfects } from '../logic/candyShop.ts';
+import { noodlePlayerLevel, savedPerfectBowls } from '../logic/noodleShop.ts';
+import { savedGoodCones, scoopPlayerLevel } from '../logic/scoopShift.ts';
 import type { Progress } from '../net/leaderboardClient.ts';
 import type { SaveData } from './save.ts';
 import { isRecord } from './storage.ts';
@@ -14,8 +15,10 @@ export interface MinigameResult {
     stopId: StopId;
     passed: boolean;
     score: number;
-    // Scoop Stack only: the player's level at the end of the shift, kept for the next visit.
+    // Scoop Stack only: the player's level at the end of the shift, and the good cones so far toward the next one,
+    // kept for the next visit.
     scoopLevel?: number;
+    scoopGood?: number;
 }
 
 export function applyResult(save: SaveData, result: MinigameResult): SaveData {
@@ -25,7 +28,8 @@ export function applyResult(save: SaveData, result: MinigameResult): SaveData {
     return {
         ...save,
         bestScores,
-        scoopLevel: result.scoopLevel === undefined ? save.scoopLevel : scoopPlayerLevel(result.scoopLevel)
+        scoopLevel: result.scoopLevel === undefined ? save.scoopLevel : scoopPlayerLevel(result.scoopLevel),
+        scoopGood: result.scoopGood === undefined ? save.scoopGood : savedGoodCones(result.scoopGood)
     };
 }
 
@@ -50,36 +54,44 @@ export function isSideGameResult(value: unknown): value is SideGameResult {
         && typeof value.score === 'number';
 }
 
-// Coco's Candy Shop hands back { level, payCents, finished }. The level is kept for the next visit; the pay
-// is here for the candy maker's line.
+// Coco's Candy Shop hands back { level, perfects, payCents, finished }. The level and the perfect bags toward
+// the next one are kept for the next visit; the pay is here for the candy maker's line.
 export interface CandyShopResult {
     level: number;
+    perfects: number;
     payCents: number;
     // False when the player quit before the end of the shift.
     finished: boolean;
 }
 
 export function applyCandyShopResult(save: SaveData, result: CandyShopResult): SaveData {
-    return { ...save, candyLevel: playerLevel(result.level) };
+    return { ...save, candyLevel: playerLevel(result.level), candyPerfects: savedPerfects(result.perfects) };
 }
 
 export function isCandyShopResult(value: unknown): value is CandyShopResult {
     return isRecord(value)
         && typeof value.level === 'number'
+        && typeof value.perfects === 'number'
         && typeof value.payCents === 'number'
         && typeof value.finished === 'boolean';
 }
 
-// Steam hands back { payCents, finished }, for the noodle cook's line. Its level starts at 1 every shift, so
-// nothing is kept.
+// Steam hands back { level, perfects, payCents, finished }. The level and the perfect bowls toward the next one are
+// kept for the next visit; the pay is here for the noodle cook's line.
 export interface NoodleShopResult {
+    level: number;
+    perfects: number;
     payCents: number;
     // False when the player quit before the end of the shift.
     finished: boolean;
 }
 
+export function applyNoodleShopResult(save: SaveData, result: NoodleShopResult): SaveData {
+    return { ...save, noodleLevel: noodlePlayerLevel(result.level), noodlePerfects: savedPerfectBowls(result.perfects) };
+}
+
 export function isNoodleShopResult(value: unknown): value is NoodleShopResult {
-    return isRecord(value) && typeof value.payCents === 'number' && typeof value.finished === 'boolean';
+    return isCandyShopResult(value);
 }
 
 export function addPay(save: SaveData, cents: number): SaveData {
@@ -99,5 +111,6 @@ export function isMinigameResult(value: unknown): value is MinigameResult {
         && isStopId(value.stopId)
         && typeof value.passed === 'boolean'
         && typeof value.score === 'number'
-        && (value.scoopLevel === undefined || typeof value.scoopLevel === 'number');
+        && (value.scoopLevel === undefined || typeof value.scoopLevel === 'number')
+        && (value.scoopGood === undefined || typeof value.scoopGood === 'number');
 }

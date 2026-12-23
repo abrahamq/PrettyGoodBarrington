@@ -293,6 +293,14 @@ describe('a shift', () => {
         expect(updateCandyShop(result, CANDY_SHOP.resultMs).phase).toBe('done');
     });
 
+    it('starts with the perfect bags from earlier shifts, so a level can span shifts', () => {
+        const start = newCandyShop(2, 5, 4);
+        expect(start.progress).toEqual(progress(2, 4));
+
+        const result = runUntil(fillBag(runUntil(start, 'fill'), 'perfect'), 'result');
+        expect(result.progress).toEqual(progress(3));
+    });
+
     it('levels up during a perfect shift and adds up every bag\'s pay', () => {
         let state = newCandyShop(1, 77);
         const paid: number[] = [];

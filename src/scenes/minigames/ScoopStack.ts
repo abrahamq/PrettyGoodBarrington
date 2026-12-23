@@ -31,6 +31,8 @@ interface ScoopStackData {
     stopId?: StopId;
     // The player's saved Scoop Stack level.
     level?: number;
+    // Good cones so far toward the next level.
+    progress?: number;
 }
 
 // The mockup puts the cone between the two lamps, right of the HUD panels.
@@ -163,7 +165,7 @@ export class ScoopStack extends Scene {
 
     create(data: ScoopStackData): void {
         this.stopId = data?.stopId ?? 'soco';
-        this.shift = newScoopShift(data?.level ?? 1);
+        this.shift = newScoopShift(data?.level ?? 1, Math.random, data?.progress ?? 0);
         this.ended = false;
         this.stackSprites = [];
         this.orderSprites = [];
@@ -265,7 +267,7 @@ export class ScoopStack extends Scene {
         if (!this.ended) {
             this.ended = true;
             bankPay(this, this.shift.payCents);
-            this.finish({ stopId: this.stopId, passed: false, score: 0, scoopLevel: this.shift.progress.level });
+            this.finish({ stopId: this.stopId, passed: false, score: 0, scoopLevel: this.shift.progress.level, scoopGood: this.shift.progress.good });
         }
     }
 
@@ -499,7 +501,7 @@ export class ScoopStack extends Scene {
         const subtitle = `${shift.counts.good} CONES  ${formatDollars(shift.payCents)}`;
         showBanner(this, CONE_X, BANNER_TOP, title, subtitle, passed ? 'teal' : 'brick');
         this.time.delayedCall(END_DELAY_MS, () =>
-            this.finish({ stopId: this.stopId, passed, score: shift.score, scoopLevel: shift.progress.level }));
+            this.finish({ stopId: this.stopId, passed, score: shift.score, scoopLevel: shift.progress.level, scoopGood: shift.progress.good }));
     }
 
     // The missed scoop keeps falling past the stack and lands on the counter, beside the cone.

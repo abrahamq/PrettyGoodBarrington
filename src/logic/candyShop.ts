@@ -175,9 +175,15 @@ export function levelAfter(progress: LevelProgress, outcome: Outcome): { progres
     return { progress: { level: progress.level, perfects, upsetsInARow }, change: null };
 }
 
-// A new shift. `level` is the player's saved level.
-export function newCandyShop(level: number, seed: number): CandyShopState {
-    const progress: LevelProgress = { level: playerLevel(level), perfects: 0, upsetsInARow: 0 };
+// Clamps a saved count of perfect bags toward the next level, 0 to 4.
+export function savedPerfects(perfects: number): number {
+    return Math.min(CANDY_SHOP.perfectsToLevelUp - 1, Math.max(0, Math.round(perfects)));
+}
+
+// A new shift. `level` is the player's saved level, and `perfects` their perfect bags so far toward the next one,
+// so leveling up can span shifts. Upset customers in a row start over each shift.
+export function newCandyShop(level: number, seed: number, perfects = 0): CandyShopState {
+    const progress: LevelProgress = { level: playerLevel(level), perfects: savedPerfects(perfects), upsetsInARow: 0 };
     const [customer, next] = newCustomer(progress, seed);
 
     return {
