@@ -57,15 +57,15 @@ describe('tintAt', () => {
 });
 
 describe('advanceClock', () => {
-    it('adds one game minute for every two real seconds', () => {
-        expect(advanceClock({ dayMinutes: 840, carryMs: 0 }, 2000)).toEqual({ dayMinutes: 841, carryMs: 0 });
+    it('adds one game minute for every real second', () => {
+        expect(advanceClock({ dayMinutes: 840, carryMs: 0 }, 1000)).toEqual({ dayMinutes: 841, carryMs: 0 });
     });
 
     it('carries leftover milliseconds to the next frame', () => {
-        const first = advanceClock({ dayMinutes: 840, carryMs: 0 }, 1500);
-        const second = advanceClock(first, 1500);
+        const first = advanceClock({ dayMinutes: 840, carryMs: 0 }, 700);
+        const second = advanceClock(first, 700);
 
-        expect(first).toEqual({ dayMinutes: 840, carryMs: 1500 });
-        expect(second).toEqual({ dayMinutes: 841, carryMs: 1000 });
+        expect(first).toEqual({ dayMinutes: 840, carryMs: 700 });
+        expect(second).toEqual({ dayMinutes: 841, carryMs: 400 });
     });
 });
