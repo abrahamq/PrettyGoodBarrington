@@ -26,7 +26,6 @@ export const TEXTURES = {
     panel: 'ui-panel',
     cursor: 'ui-cursor',
     pickArrow: 'ui-pick-arrow',
-    doorArrow: 'ui-door-arrow',
     stickBase: 'ui-stick-base',
     stickKnob: 'ui-stick-knob',
     more: 'ui-more',
@@ -80,7 +79,6 @@ export function generatePlaceholderTextures(scene: Scene): void {
     makeTexture(scene, TEXTURES.titleBackground, 480, 270, (graphics) => drawLayers(graphicsTarget(graphics), TITLE_BACKGROUND));
     makeTexture(scene, TEXTURES.panel, 7, 7, paintPanel);
     makeTexture(scene, TEXTURES.cursor, 6, 7, (graphics) => paintArt(graphics, CURSOR));
-    makeTexture(scene, TEXTURES.doorArrow, 11, 11, (graphics) => paintArt(graphics, DOOR_ARROW));
     makeTexture(scene, TEXTURES.pickArrow, 7, 4, (graphics) => paintArt(graphics, PICK_ARROW));
     makeTexture(scene, TEXTURES.stickBase, STICK_BASE_SIZE, STICK_BASE_SIZE, (graphics) => paintArt(graphics, STICK_BASE));
     makeTexture(scene, TEXTURES.stickKnob, STICK_KNOB_SIZE, STICK_KNOB_SIZE, (graphics) => paintArt(graphics, STICK_KNOB));
@@ -157,12 +155,6 @@ export function createWalkAnimations(scene: Scene): void {
 // The menu arrow from Main.dc.html, one mockup unit per game pixel.
 const CURSOR: Layer[] = [{ color: 'gold', path: 'M0 0h2v7h-2z M2 1h2v5h-2z M4 2h2v3h-2z' }];
 // Points down at the chosen boy on Character Select.
-// Points down at a shop that has just opened. The dark outline keeps it clear of any storefront.
-const DOOR_ARROW: Layer[] = [
-    { color: 'ink', path: 'M3 0h5v1h-5z M3 1h5v1h-5z M3 2h5v1h-5z M3 3h5v1h-5z M0 4h11v1h-11z M0 5h11v1h-11z M1 6h9v1h-9z M2 7h7v1h-7z M3 8h5v1h-5z M4 9h3v1h-3z M5 10h1v1h-1z' },
-    { color: 'amber', path: 'M4 1h3v1h-3z M4 2h3v1h-3z M4 3h3v1h-3z M4 4h3v1h-3z M1 5h9v1h-9z M2 6h7v1h-7z M3 7h5v1h-5z M4 8h3v1h-3z M5 9h1v1h-1z' }
-];
-
 const PICK_ARROW: Layer[] = [{ color: 'gold', path: 'M0 0h7v1h-7z M1 1h5v1h-5z M2 2h3v1h-3z M3 3h1v1h-1z' }];
 // The joystick: a dark ring with a cream rim, and a cream knob with a dark rim.
 export const STICK_BASE_SIZE = 72;

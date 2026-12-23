@@ -14,7 +14,7 @@ import { advanceClock, tintAt, type ClockState } from '../logic/clock.ts';
 import {
     DIRECTIONS, directionBetween, findPath, isWalkable, neighbor, sameTile, type Direction, type Tile
 } from '../logic/grid.ts';
-import { isJobId, markHired, newlyOpen, shopTalk } from '../logic/unlocks.ts';
+import { isJobId, markHired, shopTalk } from '../logic/unlocks.ts';
 import { MAP_KEY } from '../map/files.ts';
 import { interactableAt, readMap, zoneLabelAt, type Interactable, type MapInfo, type TiledMap } from '../map/tiled.ts';
 import { TILESET_NAME } from '../map/tileset.ts';
@@ -44,8 +44,7 @@ const FACING_KEY = 'overworldFacing';
 // Characters are taller than a tile, so a head covers part of the tile above. The player and the NPCs share the
 // `characters` band, where the one whose feet are lower on the screen draws in front. The player drops to
 // `underDecor` on a tile that has decor (a tree canopy, a lamp head), to walk behind it.
-const DEPTH = { ground: 0, buildings: 1, underDecor: 2, decor: 3, nameplates: 4, characters: 5, tint: 10, arrows: 11 };
-const HIRING_ARROW = { aboveFeet: 27, bounce: 4 };
+const DEPTH = { ground: 0, buildings: 1, underDecor: 2, decor: 3, nameplates: 4, characters: 5, tint: 10 };
 
 const BOARDS: Record<string, { fill: ColorName; text: ColorName }> = {
     red: { fill: 'red', text: 'gold' },
@@ -74,7 +73,6 @@ export class Overworld extends Scene {
     private tint!: GameObjects.Rectangle;
     private keys!: Record<Direction, Input.Keyboard.Key[]>;
     private zone = '';
-    private hiringArrows: GameObjects.Image[] = [];
 
     constructor() {
         super('Overworld');
@@ -112,7 +110,6 @@ export class Overworld extends Scene {
         this.drawMap();
         this.drawNameplates();
         this.drawNpcs();
-        this.drawHiringArrows();
 
         this.tile = this.startTile();
         this.facing = (this.registry.get(FACING_KEY) as Direction | undefined) ?? 'down';
@@ -176,7 +173,6 @@ export class Overworld extends Scene {
         this.doorBumped = false;
         this.minutesSinceSave = 0;
         this.zone = '';
-        this.hiringArrows = [];
     }
 
     // Movement
@@ -367,7 +363,6 @@ export class Overworld extends Scene {
         if (talk.hiring && isJobId(stopId)) {
             this.save.jobs = markHired(this.save.jobs, stopId);
             saveGame(this.save);
-            this.drawHiringArrows();
         }
 
         this.offerGame(script, talk.paragraphs, () => this.startMinigame(stopId));
@@ -558,24 +553,6 @@ export class Overworld extends Scene {
             const [x, y] = feetOf(tile);
             this.add.image(x, y, item.npc, frame).setOrigin(0.5, 1).setDepth(this.characterDepth(y));
         }
-    }
-
-    // A bouncing arrow over the door of each shop that has just opened, until its shopkeeper hires the player.
-    private drawHiringArrows(): void {
-        this.hiringArrows.forEach((arrow) => arrow.destroy());
-        this.hiringArrows = newlyOpen(this.save.jobs).flatMap((job) => {
-            const door = this.info.interactables.find((item) => item.stopId === job);
-            if (!door) {
-                return [];
-            }
-
-            const [x, feetY] = feetOf({ col: door.col + Math.floor((door.width - 1) / 2), row: door.row + door.height - 1 });
-            const arrow = this.add.image(x, feetY - HIRING_ARROW.aboveFeet, TEXTURES.doorArrow)
-                .setOrigin(0.5, 1).setDepth(DEPTH.arrows);
-            this.tweens.add({ targets: arrow, y: arrow.y - HIRING_ARROW.bounce, duration: 400, yoyo: true, repeat: -1, ease: 'Stepped', easeParams: [2] });
-
-            return [arrow];
-        });
     }
 
     private setUpCamera(): void {
