@@ -1,5 +1,5 @@
 // Title screen, matching docs/mocks/Main.dc.html: the sunset backdrop, the logo, and the main menu
-// (New Game, Continue, Leaderboard, Account, Options, and Install App in a browser tab).
+// (Continue, New Game, Leaderboard, Account, Options, and Install App in a browser tab).
 // New Game opens Character Select; the old save stays until the player picks a boy there.
 // The menu is for a logged-in player only: with no account on this device, the Account screen opens in its place.
 import { Scene } from 'phaser';
@@ -63,8 +63,8 @@ export class Title extends Scene {
             ? []
             : [{ label: INSTALL_LABEL, onSelect: () => this.install() }];
         const items: MenuItem[] = [
-            { label: 'NEW GAME', onSelect: () => this.newGame() },
             { label: 'CONTINUE', enabled: hasSave(), onSelect: () => this.continueGame() },
+            { label: 'NEW GAME', onSelect: () => this.newGame() },
             { label: 'LEADERBOARD', onSelect: () => this.scene.start('Leaderboard', {}) },
             { label: `ACCOUNT: ${account.username}`, onSelect: () => this.scene.start('Account', {}) },
             { label: 'OPTIONS', onSelect: () => this.scene.start('Options') },

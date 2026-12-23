@@ -369,3 +369,8 @@ You asked for this ahead of the plan (Phase 14 came after rent). The parts of Ph
 2. **Where the browser has an install prompt, the row opens it** (Chrome on Android and on desktop). The page keeps the prompt from the `beforeinstallprompt` event, which the browser sends one time after the page loads.
 3. **Elsewhere the row lists the steps.** An iPhone gives a page no way to open a prompt, so the game says: tap Share, tap Add to Home Screen, tap Add. Android without a prompt and other browsers get their own short lists (`src/logic/install.ts`). An iPad says it is a Mac, so a Mac with a touch screen counts as an iPad.
 4. **The menu starts 14 pixels higher when it has six rows.** Six rows do not fit under the old top (y 122) on a 270-pixel screen. The menu then starts at y 108, 3 pixels under the tagline, and ends at the bottom edge. With five rows it stays where it was.
+
+## Continue first on the Title menu (2026-12-23, issue #47)
+
+1. **CONTINUE is the first row, and NEW GAME is the second.** You asked for this. A player who comes back has the highlight on CONTINUE, so one press of Enter resumes the game and cannot open the "erase your save" question by accident.
+2. **With no save, CONTINUE stays in the first row, grey, and the highlight starts on NEW GAME.** The menu already skips a disabled row, so the rows do not move between a new player and an old one.
