@@ -4,26 +4,32 @@
 // with a pop-up of how it looks from raw to burnt.
 // Everything goes on the heat first, then onto the plate. The first bacon burns the moment the egg is picked
 // up, to teach the trash can; all other food waits when it is ready.
+// Then a New Yorker's ticket slides over, and the player cooks that one alone, at full speed and against its taxi tape.
 import { BREAKFAST } from '../data/breakfast.ts';
 import {
     eggStage, friesStage, meatStage, newBreakfast, slotLevel, update,
-    type BreakfastState, type Target
+    type BreakfastState, type Target, type Ticket
 } from './breakfast.ts';
 import type { Candidate } from './breakfastTargets.ts';
 
 export type Lesson = 'toast' | 'egg' | 'meat' | 'fries';
+export type Card = Lesson | 'newYorker';
 // What the player has done: the pop-ups closed, and the burnt bacon thrown away.
-export type Learned = Lesson | 'trash';
+export type Learned = Card | 'trash';
 export const LESSONS: readonly Lesson[] = ['toast', 'egg', 'meat', 'fries'];
 
 export type TutorialStep =
-    // A pop-up of the food's stages. The kitchen waits until it is closed.
-    | { kind: 'card'; lesson: Lesson }
+    // A pop-up: a food's stages, or what New Yorkers are like. The kitchen waits until it is closed.
+    | { kind: 'card'; lesson: Card }
     // Press `from`; with `to`, drag it there.
     | { kind: 'do'; lesson: Lesson | 'serve'; from: Target; to: Target | null; text: readonly string[] }
     // Nothing to do until this food is ready. One line of text leaves room for a picture of what to wait for.
     | { kind: 'wait'; lesson: Lesson; watch: Target; text: readonly string[] }
-    | { kind: 'served' };
+    // A plate is served, and its ticket is on its way out.
+    | { kind: 'served' }
+    // The New Yorker's order: everything in the kitchen answers, by the real rules.
+    | { kind: 'alone' }
+    | { kind: 'over' };
 
 // How long ready food stays in the good part of its range: its age loops over the last `loop` seconds before `at`.
 const HOLD = { toast: 11, egg: 13, bacon: 11, fries: 13, loop: 2 };
@@ -43,13 +49,23 @@ export function newTutorial(): BreakfastState {
             number: 1, where: 'TABLE 1', newYorker: false, born: 0, leaving: null,
             egg: 'easy', meat: { kind: 'bacon', stage: 'crispy' }, bread: { kind: 'white', level: 'toasted' }
         }],
-        stamps: [null]
+        stamps: [null],
+        refill: false
     };
 }
 
+const NEW_YORKER: Ticket = {
+    number: 2, where: 'TO GO', newYorker: true, born: 0, leaving: null,
+    egg: 'easy', meat: { kind: 'sausage', stage: 'browned' }, bread: { kind: 'wheat', level: 'toasted' }
+};
+
 export function nextStep(state: BreakfastState, learned: ReadonlySet<Learned>): TutorialStep {
     if (state.served + state.unpaid > 0) {
-        return { kind: 'served' };
+        const first = state.tickets[0];
+        if (!first) {
+            return { kind: 'over' };
+        }
+        return !first.newYorker || state.stamps[0] ? { kind: 'served' } : learned.has('newYorker') ? { kind: 'alone' } : { kind: 'card', lesson: 'newYorker' };
     }
     const plate = state.plates[0];
     const plated: Record<Lesson, boolean> = {
@@ -158,8 +174,10 @@ export function allowed(candidates: Candidate[], target: Target | null): Candida
 // Runs the kitchen clock, holding ready food at its best. No waiting once all the food
 // is on: the toast smokes and the egg is ready at once. The first bacon burns at once when the egg is picked up.
 export function updateTutorial(before: BreakfastState, deltaMs: number, learned: ReadonlySet<Learned>): BreakfastState {
-    const served = before.served + before.unpaid > 0;
-    const cookMs = served ? deltaMs : deltaMs * SPEED;
+    if (before.served + before.unpaid > 0) {
+        return updateNewYorker(before, deltaMs, learned);
+    }
+    const cookMs = deltaMs * SPEED;
     const firstBacon = !learned.has('trash');
     const allOn = LESSONS.every((lesson) => learned.has(lesson)) && (before.plates[0].fries !== null
         || before.held?.cat === 'fries' || before.baskets.some((basket) => basket !== null));
@@ -188,13 +206,27 @@ export function updateTutorial(before: BreakfastState, deltaMs: number, learned:
     };
 }
 
+// The New Yorker's ticket joins the rail beside the first one, and its patience starts once the pop-up is closed.
+function updateNewYorker(before: BreakfastState, deltaMs: number, learned: ReadonlySet<Learned>): BreakfastState {
+    let state = update(before, deltaMs);
+    if (state.time >= REWIND_SEC) {
+        state = rewind(state, REWIND_SEC);
+    }
+    if (learned.has('newYorker')) {
+        return state;
+    }
+    return state.tickets.some((ticket) => ticket.newYorker)
+        ? { ...state, tickets: state.tickets.map((ticket) => ({ ...ticket, born: state.time })) }
+        : { ...state, tickets: [...state.tickets, { ...NEW_YORKER, born: state.time }], stamps: [...state.stamps, null] };
+}
+
 function rewind(state: BreakfastState, seconds: number): BreakfastState {
     const back = <T extends { born: number }>(item: T): T => ({ ...item, born: item.born - seconds });
     const { held } = state;
     return {
         ...state,
         time: state.time - seconds,
-        tickets: state.tickets.map(back),
+        tickets: state.tickets.map((ticket) => ({ ...back(ticket), leaving: ticket.leaving === null ? null : ticket.leaving - seconds })),
         stamps: state.stamps.map((stamp) => stamp && { ...stamp, until: stamp.until - seconds }),
         eggs: state.eggs.map((egg) => egg && back(egg)),
         meats: state.meats.map((meat) => meat && back(meat)),

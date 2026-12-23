@@ -21,7 +21,7 @@ import {
     type BreakfastEvent, type BreakfastState, type Held, type Meat, type Plate, type PlateResult, type Target, type Ticket
 } from '../../logic/breakfast.ts';
 import { dropBox, dropCandidates, pickTarget, pressCandidates, type Box, type Candidate } from '../../logic/breakfastTargets.ts';
-import { allowed, newTutorial, nextStep, updateTutorial, type Learned, type Lesson, type TutorialStep } from '../../logic/breakfastTutorial.ts';
+import { allowed, newTutorial, nextStep, updateTutorial, type Card, type Learned, type Lesson, type TutorialStep } from '../../logic/breakfastTutorial.ts';
 import { weekdayName } from '../../logic/clock.ts';
 import { formatDollars } from '../../logic/money.ts';
 import { colorNumber, type ColorName } from '../../palette.ts';
@@ -33,6 +33,14 @@ import { Panel } from '../../ui/Panel.ts';
 import { floatText } from '../../ui/Popup.ts';
 import { ProgressBar } from '../../ui/ProgressBar.ts';
 import { addPixelText, centeredX } from '../../ui/text.ts';
+
+// A ticket on its way to its place: how far off it starts, and the seconds since (negative while it waits its turn).
+interface Slide {
+    slot: number;
+    x: number;
+    y: number;
+    age: number;
+}
 
 interface BreakfastData {
     stopId?: StopId;
@@ -89,6 +97,9 @@ const WANTED: Record<Lesson, { sprite: string; icon: number }> = {
 };
 // The ticket hangs alone this long before the first pop-up.
 const FIRST_LOOK_SEC = 1.2;
+// How long a ticket takes to slide to its place on the rail. A new one follows a little after the others.
+const SLIDE_SEC = 0.5;
+const SLIDE_GAP_SEC = 0.15;
 const STAMPS: Record<PlateResult, { word: string; color: ColorName }> = {
     perfect: { word: 'PERFECT!', color: 'teal' },
     small: { word: 'TIP', color: 'stageFrame' },
@@ -97,6 +108,8 @@ const STAMPS: Record<PlateResult, { word: string; color: ColorName }> = {
 };
 
 interface TicketView {
+    // Holds every part, so the whole ticket can slide.
+    group: GameObjects.Container;
     x: number;
     y: number;
     shadow: GameObjects.Rectangle;
@@ -119,6 +132,8 @@ export class BreakfastRush extends Scene {
     private sprites: GameObjects.Image[] = [];
     private spriteCount = 0;
     private tickets: TicketView[] = [];
+    // By ticket number.
+    private slides = new Map<number, Slide>();
     private glows!: GameObjects.Graphics;
     private outlines!: GameObjects.Graphics;
     private frame!: GameObjects.Graphics;
@@ -127,7 +142,7 @@ export class BreakfastRush extends Scene {
     private timeBar!: ProgressBar;
 
     // The practice order; null in a real shift.
-    private tutorial: { learned: Set<Learned>; clock: number; card: Lesson | null; closeCard: (() => void) | null } | null = null;
+    private tutorial: { learned: Set<Learned>; clock: number; card: Card | null; closeCard: (() => void) | null } | null = null;
     private noteParts: { panel: Panel; lines: GameObjects.Text[]; skip: Button } | null = null;
     private circles!: GameObjects.Graphics;
 
@@ -152,6 +167,7 @@ export class BreakfastRush extends Scene {
         this.ended = false;
         this.sprites = [];
         this.tickets = [];
+        this.slides = new Map();
         this.pointerId = null;
 
         this.add.image(0, 0, TEXTURES.kitchenBackground).setOrigin(0);
@@ -179,6 +195,7 @@ export class BreakfastRush extends Scene {
         if (this.ended) {
             return;
         }
+        this.slides.forEach((slide) => { slide.age += Math.min(deltaMs, MAX_FRAME_MS) / 1000; });
         if (this.tutorial) {
             this.updateTutorial(Math.min(deltaMs, MAX_FRAME_MS));
             return;
@@ -298,12 +315,12 @@ export class BreakfastRush extends Scene {
     // In the practice order only the step's own target answers.
     private pressable(): Candidate[] {
         const step = this.step();
-        return step ? allowed(pressCandidates(this.state), step.kind === 'do' ? step.from : null) : pressCandidates(this.state);
+        return step && step.kind !== 'alone' ? allowed(pressCandidates(this.state), step.kind === 'do' ? step.from : null) : pressCandidates(this.state);
     }
 
     private droppable(): Candidate[] {
         const step = this.step();
-        return step ? allowed(dropCandidates(this.state), step.kind === 'do' ? step.to : null) : dropCandidates(this.state);
+        return step && step.kind !== 'alone' ? allowed(dropCandidates(this.state), step.kind === 'do' ? step.to : null) : dropCandidates(this.state);
     }
 
     private apply(next: BreakfastState): void {
@@ -329,7 +346,7 @@ export class BreakfastRush extends Scene {
                 case 'served': {
                     playKitchenSound(this, 'bell');
                     const color: ColorName = event.result === 'noPay' ? 'pink' : 'mint';
-                    floatText(this, KITCHEN.plateX[event.plate] + 48, 190, this.tutorial ? 'PERFECT!' : event.cents > 0 ? `+${formatDollars(event.cents)}` : 'NO PAY', color);
+                    floatText(this, KITCHEN.plateX[event.plate] + 48, 190, this.tutorial ? STAMPS[event.result].word : event.cents > 0 ? `+${formatDollars(event.cents)}` : 'NO PAY', color);
                     break;
                 }
                 case 'walkOut':
@@ -403,11 +420,12 @@ export class BreakfastRush extends Scene {
         this.drawHeld(state.held);
         this.drawOutlines();
         this.tickets.forEach((view, i) => {
-            showTicket(view, i < state.tickets.length);
+            view.group.setVisible(i < state.tickets.length);
             if (i < state.tickets.length) {
                 this.renderTicket(view, state.tickets[i], i);
             }
         });
+        this.slideTickets();
         this.drawTutorial();
 
         this.payText.setText(this.tutorial ? 'PRACTICE' : `PAY ${formatDollars(shiftPay(state))}`);
@@ -487,6 +505,32 @@ export class BreakfastRush extends Scene {
         }
     }
 
+    // Tickets keep their identity as they move: each slides from where it was to its place, and a new one comes in
+    // from the right edge of the screen.
+    private slideTickets(): void {
+        const tickets = this.state.tickets;
+        let entering = 0;
+        tickets.forEach((ticket, slot) => {
+            const view = this.tickets[slot];
+            const known = this.slides.get(ticket.number);
+            if (!known) {
+                entering++;
+                this.slides.set(ticket.number, { slot, x: 480 - view.x, y: 0, age: -SLIDE_GAP_SEC * entering });
+            } else if (known.slot !== slot) {
+                const now = slideOffset(known);
+                const old = this.tickets[known.slot];
+                this.slides.set(ticket.number, { slot, x: old.x + now.x - view.x, y: old.y + now.y - view.y, age: 0 });
+            }
+            const { x, y } = slideOffset(this.slides.get(ticket.number)!);
+            view.group.setPosition(Math.round(x), Math.round(y));
+        });
+        for (const number of this.slides.keys()) {
+            if (!tickets.some((ticket) => ticket.number === number)) {
+                this.slides.delete(number);
+            }
+        }
+    }
+
     private renderTicket(view: TicketView, ticket: Ticket, index: number): void {
         const state = this.state;
         const stamp = state.stamps[index];
@@ -552,7 +596,10 @@ export class BreakfastRush extends Scene {
         const stampWord = addPixelText(this, x, y, '', 'whiteCream').setDepth(d);
         const stampPay = addPixelText(this, x, y, '', 'whiteCream').setDepth(d);
 
-        return { x, y, shadow, border, paper, tape, number, where, icons, veil, stampBox, stampWord, stampPay };
+        const parts = [shadow, border, paper, ...tape, number, where, ...icons, veil, stampBox, stampWord, stampPay];
+        const group = this.add.container(0, 0, parts).setDepth(d);
+
+        return { group, x, y, shadow, border, paper, tape, number, where, icons, veil, stampBox, stampWord, stampPay };
     }
 
     private addTitlePanel(): void {
@@ -584,19 +631,23 @@ export class BreakfastRush extends Scene {
             this.handleEvents(this.state.events);
         }
         const step = nextStep(this.state, tutorial.learned);
-        const stamp = this.state.stamps[0];
-        if (step.kind === 'served' && (!stamp || this.state.time >= stamp.until - 0.15)) {
+        if (step.kind === 'over') {
             this.endTutorial();
             return;
         }
-        if (step.kind === 'card' && !tutorial.closeCard && tutorial.clock >= FIRST_LOOK_SEC) {
-            tutorial.card = step.lesson;
-            tutorial.closeCard = this.showCard(step.lesson);
-        }
+        // Drawn first, so a ticket that has just moved is seen sliding before its pop-up can open.
         this.render();
+        if (step.kind === 'card' && !tutorial.closeCard && tutorial.clock >= FIRST_LOOK_SEC && this.ticketsSettled()) {
+            tutorial.card = step.lesson;
+            tutorial.closeCard = step.lesson === 'newYorker' ? this.showNewYorkerCard() : this.showCard(step.lesson);
+        }
     }
 
-    // Straight into the real shift, whose clock starts on the player's next press.
+    private ticketsSettled(): boolean {
+        return [...this.slides.values()].every((slide) => slide.age >= SLIDE_SEC);
+    }
+
+    // Straight into the real shift, whose tickets slide in one by one. It has its own ticket numbers, whose clock starts on the player's next press.
     private endTutorial(): void {
         this.tutorial?.closeCard?.();
         this.tutorial = null;
@@ -629,7 +680,7 @@ export class BreakfastRush extends Scene {
         const { clock } = this.tutorial;
         const { panel, lines } = this.noteParts;
         const waiting = step.kind === 'wait';
-        const text = step.kind === 'do' || step.kind === 'wait' ? step.text : [];
+        const text = step.kind === 'do' || step.kind === 'wait' ? step.text : step.kind === 'alone' ? ['YOUR TURN! BEAT', 'THE TAXI TAPE'] : [];
         const picture = waiting && text.length === 1;
         const center = NOTE.x + NOTE.width / 2;
 
@@ -648,7 +699,7 @@ export class BreakfastRush extends Scene {
             const icon = this.tickets[0].icons[WANTED[step.lesson].icon];
             const nudge = Math.round(1 + Math.sin(clock * 6));
             const fromLeft = icon.x < this.tickets[0].x + TICKET.width / 2 - 10;
-            const x = fromLeft ? icon.x - 9 - nudge : icon.x + icon.width + 9 + nudge;
+            const x = this.tickets[0].group.x + (fromLeft ? icon.x - 9 - nudge : icon.x + icon.width + 9 + nudge);
             this.circles.fillStyle(colorNumber('ticketFlash'));
             pixelArrow(this.circles, x, Math.round(icon.y + icon.height / 2), fromLeft ? 1 : -1);
         }
@@ -744,6 +795,42 @@ export class BreakfastRush extends Scene {
             });
         });
         parts.push(new Button(this, 240 - 32, y + height - 25, 64, 20, '[A] OK', 'primary', () => this.dismissCard()).setDepth(DEPTH.card));
+
+        return () => parts.forEach((part) => part.destroy());
+    }
+
+    private showNewYorkerCard(): () => void {
+        const width = 336;
+        const height = 148;
+        const x = (480 - width) / 2;
+        const y = 104;
+        const text = (words: string, top: number) => addPixelText(this, centeredX(words, 240), y + top, words, 'ink').setDepth(DEPTH.card);
+
+        const veil = this.add.rectangle(0, 0, 480, 270, colorNumber('ink'), 0.6).setOrigin(0).setDepth(DEPTH.veil);
+        const panel = new Panel(this, x, y, width, height, { shadow: true }).setDepth(DEPTH.card);
+        const art = this.add.graphics().setDepth(DEPTH.card);
+        const parts: { destroy(): void }[] = [
+            veil, panel, art,
+            addPixelText(this, centeredX('NEW YORKERS', 240, 16), y + 10, 'NEW YORKERS', 'red', 16).setDepth(DEPTH.card),
+            text('NEW YORKERS ARE IMPATIENT', 34),
+            text('(BUT TIP WELL).', 46),
+            text('FINISH THEIR ORDER BEFORE THE', 88),
+            text('TIME RUNS OUT OR THEY WILL WALK OUT.', 100),
+            new Button(this, 240 - 32, y + height - 27, 64, 20, '[A] OK', 'primary', () => this.dismissCard()).setDepth(DEPTH.card)
+        ];
+
+        // The taxi tape running out, left to right, as it is drawn on a ticket.
+        [10, 5, 0].forEach((marks, i) => {
+            const left = 240 + (i - 1) * 106 - TAPE_CELLS * 2;
+            art.fillStyle(colorNumber('ink')).fillRect(left - 1, y + 66, TAPE_CELLS * 4 + 2, 10);
+            for (let k = 0; k < TAPE_CELLS; k++) {
+                art.fillStyle(colorNumber(k % 2 === 1 && (k - 1) / 2 < marks ? 'ink' : 'taxiYellow')).fillRect(left + k * 4, y + 67, 4, 8);
+            }
+            if (i > 0) {
+                art.fillStyle(colorNumber('ticketFlash'));
+                pixelArrow(art, 240 + (i - 1.5) * 106, y + 71);
+            }
+        });
 
         return () => parts.forEach((part) => part.destroy());
     }
@@ -877,7 +964,8 @@ function pixelArrow(graphics: GameObjects.Graphics, x: number, y: number, direct
     }
 }
 
-function showTicket(view: TicketView, visible: boolean): void {
-    [view.shadow, view.border, view.paper, ...view.tape, view.number, view.where, ...view.icons, view.veil, view.stampBox, view.stampWord, view.stampPay]
-        .forEach((part) => part.setVisible(visible));
+// How far a sliding ticket still is from its place: fast at first, then settling.
+function slideOffset({ x, y, age }: Slide): { x: number; y: number } {
+    const left = (1 - Math.max(0, Math.min(1, age / SLIDE_SEC))) ** 3;
+    return { x: x * left, y: y * left };
 }

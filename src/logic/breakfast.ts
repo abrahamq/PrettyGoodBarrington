@@ -8,7 +8,8 @@
 //
 // Three plates sit on the counter, not tied to any ticket. A plate holds one egg, one meat, one slice and one serving
 // of home fries. Dragging a plate into the serve pass gives it to the ticket it matches best (see matchTicket) and
-// pays $3 times a multiplier (New Yorkers pay double). The next order replaces the ticket after its stamp shows. New Yorker tickets walk out
+// pays $3 times a multiplier (New Yorkers pay double). After its stamp shows, the ticket leaves, the
+// tickets to its right move left, and the next order joins on the right, so the leftmost has always waited longest. New Yorker tickets walk out
 // after 35 s. The shift lasts 3 minutes and starts on the first press. Numbers are in src/data/breakfast.ts.
 import { BREAKFAST } from '../data/breakfast.ts';
 import { random } from './random.ts';
@@ -113,6 +114,7 @@ export interface BreakfastState {
     baskets: (Cooking | null)[];
     slots: (Slot | null)[];
     plates: Plate[];
+    // Left to right, the longest wait first.
     tickets: Ticket[];
     stamps: (Stamp | null)[];
     held: Held | null;
@@ -123,6 +125,8 @@ export interface BreakfastState {
     payCents: number;
     nextNumber: number;
     newYorkerChance: number;
+    // False in the practice order: a ticket that leaves makes no new one.
+    refill: boolean;
     seed: number;
     events: BreakfastEvent[];
 }
@@ -159,6 +163,7 @@ export function newBreakfast(seed: number, newYorkerChance: number = BREAKFAST.n
         payCents: 0,
         nextNumber: BREAKFAST.firstTicketNumber,
         newYorkerChance,
+        refill: true,
         seed,
         events: []
     };
@@ -356,18 +361,20 @@ export function update(state: BreakfastState, deltaMs: number): BreakfastState {
     const time = Math.min(BREAKFAST.roundSec, Math.round(state.time * 1000 + deltaMs) / 1000);
     let next: BreakfastState = { ...state, time, events: [] };
 
-    for (let i = 0; i < next.tickets.length; i++) {
-        const ticket = next.tickets[i];
-        const stamp = next.stamps[i];
+    // Each ticket there was at the start of the frame, once. When one leaves, the next slides into its index.
+    for (let index = 0, left = next.tickets.length; left > 0; left--) {
+        const ticket = next.tickets[index];
+        const stamp = next.stamps[index];
 
-        if (stamp) {
-            if (time >= stamp.until) {
-                next = replaceTicket({ ...next, stamps: setAt(next.stamps, i, null) }, i);
+        if (stamp && time >= stamp.until) {
+            next = nextTicket(next, index);
+        } else if (!stamp && ticket.leaving !== null && time - ticket.leaving >= BREAKFAST.walkOutFlashSec) {
+            next = nextTicket({ ...next, unpaid: next.unpaid + 1, events: [...next.events, { kind: 'walkOut', ticket: index }] }, index);
+        } else {
+            if (!stamp && ticket.newYorker && ticket.leaving === null && time - ticket.born >= BREAKFAST.newYorkerPatienceSec) {
+                next = { ...next, tickets: setAt(next.tickets, index, { ...ticket, leaving: time }) };
             }
-        } else if (ticket.newYorker && ticket.leaving === null && time - ticket.born >= BREAKFAST.newYorkerPatienceSec) {
-            next = { ...next, tickets: setAt(next.tickets, i, { ...ticket, leaving: time }) };
-        } else if (ticket.leaving !== null && time - ticket.leaving >= BREAKFAST.walkOutFlashSec) {
-            next = replaceTicket({ ...next, unpaid: next.unpaid + 1, events: [...next.events, { kind: 'walkOut', ticket: i }] }, i);
+            index++;
         }
     }
 
@@ -595,7 +602,17 @@ function serve(state: BreakfastState, plateIndex: number): BreakfastState {
     };
 }
 
-function replaceTicket(state: BreakfastState, index: number): BreakfastState {
+// Takes the ticket at `index` off the rail and hangs a new order at the right end.
+function nextTicket(before: BreakfastState, index: number): BreakfastState {
+    const state = {
+        ...before,
+        tickets: before.tickets.filter((_ticket, i) => i !== index),
+        stamps: before.stamps.filter((_stamp, i) => i !== index)
+    };
+    if (!state.refill) {
+        return state;
+    }
+
     const [newYorkerRoll, seed1] = random(state.seed);
     const [whereRoll, seed2] = random(seed1);
     const [eggRoll, seed3] = random(seed2);
@@ -615,7 +632,7 @@ function replaceTicket(state: BreakfastState, index: number): BreakfastState {
         bread: { kind: pick(BREADS, breadRoll), level: pick(ORDER_LEVELS, levelRoll) }
     };
 
-    return { ...state, tickets: setAt(state.tickets, index, ticket), nextNumber: state.nextNumber + 1, seed: seed6 };
+    return { ...state, tickets: [...state.tickets, ticket], stamps: [...state.stamps, null], nextNumber: state.nextNumber + 1, seed: seed6 };
 }
 
 function openingTicket(number: number, where: string, newYorker: boolean, egg: OrderEgg, meat: Meat, bread: Bread): Ticket {

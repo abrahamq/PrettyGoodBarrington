@@ -1,6 +1,6 @@
 // Checks the Breakfast Rush practice order: the steps and their order, and that nothing the player does breaks it.
 import { describe, expect, it } from 'vitest';
-import { drop, meatStage, pickUp, slotLevel, tap, type BreakfastState } from '../src/logic/breakfast.ts';
+import { drop, meatStage, pickUp, slotLevel, tap, taxiMarks, type BreakfastState, type Plate } from '../src/logic/breakfast.ts';
 import { pressCandidates } from '../src/logic/breakfastTargets.ts';
 import { allowed, newTutorial, nextStep, updateTutorial, type Learned } from '../src/logic/breakfastTutorial.ts';
 
@@ -27,7 +27,7 @@ function play(slow: number): { log: string[]; state: BreakfastState } {
             seen.add(step.lesson);
         } else if (step.kind === 'wait') {
             state = wait(state, 0.5, seen);
-        } else {
+        } else if (step.kind === 'do') {
             log.push(`${step.from.kind}${step.to ? ` > ${step.to.kind}` : ''}`);
             state = wait(state, slow, seen);
             expect(nextStep(state, seen).kind).toBe('do');
@@ -96,5 +96,29 @@ describe('practice order', () => {
         const targets = allowed(pressCandidates(newTutorial()), { kind: 'loaf', bread: 'white' }).map((c) => c.target);
         expect(targets).toEqual([{ kind: 'loaf', bread: 'white' }]);
         expect(allowed(pressCandidates(newTutorial()), null)).toEqual([]);
+    });
+
+    it('brings a New Yorker beside the first ticket, then over to the left, and waits for the pop-up', () => {
+        let { state } = play(0);
+        const learned = new Set<Learned>(['toast', 'egg', 'meat', 'fries', 'trash']);
+        state = wait(state, 0.2, learned);
+        expect(state.tickets.map((ticket) => ticket.newYorker)).toEqual([false, true]);
+        state = wait(state, 90, learned);
+        expect(state.tickets.map((ticket) => ticket.newYorker)).toEqual([true]);
+        expect(nextStep(state, learned)).toEqual({ kind: 'card', lesson: 'newYorker' });
+        expect(taxiMarks(state.tickets[0], state.time)).toBe(10);
+
+        learned.add('newYorker');
+        expect(nextStep(state, learned).kind).toBe('alone');
+        // Served in time: on to the shift, with no new ticket.
+        const plate: Plate = { egg: 'easy', meat: { kind: 'sausage', stage: 'browned' }, bread: { kind: 'wheat', level: 'toasted' }, fries: 'golden' };
+        let served = { ...wait(state, 30, learned), plates: [plate, plate, plate] };
+        served = drop(pickUp(served, { kind: 'plate', index: 1 }), { kind: 'pass' });
+        expect(served.stamps[0]?.result).toBe('perfect');
+        expect(nextStep(wait(served, 2, learned), learned).kind).toBe('over');
+        // Not served: the walk-out also leads to the shift.
+        const late = wait(state, 36, learned);
+        expect(late.tickets[0].leaving).not.toBeNull();
+        expect(nextStep(wait(late, 5, learned), learned).kind).toBe('over');
     });
 });

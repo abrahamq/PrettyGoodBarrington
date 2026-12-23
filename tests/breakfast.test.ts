@@ -253,7 +253,7 @@ describe('pay', () => {
         expect(shiftPay(state)).toBe(450);
         expect(state.plates[0]).toEqual(EMPTY_PLATE);
         expect(wait(state, 1.5).tickets[0].number).toBe(7);
-        expect(wait(state, 1.7).tickets[0].number).toBe(BREAKFAST.firstTicketNumber);
+        expect(wait(state, 1.7).tickets.map((each) => each.number)).toEqual([22, 23, BREAKFAST.firstTicketNumber]);
     });
 
     it('skips a ticket that shows a stamp', () => {
@@ -454,5 +454,28 @@ describe('a slice popped up early', () => {
         state = wait(tap(state, lever), 5);
         state = wait(tap(state, lever), 3);
         expect(slotLevel(state, state.slots[0]!)).toBe('toasted');
+    });
+});
+
+describe('the ticket rail', () => {
+    it('keeps the longest wait on the left for a whole shift', () => {
+        let state = start(newBreakfast(3, 0.5));
+        for (let i = 0; i < 1790; i++) {
+            state = update(state, 100);
+            if (i % 70 === 0) {
+                state = { ...state, plates: [{ ...EMPTY_PLATE, egg: 'easy' }, EMPTY_PLATE, EMPTY_PLATE] };
+                state = drop(pickUp(state, { kind: 'plate', index: 0 }), { kind: 'pass' });
+            }
+            const numbers = state.tickets.map((each) => each.number);
+            expect(numbers).toEqual([...numbers].sort((a, b) => a - b));
+            expect([state.tickets.length, state.stamps.length]).toEqual([3, 3]);
+        }
+    });
+
+    it('moves on correctly when two tickets leave in the same frame', () => {
+        const stamp = { result: 'perfect' as const, cents: 0, until: 1 };
+        const state = wait({ ...start(newBreakfast(1, 0)), stamps: [stamp, stamp, null] }, 1.1);
+        expect(state.tickets.map((each) => each.number)).toEqual([23, 24, 25]);
+        expect(state.stamps).toEqual([null, null, null]);
     });
 });
