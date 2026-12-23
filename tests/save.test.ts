@@ -6,14 +6,14 @@ import { SETTINGS_KEY } from '../src/state/settings.ts';
 import { memoryStore } from './helpers/memoryStore.ts';
 
 describe('newSave', () => {
-    it('starts as the 11-year-old with no scores, no money, at 2:00 PM, at the map start point', () => {
+    it('starts as the 11-year-old with no scores, no money, on Monday at 9:00 AM, at the map start point', () => {
         expect(newSave()).toEqual({
             version: 1,
             character: 'eleven',
             bestScores: {},
             sideBests: {},
             tips: 0,
-            dayMinutes: 840,
+            dayMinutes: 2 * 1440 + 540,
             dayPay: 0,
             toldSleepy: false,
             candyLevel: 1,
