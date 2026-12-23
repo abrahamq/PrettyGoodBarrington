@@ -41,7 +41,7 @@ const SPEED = 2.5;
 const TOAST_PAUSE_SEC = BREAKFAST.toast.toasted - 1;
 
 export function newTutorial(): BreakfastState {
-    const state = newBreakfast(1, 0);
+    const state = newBreakfast(1);
     return {
         ...state,
         running: true,

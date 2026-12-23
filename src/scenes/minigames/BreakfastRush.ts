@@ -17,7 +17,7 @@ import { playKitchenSound } from '../../audio/kitchenSounds.ts';
 import { BREAKFAST, KITCHEN } from '../../data/breakfast.ts';
 import type { StopId } from '../../data/stops.ts';
 import {
-    drop, dropTargets, eggStage, flashOn, friesStage, meatStage, matchTicket, newBreakfast, newYorkerChanceFor, pickUp, shiftPay, sizzleFrame, smokeFor, start, tap, taxiMarks, timeLeft, update,
+    drop, dropTargets, eggStage, flashOn, friesStage, meatStage, matchTicket, newBreakfast, isBusyDay, pickUp, shiftPay, sizzleFrame, smokeFor, start, tap, taxiMarks, timeLeft, update,
     type BreakfastEvent, type BreakfastState, type Held, type Meat, type Plate, type PlateResult, type Target, type Ticket
 } from '../../logic/breakfast.ts';
 import { dropBox, dropCandidates, pickTarget, pressCandidates, type Box, type Candidate } from '../../logic/breakfastTargets.ts';
@@ -45,6 +45,9 @@ interface Slide {
 interface BreakfastData {
     stopId?: StopId;
     skipTutorial?: boolean;
+    // The player's saved level (1-5), and the tipped plates in a row so far toward the next one.
+    level?: number;
+    progress?: number;
 }
 
 const MAX_FRAME_MS = 100;
@@ -98,6 +101,7 @@ const WANTED: Record<Lesson, { sprite: string; icon: number }> = {
 // The ticket hangs alone this long before the first pop-up.
 const FIRST_LOOK_SEC = 1.2;
 // How long a ticket takes to slide to its place on the rail. A new one follows a little after the others.
+const LEVEL_UP_MS = 2600;
 const SLIDE_SEC = 0.5;
 const SLIDE_GAP_SEC = 0.15;
 const STAMPS: Record<PlateResult, { word: string; color: ColorName }> = {
@@ -129,6 +133,8 @@ export class BreakfastRush extends Scene {
     private state!: BreakfastState;
     private stopId: StopId = 'gbeats';
     private ended = false;
+    // The level and progress this shift starts from.
+    private saved = { level: 1, tipsInARow: 0 };
     private sprites: GameObjects.Image[] = [];
     private spriteCount = 0;
     private tickets: TicketView[] = [];
@@ -139,6 +145,9 @@ export class BreakfastRush extends Scene {
     private frame!: GameObjects.Graphics;
     private payText!: GameObjects.Text;
     private servedText!: GameObjects.Text;
+    private levelText!: GameObjects.Text;
+    // One for each tipped plate in a row toward the next level.
+    private tipPips: GameObjects.Rectangle[] = [];
     private timeBar!: ProgressBar;
 
     // The practice order; null in a real shift.
@@ -160,6 +169,7 @@ export class BreakfastRush extends Scene {
 
     create(data: BreakfastData): void {
         this.stopId = data?.stopId ?? 'gbeats';
+        this.saved = { level: data?.level ?? 1, tipsInARow: data?.progress ?? 0 };
         const practice = !data?.skipTutorial && !currentSave(this).bestScores[this.stopId];
         this.tutorial = practice ? { learned: new Set(), clock: 0, card: null, closeCard: null } : null;
         this.noteParts = null;
@@ -349,6 +359,10 @@ export class BreakfastRush extends Scene {
                     floatText(this, KITCHEN.plateX[event.plate] + 48, 190, this.tutorial ? STAMPS[event.result].word : event.cents > 0 ? `+${formatDollars(event.cents)}` : 'NO PAY', color);
                     break;
                 }
+                case 'levelUp':
+                    floatText(this, 243, 138, `LEVEL ${event.level}!`, 'gold', LEVEL_UP_MS);
+                    floatText(this, 243, 152, BREAKFAST.levels[event.level - 1].news, 'whiteCream', LEVEL_UP_MS);
+                    break;
                 case 'walkOut':
                     floatText(this, this.tickets[event.ticket].x + TICKET.width / 2, TICKET.y + TICKET.height + 4, 'WALKED OUT', 'pink');
                     break;
@@ -430,6 +444,9 @@ export class BreakfastRush extends Scene {
 
         this.payText.setText(this.tutorial ? 'PRACTICE' : `PAY ${formatDollars(shiftPay(state))}`);
         this.servedText.setText(this.tutorial ? '' : `SERVED ${state.served}`);
+        this.levelText.setText(this.tutorial ? '' : `LV ${state.level}`);
+        this.tipPips.forEach((pip, i) => pip.setVisible(!this.tutorial && state.level < BREAKFAST.levels.length)
+            .setFillStyle(colorNumber(i < state.tipsInARow ? 'teal' : 'paver')));
         this.timeBar.setFraction(this.tutorial ? 1 : timeLeft(state) / BREAKFAST.roundSec);
         this.timeBar.setColor(timeLeft(state) < BREAKFAST.hurrySec ? 'hurryRed' : 'teal');
 
@@ -609,13 +626,16 @@ export class BreakfastRush extends Scene {
         this.timeBar = new ProgressBar(this, x + 7, y + 28, width - 14, 6, 'teal').setDepth(DEPTH.hud);
         this.payText = addPixelText(this, x + 7, y + 38, '', 'teal').setDepth(DEPTH.hud);
         this.servedText = addPixelText(this, x + 7, y + 48, '', 'ink').setDepth(DEPTH.hud);
+        this.levelText = addPixelText(this, x + width - 7 - 32, y + 48, '', 'ink').setDepth(DEPTH.hud);
+        this.tipPips = Array.from({ length: BREAKFAST.tipsToLevelUp }, (_unused, i) =>
+            this.add.rectangle(x + width - 7 - 32 + i * 10, y + 39, 7, 6, colorNumber('paver')).setOrigin(0).setDepth(DEPTH.hud));
         addGameClock(this, x + 7, y + 7, 'ink').setDepth(DEPTH.hud);
     }
 
     // The practice order
 
     private newShift(): BreakfastState {
-        return newBreakfast(Date.now() >>> 0, newYorkerChanceFor(weekdayName(currentSave(this).dayMinutes)));
+        return newBreakfast(Date.now() >>> 0, { ...this.saved, busyDay: isBusyDay(weekdayName(currentSave(this).dayMinutes)) });
     }
 
     private step(): TutorialStep | null {
@@ -866,7 +886,8 @@ export class BreakfastRush extends Scene {
         const rows: [string, string, ColorName][] = [
             ['PLATES SERVED', String(state.served), 'ink'],
             ['UNPAID PLATES', String(state.unpaid), 'red'],
-            ['SHIFT PAY', formatDollars(shiftPay(state)), 'teal']
+            ['SHIFT PAY', formatDollars(shiftPay(state)), 'teal'],
+            ['LEVEL', String(state.level), 'ink']
         ];
         rows.forEach(([label, value, color], i) => {
             addPixelText(this, x + 14, y + 36 + i * 14, label, color).setDepth(DEPTH.end);
@@ -881,7 +902,7 @@ export class BreakfastRush extends Scene {
     private playAgain(): void {
         endShift(this);
         startShift(this, this.scene.key);
-        this.scene.restart({ stopId: this.stopId, skipTutorial: true });
+        this.scene.restart({ stopId: this.stopId, skipTutorial: true, level: this.state.level, progress: this.state.tipsInARow });
     }
 
     private quit(): void {
@@ -892,10 +913,13 @@ export class BreakfastRush extends Scene {
         this.finish();
     }
 
-    // Hands back plates served as the score.
+    // Hands back plates served as the score, and the level. The practice order changes neither.
     private finish(): void {
         this.ended = true;
-        const result: MinigameResult = { stopId: this.stopId, passed: false, score: this.tutorial ? 0 : this.state.served };
+        const result: MinigameResult = { stopId: this.stopId, passed: false, score: this.tutorial ? 0 : this.state.served,
+            breakfastLevel: this.tutorial ? this.saved.level : this.state.level,
+            breakfastTips: this.tutorial ? this.saved.tipsInARow : this.state.tipsInARow
+        };
         this.scene.start('Overworld', { result });
     }
 }

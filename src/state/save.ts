@@ -3,6 +3,7 @@
 import { DEFAULT_CHARACTER, isCharacterId, type CharacterId } from '../data/characters.ts';
 import { SIDE_GAME_IDS, type SideGameId } from '../data/sideGames.ts';
 import { STOPS, type StopId } from '../data/stops.ts';
+import { breakfastLevel, savedTipsInARow } from '../logic/breakfast.ts';
 import { playerLevel, savedPerfects } from '../logic/candyShop.ts';
 import { noodlePlayerLevel, savedPerfectBowls } from '../logic/noodleShop.ts';
 import { savedGoodCones, scoopPlayerLevel } from '../logic/scoopShift.ts';
@@ -37,6 +38,9 @@ export interface SaveData {
     // The player's level at Steam (1-6), and the perfect bowls so far toward the next one (0-2), kept between visits.
     noodleLevel: number;
     noodlePerfects: number;
+    // The player's level at GB Eats (1-5), and the tipped plates in a row toward the next one (0-2), kept between visits.
+    breakfastLevel: number;
+    breakfastTips: number;
     // null means "start at the map's start point".
     lastPosition: Position | null;
 }
@@ -55,6 +59,8 @@ export function newSave(character: CharacterId = DEFAULT_CHARACTER): SaveData {
         scoopGood: 0,
         noodleLevel: 1,
         noodlePerfects: 0,
+        breakfastLevel: 1,
+        breakfastTips: 0,
         lastPosition: null
     };
 }
@@ -134,6 +140,14 @@ function readVersion1(stored: Record<string, unknown>): SaveData {
 
     if (typeof stored.noodlePerfects === 'number') {
         save.noodlePerfects = savedPerfectBowls(stored.noodlePerfects);
+    }
+
+    if (typeof stored.breakfastLevel === 'number') {
+        save.breakfastLevel = breakfastLevel(stored.breakfastLevel);
+    }
+
+    if (typeof stored.breakfastTips === 'number') {
+        save.breakfastTips = savedTipsInARow(stored.breakfastTips);
     }
 
     if (isPosition(stored.lastPosition)) {

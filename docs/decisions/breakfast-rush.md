@@ -70,3 +70,20 @@ Plan: the Claude Doc "Breakfast Rush: build plan".
 
 1. **40 seconds, up from 35** (Meghan). An over hard egg takes 30 of them, so that order is meant to be the hard one.
 2. **A flashing ticket can still be served,** for the full pay, during its 5 seconds of red. Before, it took no plate.
+
+## Breakfast Rush: levels (2026-12-23)
+
+Meghan's plan. The numbers are in `BREAKFAST.levels` in `src/data/breakfast.ts`.
+
+| Level | Tickets | Eggs | Bread | New Yorkers, Mon-Thu | Fri-Sun |
+|---|---|---|---|---|---|
+| 1 | 2 | over easy | white, wheat | 1 in 10 | 1 in 5 |
+| 2 | 3 | over easy | white, wheat | 1 in 10 | 1 in 5 |
+| 3 | 3 | + over medium | + pumpernickel | 1 in 10 | 1 in 5 |
+| 4 | 3 | + over hard | all | 1 in 10 | 1 in 5 |
+| 5 | 3 | all | all | 1 in 5 | 1 in 3 |
+
+1. **3 tipped plates in a row reach the next level.** A plate without a tip, an unpaid plate or a walk-out starts the row again. A level is never lost.
+2. **The level and the row carry over** between shifts (`breakfastLevel` and `breakfastTips` in the save), like the other games. The practice order doesn't count.
+3. **"Rye" in the plan is whole wheat,** which replaced rye in issue #28.
+4. **The first three tickets are no longer fixed.** They follow the level like the rest.

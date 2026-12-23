@@ -19,6 +19,8 @@ describe('newSave', () => {
             scoopGood: 0,
             noodleLevel: 1,
             noodlePerfects: 0,
+            breakfastLevel: 1,
+            breakfastTips: 0,
             lastPosition: null
         });
     });
