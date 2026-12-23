@@ -25,7 +25,7 @@ import { allowed, newTutorial, nextStep, updateTutorial, type Card, type Learned
 import { weekdayName } from '../../logic/clock.ts';
 import { formatDollars } from '../../logic/money.ts';
 import { colorNumber, type ColorName } from '../../palette.ts';
-import { bankPay, currentSave } from '../../state/session.ts';
+import { bankPay, currentSave, endShift, startShift } from '../../state/session.ts';
 import type { MinigameResult } from '../../state/progress.ts';
 import { Button } from '../../ui/Button.ts';
 import { addGameClock } from '../../ui/GameClock.ts';
@@ -877,7 +877,10 @@ export class BreakfastRush extends Scene {
         new Button(this, x + width - 14 - 72, y + height - 36, 72, 24, '[B] DONE', 'secondary', () => this.finish()).setDepth(DEPTH.end);
     }
 
+    // Another round is another shift, so the clock moves on first.
     private playAgain(): void {
+        endShift(this);
+        startShift(this, this.scene.key);
         this.scene.restart({ stopId: this.stopId, skipTutorial: true });
     }
 

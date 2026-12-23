@@ -120,15 +120,16 @@ describe('scoreBag and outcomeFor', () => {
 });
 
 describe('payFor', () => {
-    it('pays $1 x the order level, x1.5 for a perfect bag, and nothing when upset', () => {
-        expect(payFor(4, 'perfect')).toBe(600);
-        expect(payFor(2, 'ok')).toBe(200);
+    it('pays $0.50 x the order level, x1.5 for a perfect bag, and nothing when upset', () => {
+        expect(payFor(1, 'perfect')).toBe(75);
+        expect(payFor(4, 'perfect')).toBe(300);
+        expect(payFor(2, 'ok')).toBe(100);
         expect(payFor(6, 'upset')).toBe(0);
     });
 
     it('pays an NY visitor at their own level, one above the player', () => {
-        expect(payFor(7, 'perfect')).toBe(1050);
-        expect(payFor(7, 'ok')).toBe(700);
+        expect(payFor(7, 'perfect')).toBe(525);
+        expect(payFor(7, 'ok')).toBe(350);
     });
 });
 
@@ -203,7 +204,7 @@ describe('a round', () => {
         expect(start.phase).toBe('walkIn');
         expect(updateCandyShop(start, CANDY_SHOP.walkInMs).phase).toBe('order');
         expect(updateCandyShop(start, CANDY_SHOP.walkInMs + showMs).phase).toBe('fill');
-        expect(updateCandyShop(start, 60_000).phase).toBe('fill');
+        expect(updateCandyShop(start, CANDY_SHOP.shiftMs - 1).phase).toBe('fill');
     });
 
     it('fades the bubble out over the last 0.4 s of the pop-up time', () => {
@@ -265,41 +266,79 @@ describe('a round', () => {
 });
 
 describe('a shift', () => {
+    function serveNext(state: CandyShopState, how: 'perfect' | 'upset'): CandyShopState {
+        let next = state;
+        for (let i = 0; i < 2000 && next.phase !== 'fill' && next.phase !== 'done'; i++) {
+            next = updateCandyShop(next, 50);
+        }
+        return next.phase === 'done' ? next : updateCandyShop(runUntil(fillBag(next, how), 'result'), CANDY_SHOP.resultMs);
+    }
+
     function playShift(level: number, seed: number, how: 'perfect' | 'upset'): CandyShopState {
         let state = newCandyShop(level, seed);
         while (state.phase !== 'done') {
-            state = runUntil(state, 'fill');
-            state = runUntil(fillBag(state, how), 'result');
-            state = updateCandyShop(state, CANDY_SHOP.resultMs);
+            state = serveNext(state, how);
         }
         return state;
     }
 
-    it('keeps sending customers until 2 minutes are up, then ends', () => {
+    const timeUp = (state: CandyShopState): CandyShopState => ({ ...state, elapsedMs: CANDY_SHOP.shiftMs });
+
+    it('keeps sending customers until 1 minute is up, then ends', () => {
         const done = playShift(1, 77, 'perfect');
 
+        expect(CANDY_SHOP.shiftMs).toBe(60_000);
         expect(done.elapsedMs).toBeGreaterThanOrEqual(CANDY_SHOP.shiftMs);
         expect(timeLeftMs(done)).toBe(0);
-        expect(done.served).toBeGreaterThan(8);
+        expect(done.served).toBeGreaterThan(5);
         expect(done.counts.perfect).toBe(done.served);
         expect(updateCandyShop(done, 10_000)).toBe(done);
     });
 
-    it('lets the customer at the counter be served when time runs out mid-fill', () => {
-        const late = { ...runUntil(newCandyShop(1, 5), 'fill'), elapsedMs: CANDY_SHOP.shiftMs + 1 };
-        const result = runUntil(fillBag(late, 'perfect'), 'result');
+    it('ends when time runs out while the customer waits for a bag, and pays nothing for it', () => {
+        const fill = runUntil(newCandyShop(1, 5), 'fill');
+        const halfFull = tapJar(fill, jarOf(fill.customer.order[0]));
+        const done = updateCandyShop(timeUp(halfFull), 50);
+
+        expect(done.phase).toBe('done');
+        expect(done.served).toBe(0);
+        expect(done.payCents).toBe(0);
+        expect(done.bag).toEqual([]);
+        expect(tapJar(done, 0)).toBe(done);
+    });
+
+    it.each(['walkIn', 'order'] as const)('ends when time runs out during %s', (phase) => {
+        const state = runUntil(newCandyShop(1, 5), phase);
+
+        expect(updateCandyShop(timeUp(state), 50).phase).toBe('done');
+    });
+
+    it('still scores a bag that was full before time ran out, then ends', () => {
+        const full = fillBag(timeUp(runUntil(newCandyShop(1, 5), 'fill')), 'perfect');
+        const result = runUntil(full, 'result');
 
         expect(result.lastResult?.outcome).toBe('perfect');
+        expect(result.payCents).toBe(payFor(full.customer.level, 'perfect'));
         expect(updateCandyShop(result, CANDY_SHOP.resultMs).phase).toBe('done');
+    });
+
+    it('starts with the perfect bags from earlier shifts, so a level can span shifts', () => {
+        const start = newCandyShop(2, 5, 4);
+        expect(start.progress).toEqual(progress(2, 4));
+
+        const result = runUntil(fillBag(runUntil(start, 'fill'), 'perfect'), 'result');
+        expect(result.progress).toEqual(progress(3));
     });
 
     it('levels up during a perfect shift and adds up every bag\'s pay', () => {
         let state = newCandyShop(1, 77);
         const paid: number[] = [];
         while (state.phase !== 'done') {
-            state = runUntil(fillBag(runUntil(state, 'fill'), 'perfect'), 'result');
-            paid.push(state.lastResult?.payCents ?? 0);
-            state = updateCandyShop(state, CANDY_SHOP.resultMs);
+            const before = state.served;
+            state = serveNext(state, 'perfect');
+            if (state.served > before) {
+                paid.push(state.lastResult?.payCents ?? 0);
+            }
         }
 
         expect(state.progress.level).toBeGreaterThan(1);

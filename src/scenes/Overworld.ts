@@ -19,12 +19,12 @@ import { interactableAt, readMap, zoneLabelAt, type Interactable, type MapInfo, 
 import { TILESET_NAME } from '../map/tileset.ts';
 import { colorHex, colorNumber, type ColorName } from '../palette.ts';
 import {
-    applyCandyShopResult, applyResult, applySideGameResult, isCandyShopResult, isMinigameResult, isNoodleShopResult,
+    applyCandyShopResult, applyNoodleShopResult, applyResult, applySideGameResult, isCandyShopResult, isMinigameResult, isNoodleShopResult,
     isSideGameResult, type CandyShopResult, type MinigameResult, type NoodleShopResult, type SideGameResult
 } from '../state/progress.ts';
 import type { SaveData } from '../state/save.ts';
 import { saveGame } from '../state/saveSync.ts';
-import { currentSave, startSession } from '../state/session.ts';
+import { currentSave, endShift, startSession, startShift } from '../state/session.ts';
 import { addPixelText } from '../ui/text.ts';
 import type { UI } from './UI.ts';
 
@@ -79,6 +79,7 @@ export class Overworld extends Scene {
 
     create(data: OverworldData): void {
         this.resetState();
+        endShift(this);
         this.save = currentSave(this);
 
         const result = isMinigameResult(data?.result) ? data.result : undefined;
@@ -95,6 +96,11 @@ export class Overworld extends Scene {
         }
         const noodleShopResult = isNoodleShopResult(data?.noodleShopResult) ? data.noodleShopResult : undefined;
         if (result || sideGameResult || candyShopResult) {
+            startSession(this, this.save);
+            saveGame(this.save);
+        }
+        if (noodleShopResult) {
+            this.save = applyNoodleShopResult(this.save, noodleShopResult);
             startSession(this, this.save);
             saveGame(this.save);
         }
@@ -355,6 +361,7 @@ export class Overworld extends Scene {
     private talkToSideGame(sideGameId: SideGameId): void {
         this.offerGame(SIDE_GAME_SCRIPTS[sideGameId], this.save.sideBests[sideGameId] !== undefined, () => {
             this.leave();
+            startShift(this, SIDE_GAMES[sideGameId].scene);
             this.scene.start(SIDE_GAMES[sideGameId].scene);
         });
     }
@@ -412,9 +419,24 @@ export class Overworld extends Scene {
         }
 
         this.leave();
+        startShift(this, sceneKey);
         // Coco's and Scoop Stack start at the player's saved level there; the other games ignore it.
-        const level = stopId === 'soco' ? this.save.scoopLevel : this.save.candyLevel;
-        this.scene.start(sceneKey, { stopId, level });
+        // So does Steam, and all three also get the progress toward the next level.
+        this.scene.start(sceneKey, { stopId, ...this.savedLevel(stopId) });
+    }
+
+    // Where the player left off in the games with levels: the level, and the progress toward the next one.
+    private savedLevel(stopId: StopId): { level?: number; progress?: number } {
+        switch (stopId) {
+            case 'soco':
+                return { level: this.save.scoopLevel, progress: this.save.scoopGood };
+            case 'cocos':
+                return { level: this.save.candyLevel, progress: this.save.candyPerfects };
+            case 'steam':
+                return { level: this.save.noodleLevel, progress: this.save.noodlePerfects };
+            default:
+                return {};
+        }
     }
 
     private backToTitle(): void {

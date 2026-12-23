@@ -54,6 +54,16 @@ describe('landing', () => {
     });
 });
 
+describe('locked flavors', () => {
+    it('cannot be picked, and stepping skips them', () => {
+        const state = newScoopStack(['vanilla', 'mintChip'], null, ['vanilla', 'darkChoc', 'strawberry', 'mintChip', 'cookieDough']);
+
+        expect(selectFlavor(state, 'oreo').selected).toBe('vanilla');
+        expect(selectFlavor(state, 'cookieDough').selected).toBe('cookieDough');
+        expect(stepFlavor(state, -1).selected).toBe('cookieDough');
+    });
+});
+
 describe('small orders', () => {
     it('topple a 3-scoop cone at a lower wobble than a bigger one', () => {
         const small = { ...selectFlavor(newScoopStack(['vanilla', 'mintChip', 'vanilla']), 'mintChip'), stack: [{ flavor: 'vanilla' as Flavor, x: 0 }] };

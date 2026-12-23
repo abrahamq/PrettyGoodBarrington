@@ -13,7 +13,7 @@
 // Positions are in game pixels. x is measured from the middle of the cone; y grows downward, and a
 // scoop's y is its bottom edge.
 
-export type Flavor = 'vanilla' | 'darkChoc' | 'strawberry' | 'mintChip';
+export type Flavor = 'vanilla' | 'darkChoc' | 'strawberry' | 'mintChip' | 'cookieDough' | 'birthdayCake' | 'oreo';
 export type LossReason = 'spill' | 'topple' | 'time' | 'wrongFlavor';
 export type WobbleLevel = 'safe' | 'warn' | 'danger';
 
@@ -21,7 +21,10 @@ export type WobbleLevel = 'safe' | 'warn' | 'danger';
 // So a landing forgives the same share of a scoop, and the scoop crosses its slide range in the same time.
 // The fall is 110 pixels at 330 px/s: a third of a second, as before.
 export const SCOOP_STACK = {
-    flavors: ['vanilla', 'darkChoc', 'strawberry', 'mintChip'] as Flavor[],
+    // Every flavor, in board order. The first four are always on; the rest unlock with the level
+    // (src/data/scoopShift.ts).
+    flavors: ['vanilla', 'darkChoc', 'strawberry', 'mintChip', 'cookieDough', 'birthdayCake', 'oreo'] as Flavor[],
+    startingFlavors: ['vanilla', 'darkChoc', 'strawberry', 'mintChip'] as Flavor[],
     scoopWidth: 28,
     tolerance: 12.25,
     // A landing this close to the scoop below is neat, and earns a bonus (src/data/scoopShift.ts).
@@ -60,6 +63,8 @@ export interface ScoopStackState {
     slideDirection: 1 | -1;
     // What the customer wants, from the bottom scoop up.
     order: Flavor[];
+    // The flavors on offer for this cone, in board order: the player can pick only these.
+    flavors: Flavor[];
     // The flavor the next drop uses. A scoop that is already falling keeps its own.
     selected: Flavor;
     falling: { x: number; y: number; flavor: Flavor } | null;
@@ -71,7 +76,11 @@ export interface ScoopStackState {
     spilled: { x: number; flavor: Flavor } | null;
 }
 
-export function newScoopStack(order: Flavor[], timeLimitMs: number | null = null): ScoopStackState {
+export function newScoopStack(
+    order: Flavor[],
+    timeLimitMs: number | null = null,
+    flavors: Flavor[] = SCOOP_STACK.startingFlavors
+): ScoopStackState {
     return {
         status: 'playing',
         lossReason: null,
@@ -80,7 +89,8 @@ export function newScoopStack(order: Flavor[], timeLimitMs: number | null = null
         slideX: -SCOOP_STACK.slideRange,
         slideDirection: 1,
         order,
-        selected: SCOOP_STACK.flavors[0],
+        flavors,
+        selected: flavors[0],
         falling: null,
         stack: [],
         wobble: 0,
@@ -89,12 +99,17 @@ export function newScoopStack(order: Flavor[], timeLimitMs: number | null = null
     };
 }
 
-// One flavor per scoop. No flavor comes twice in a row, so the player has to pick again before every drop.
-export function randomOrder(scoops: number, random: () => number = Math.random): Flavor[] {
+// One flavor per scoop, from `flavors`. No flavor comes twice in a row, so the player has to pick again before
+// every drop.
+export function randomOrder(
+    scoops: number,
+    random: () => number = Math.random,
+    flavors: Flavor[] = SCOOP_STACK.startingFlavors
+): Flavor[] {
     const order: Flavor[] = [];
 
     for (let i = 0; i < scoops; i++) {
-        const choices = SCOOP_STACK.flavors.filter((flavor) => flavor !== order[i - 1]);
+        const choices = flavors.filter((flavor) => flavor !== order[i - 1]);
         order.push(choices[Math.floor(random() * choices.length)]);
     }
 
@@ -107,16 +122,16 @@ export function wantedFlavor(state: ScoopStackState): Flavor | null {
 }
 
 export function selectFlavor(state: ScoopStackState, flavor: Flavor): ScoopStackState {
-    if (state.status !== 'playing') {
+    if (state.status !== 'playing' || !state.flavors.includes(flavor)) {
         return state;
     }
 
     return { ...state, selected: flavor };
 }
 
-// Picks the flavor `step` rows down the board (or up, for -1), going around at the ends.
+// Picks the flavor `step` rows down the board (or up, for -1), skipping locked ones and going around at the ends.
 export function stepFlavor(state: ScoopStackState, step: 1 | -1): ScoopStackState {
-    const flavors = SCOOP_STACK.flavors;
+    const flavors = state.flavors;
     const index = flavors.indexOf(state.selected) + step;
 
     return selectFlavor(state, flavors[(index + flavors.length) % flavors.length]);

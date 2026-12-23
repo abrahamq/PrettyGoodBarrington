@@ -1,7 +1,8 @@
 // Scoop Stack, the SoCo Creamery minigame (docs/mocks/SoCo.dc.html). One cone's rules live in
 // src/logic/scoopStack.ts and the shift (customers, levels, pay) in src/logic/scoopShift.ts; this scene draws the
 // current state every frame and passes on input.
-// Pick a flavor: tap its row on the flavor board, or press Up, Down, W, S, or 1-4.
+// Pick a flavor: tap its row on the flavor board, or press Up, Down, W, S, or 1-7. Cookie dough, birthday cake
+// and Oreo unlock at levels 3, 4 and 5.
 // Drop: tap anywhere else, tap [A] DROP, or press Space, Enter, Z, or A.
 // Quit: tap [B] QUIT, or press Escape, Backspace, X, or B. Quitting keeps the level and the pay from the cones served so far.
 import { Scene, type GameObjects, type Input } from 'phaser';
@@ -32,6 +33,8 @@ interface ScoopStackData {
     stopId?: StopId;
     // The player's saved Scoop Stack level.
     level?: number;
+    // Good cones so far toward the next level.
+    progress?: number;
 }
 
 // The mockup puts the cone between the two lamps, right of the HUD panels.
@@ -54,8 +57,8 @@ const FLAVOR_KEYS: Record<string, Flavor> = Object.fromEntries(
     SCOOP_STACK.flavors.flatMap((flavor, i) => [[`Digit${i + 1}`, flavor], [`Numpad${i + 1}`, flavor]])
 );
 // A row of the flavor board, around its swatch: the chalk box, and the bigger area that takes a tap.
-const ROW_BOX = { x: -4, y: -3, width: 104, height: 14 };
-const ROW_TAP = { x: 360, y: -5, width: 108, height: 18 };
+const ROW_BOX = { x: -4, y: -3, width: 124, height: 14 };
+const ROW_TAP = { x: 348, y: -3, width: 124, height: 14 };
 
 const DEPTH = { guide: 1, cone: 2, stack: 3, hud: 10, moving: 20 };
 
@@ -84,8 +87,13 @@ const FLAVOR_NAMES: Record<Flavor, string> = {
     vanilla: 'VANILLA',
     darkChoc: 'DARK CHOC',
     strawberry: 'STRAWBERRY',
-    mintChip: 'MINT CHIP'
+    mintChip: 'MINT CHIP',
+    cookieDough: 'COOKIE DOUGH',
+    birthdayCake: 'BIRTHDAY CAKE',
+    oreo: 'OREO'
 };
+// Names too long for the ORDER panel, beside the order's cone.
+const SHORT_NAMES: Partial<Record<Flavor, string>> = { birthdayCake: 'B-DAY CAKE' };
 const TIPS: Record<WobbleLevel | 'first' | 'wrongPick', string> = {
     first: 'DROP ON THE CONE',
     wrongPick: 'PICK IT ON THE BOARD',
@@ -106,7 +114,10 @@ const SPLAT_COLORS: Record<Flavor, ColorName> = {
     vanilla: 'vanillaIce',
     darkChoc: 'bark',
     strawberry: 'pink',
-    mintChip: 'mintLight'
+    mintChip: 'mintLight',
+    cookieDough: 'whiteCream',
+    birthdayCake: 'cakeBatter',
+    oreo: 'oreoCream'
 };
 const LEVEL_WORDS = { up: 'LEVEL UP!', down: 'LEVEL DOWN' };
 
@@ -141,6 +152,7 @@ export class ScoopStack extends Scene {
     private sliding!: GameObjects.Image;
     private falling!: GameObjects.Image;
     private flavorBox!: GameObjects.Graphics;
+    private boardRows: { flavor: Flavor; name: GameObjects.Graphics; locked: GameObjects.GameObject[] }[] = [];
     private guide!: GameObjects.Graphics;
     private levelText!: GameObjects.Text;
     private payText!: GameObjects.Text;
@@ -164,7 +176,7 @@ export class ScoopStack extends Scene {
 
     create(data: ScoopStackData): void {
         this.stopId = data?.stopId ?? 'soco';
-        this.shift = newScoopShift(data?.level ?? 1);
+        this.shift = newScoopShift(data?.level ?? 1, Math.random, data?.progress ?? 0);
         this.ended = false;
         this.stackSprites = [];
         this.orderSprites = [];
@@ -172,9 +184,11 @@ export class ScoopStack extends Scene {
         this.clearBanner = null;
         this.splatBits = [];
         this.frozen = false;
+        this.boardRows = [];
 
         this.add.image(0, 0, TEXTURES.socoBackground).setOrigin(0);
         this.addFlavorBoard();
+        this.showUnlockedFlavors();
         this.guide = this.add.graphics().setDepth(DEPTH.guide);
         this.add.image(CONE_LEFT, SCOOP_STACK.coneTopY, TEXTURES.cone).setOrigin(0).setDepth(DEPTH.cone);
 
@@ -266,7 +280,7 @@ export class ScoopStack extends Scene {
         if (!this.ended) {
             this.ended = true;
             bankPay(this, this.shift.payCents);
-            this.finish({ stopId: this.stopId, passed: false, score: 0, scoopLevel: this.shift.progress.level });
+            this.finish({ stopId: this.stopId, passed: false, score: 0, scoopLevel: this.shift.progress.level, scoopGood: this.shift.progress.good });
         }
     }
 
@@ -331,7 +345,7 @@ export class ScoopStack extends Scene {
             const middleY = ORDER_CONE.topY - state.stack.length * this.orderStep - SCOOP_MIDDLE;
 
             this.orderArrow.y = middleY;
-            this.wantedText.setText(FLAVOR_NAMES[wanted]).setY(middleY - 4);
+            this.wantedText.setText(SHORT_NAMES[wanted] ?? FLAVOR_NAMES[wanted]).setY(middleY - 4);
             this.nextText.setText(`${this.shift.customer.nyVisitor ? 'NY ' : ''}WANTS: ${FLAVOR_NAMES[wanted]}`);
             this.tipText.setText(tipFor(state));
         }
@@ -360,8 +374,15 @@ export class ScoopStack extends Scene {
         addPixelText(this, centeredX('FLAVORS', board.titleCenterX), board.titleY, 'FLAVORS', 'gold');
         addGameClock(this, board.titleCenterX - 44, board.clockY, 'gold');
         for (const flavor of SCOOP_STACK.flavors) {
+            const y = board.rowY[flavor];
             // Drawn from the font's own pixels, white on the chalkboard, so the names stay sharp on every screen.
-            addBoardText(this, board.nameX, board.rowY[flavor], FLAVOR_NAMES[flavor], 'white');
+            const name = addBoardText(this, board.nameX, y, FLAVOR_NAMES[flavor], 'white');
+            // A locked flavor's row is blank chalkboard, swatch covered and no name, with no hint of what is coming:
+            // new flavors just appear. The board keeps its full height at every level.
+            const locked = SCOOP_SHIFT.flavorUnlocks[flavor] === undefined ? [] : [
+                this.add.rectangle(board.swatchX, y, 10, 8, colorNumber('flavorBoard')).setOrigin(0)
+            ];
+            this.boardRows.push({ flavor, name, locked });
             this.add.zone(ROW_TAP.x, board.rowY[flavor] + ROW_TAP.y, ROW_TAP.width, ROW_TAP.height)
                 .setOrigin(0)
                 .setInteractive({ useHandCursor: true })
@@ -488,6 +509,16 @@ export class ScoopStack extends Scene {
         this.splatBits.forEach((bit) => bit.destroy());
         this.splatBits = [];
         this.drawOrderScoops();
+        this.showUnlockedFlavors();
+    }
+
+    // Names the flavors on offer for this cone; the rest show the level that unlocks them.
+    private showUnlockedFlavors(): void {
+        for (const row of this.boardRows) {
+            const open = this.state.flavors.includes(row.flavor);
+            row.name.setVisible(open);
+            row.locked.forEach((item) => (item as GameObjects.Rectangle).setVisible(!open));
+        }
     }
 
     private endShift(): void {
@@ -501,7 +532,7 @@ export class ScoopStack extends Scene {
         const subtitle = `${shift.counts.good} CONES  ${formatDollars(shift.payCents)}`;
         showBanner(this, CONE_X, BANNER_TOP, title, subtitle, passed ? 'teal' : 'brick');
         this.time.delayedCall(END_DELAY_MS, () =>
-            this.finish({ stopId: this.stopId, passed, score: shift.score, scoopLevel: shift.progress.level }));
+            this.finish({ stopId: this.stopId, passed, score: shift.score, scoopLevel: shift.progress.level, scoopGood: shift.progress.good }));
     }
 
     // The missed scoop keeps falling past the stack and lands on the counter, beside the cone.

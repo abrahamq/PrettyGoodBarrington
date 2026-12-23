@@ -11,7 +11,9 @@
 // A cone still being stacked when the shift clock runs out pays nothing and doesn't count either way.
 // Money is counted in cents. The scene adds a finished shift's pay to the player's money (bankPay in session.ts).
 import { SCOOP_SHIFT, type ScoopLevel } from '../data/scoopShift.ts';
-import { newScoopStack, randomOrder, scoreFor, type LossReason, type ScoopStackState } from './scoopStack.ts';
+import {
+    SCOOP_STACK, newScoopStack, randomOrder, scoreFor, type Flavor, type LossReason, type ScoopStackState
+} from './scoopStack.ts';
 
 export type ConeOutcome = 'good' | 'ruined';
 export type LevelChange = 'up' | 'down' | null;
@@ -75,6 +77,11 @@ export function conePay(scoops: number, neat: number, nyVisitor: boolean, outcom
     return scoops * SCOOP_SHIFT.centsPerScoop + neat * bonus;
 }
 
+// The flavors on the board at a player level: the starting four, plus each one unlocked at or below it.
+export function unlockedFlavors(level: number): Flavor[] {
+    return SCOOP_STACK.flavors.filter((flavor) => (SCOOP_SHIFT.flavorUnlocks[flavor] ?? 1) <= level);
+}
+
 export function patienceMs(customerLevel: number, nyVisitor: boolean): number {
     const perScoop = nyVisitor ? SCOOP_SHIFT.nyPatienceMsPerScoop : SCOOP_SHIFT.patienceMsPerScoop;
     return scoopLevelInfo(customerLevel).scoops * perScoop;
@@ -84,8 +91,10 @@ export function patienceMs(customerLevel: number, nyVisitor: boolean): number {
 export function newScoopCustomer(progress: ScoopProgress, random: () => number = Math.random): [ScoopCustomer, ScoopStackState] {
     const nyVisitor = random() < SCOOP_SHIFT.nyVisitorChance;
     const level = nyVisitor ? progress.level + 1 : progress.level;
-    const order = randomOrder(scoopLevelInfo(level).scoops, random);
-    const cone = newScoopStack(order, patienceMs(level, nyVisitor));
+    // Orders use the flavors the player has unlocked; an NY visitor wants one more scoop, not a new flavor.
+    const flavors = unlockedFlavors(progress.level);
+    const order = randomOrder(scoopLevelInfo(level).scoops, random, flavors);
+    const cone = newScoopStack(order, patienceMs(level, nyVisitor), flavors);
 
     return [{ level, nyVisitor }, cone];
 }
@@ -108,9 +117,15 @@ export function scoopLevelAfter(progress: ScoopProgress, outcome: ConeOutcome): 
     return { progress: { level: progress.level, good, ruinedInARow }, change: null };
 }
 
-// A new shift. `level` is the player's saved level.
-export function newScoopShift(level: number, random: () => number = Math.random): ScoopShiftState {
-    const progress: ScoopProgress = { level: scoopPlayerLevel(level), good: 0, ruinedInARow: 0 };
+// Clamps a saved count of good cones toward the next level, 0 to 2.
+export function savedGoodCones(good: number): number {
+    return Math.min(SCOOP_SHIFT.goodConesToLevelUp - 1, Math.max(0, Math.round(good)));
+}
+
+// A new shift. `level` is the player's saved level, and `good` their good cones so far toward the next one, so
+// leveling up can span shifts. Ruined cones in a row start over each shift.
+export function newScoopShift(level: number, random: () => number = Math.random, good = 0): ScoopShiftState {
+    const progress: ScoopProgress = { level: scoopPlayerLevel(level), good: savedGoodCones(good), ruinedInARow: 0 };
     const [customer, cone] = newScoopCustomer(progress, random);
 
     return {

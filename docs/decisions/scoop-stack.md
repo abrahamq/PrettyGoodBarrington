@@ -32,3 +32,5 @@ Choices for `src/scenes/minigames/ScoopStack.ts` that `docs/PLAN.md` does not co
 4. **Big orders squeeze in the ORDER panel.** An 8-scoop order would run into the ORDER label at the full 13px step, so the picture's scoops step closer (down to 8px) for orders over 5.
 5. **Stricter topple for 3 scoops.** Three landings can barely reach the usual topple wobble of 35, so a level-1 cone never toppled. A 3-scoop order now topples at 20, at Meghan's request.
 6. **Score.** 100 points per matching scoop across the shift; the old time bonus went with the 30-second clock.
+
+Update 2026-12-23: the good cones toward the next level now carry over between shifts. See "A level belongs to the character" in `DECISIONS.md`.

@@ -30,6 +30,8 @@ import { addPixelText, centeredX, pixelTextWidth } from '../../ui/text.ts';
 interface CandyShopData {
     // The player's saved level (1-6). Defaults to 1.
     level?: number;
+    // Perfect bags so far toward the next level (0-4). Defaults to 0.
+    progress?: number;
 }
 
 const DEPTH = { glow: 1, customer: 2, flight: 3, bag: 4, badge: 5, cursor: 6, hud: 10, bubble: 11, end: 30 };
@@ -106,7 +108,7 @@ export class CandyShop extends Scene {
     }
 
     create(data: CandyShopData): void {
-        this.state = newCandyShop(data?.level ?? 1, Date.now() | 0);
+        this.state = newCandyShop(data?.level ?? 1, Date.now() | 0, data?.progress ?? 0);
         this.lookSeed = (Date.now() * 7) | 0;
         this.ended = false;
         this.shiftOver = false;
@@ -256,7 +258,7 @@ export class CandyShop extends Scene {
         this.perfectDots.forEach((dot, i) => dot.setFillStyle(colorNumber(i < perfects ? 'teal' : 'paver')));
         this.upsetDots.forEach((dot, i) => dot.setFillStyle(colorNumber(i < upsetsInARow ? 'red' : 'paver')));
 
-        // The shift clock, rounded up to the second: 2:00 at the start, red for the last 30 seconds.
+        // The shift clock, rounded up to the second: 1:00 at the start, red for the last 15 seconds.
         const leftSec = Math.ceil(timeLeftMs(state) / 1000);
         this.timeText.setText(`TIME ${Math.floor(leftSec / 60)}:${String(leftSec % 60).padStart(2, '0')}`);
         this.timeText.setColor(colorHex(timeLeftMs(state) <= CANDY_SHOP.hurryMs ? 'hurryRed' : 'ink'));
@@ -506,7 +508,8 @@ export class CandyShop extends Scene {
         }
         this.leaving = true;
 
-        const result: CandyShopResult = { level: this.state.progress.level, payCents: this.state.payCents, finished };
+        const { level, perfects } = this.state.progress;
+        const result: CandyShopResult = { level, perfects, payCents: this.state.payCents, finished };
         this.scene.start('Overworld', { candyShopResult: result });
     }
 }

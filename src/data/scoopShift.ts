@@ -2,6 +2,8 @@
 // the rules. The shift rules are in src/logic/scoopShift.ts; one cone's physics is in src/logic/scoopStack.ts.
 // Modeled on Coco's Candy Shop (src/data/candyShop.ts). All numbers are drafts to tune in playtesting.
 
+import type { Flavor } from '../logic/scoopStack.ts';
+
 export interface ScoopLevel {
     // How many scoops an order at this level asks for.
     scoops: number;
@@ -19,6 +21,9 @@ export const SCOOP_SHIFT = {
         { scoops: 8 }
     ] as readonly ScoopLevel[],
     topPlayerLevel: 5,
+
+    // New flavors join the board, and customers' orders, at these levels; the other four are always on.
+    flavorUnlocks: { cookieDough: 3, birthdayCake: 4, oreo: 5 } as Partial<Record<Flavor, number>>,
 
     // A finished cone pays this much per scoop, plus a bonus for each neat landing (one within
     // SCOOP_STACK.neatTolerance of the scoop below). NY visitors pay a bigger neat bonus.
