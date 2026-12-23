@@ -374,3 +374,9 @@ You asked for this ahead of the plan (Phase 14 came after rent). The parts of Ph
 
 1. **CONTINUE is the first row, and NEW GAME is the second.** You asked for this. A player who comes back has the highlight on CONTINUE, so one press of Enter resumes the game and cannot open the "erase your save" question by accident.
 2. **With no save, CONTINUE stays in the first row, grey, and the highlight starts on NEW GAME.** The menu already skips a disabled row, so the rows do not move between a new player and an old one.
+
+## Player name removed from the top left (2026-12-23, issue #46)
+
+1. **The logged-in name no longer shows at the top left of every screen.** You asked for this. The `PlayerName` scene is gone.
+2. **The issue said only "the name at the top left".** The map's street name panel is also at the top left; it stays. The player's name is the one that showed on every screen, so that one was removed.
+3. **The Account screen still shows the name.** The Title screen does not get its old name label back.
