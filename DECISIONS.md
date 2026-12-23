@@ -263,3 +263,7 @@ You asked for this ahead of the plan (Phase 14 came after rent). The parts of Ph
 3. **Coco's title panel says MAIN ST only.** Its NY visitor odds still do not follow the weekday (1 in 10 every day); that is a rule change, not a display change, and it stays for the day loop.
 4. **A shift's own countdown stays where it was.** TIME 2:00 is the shift clock; the line with the weekday is the game clock.
 5. **`tests/gameClock.test.ts` reads each minigame's source:** each must call `addGameClock` once and must not write a weekday name of its own.
+
+## Joystick on the right (2026-12-13)
+
+1. **The joystick and the A button swap sides.** The joystick sits at the bottom right and the A button at the bottom left (issue #29). This replaces the sides in "Joystick" item 1. Sizes and rules stay the same (`src/ui/TouchControls.ts`).
