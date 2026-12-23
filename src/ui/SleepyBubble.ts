@@ -1,11 +1,11 @@
-// The thought bubble over the player's head late at night: "zzz..." types itself out, waits, and starts again.
+// The thought bubble over the player's head late at night: "zzz..." types itself out once, waits a moment, and goes away.
 import type { GameObjects, Scene } from 'phaser';
 import { colorNumber } from '../palette.ts';
 import { addPixelText } from './text.ts';
 
 const WORDS = 'zzz...';
 const LETTER_MS = 280;
-const HOLD_LETTERS = 8;
+const HOLD_MS = 1200;
 const HEAD = 24;
 const WIDTH = 66;
 
@@ -23,8 +23,11 @@ export class SleepyBubble {
         this.draw();
     }
 
+    get isDone(): boolean {
+        return this.elapsedMs >= WORDS.length * LETTER_MS + HOLD_MS;
+    }
+
     hide(): void {
-        this.elapsedMs = 0;
         this.shape.setVisible(false);
         this.label.setVisible(false);
     }
@@ -38,8 +41,12 @@ export class SleepyBubble {
         }
 
         this.elapsedMs += deltaMs;
-        const letters = Math.floor(this.elapsedMs / LETTER_MS) % (WORDS.length + HOLD_LETTERS);
-        const text = WORDS.slice(0, letters);
+        if (this.isDone) {
+            this.hide();
+            return;
+        }
+
+        const text = WORDS.slice(0, Math.floor(this.elapsedMs / LETTER_MS));
         const [left, top] = [Math.round(x), Math.round(feetY) - HEAD];
 
         this.shape.setPosition(left, top).setVisible(true);

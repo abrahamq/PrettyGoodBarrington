@@ -1,7 +1,7 @@
 // The shape of a day, in minutes after midnight, and what passing out costs. The rules are in src/logic/day.ts.
 export const DAY = {
     wakeUp: 9 * 60,
-    // The "zzz..." bubble shows over the player from here on.
+    // The "zzz..." bubble shows over the player, once a night.
     sleepy: 22 * 60,
     // A minigame can only start if it ends by now, so the player has time to walk home.
     lastFinish: 22 * 60 + 30,

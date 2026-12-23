@@ -46,10 +46,9 @@ interface OverworldData {
 const STEP_MS = 200;
 const SAVE_EVERY_GAME_MINUTES = 5;
 const ACTION_KEYS = ['Space', 'Enter', 'NumpadEnter', 'KeyZ'];
-// How long the player sees the first "zzz..." bubble before the message about it.
-const SLEEPY_MESSAGE_DELAY_MS = 2500;
 const FADE_MS = 900;
 const FACING_KEY = 'overworldFacing';
+const BUBBLE_SHOWN_KEY = 'sleepyBubbleShown';
 
 // Characters are taller than a tile, so a head covers part of the tile above. The player and the NPCs share the
 // `characters` band, where the one whose feet are lower on the screen draws in front. The player drops to
@@ -84,7 +83,6 @@ export class Overworld extends Scene {
     private keys!: Record<Direction, Input.Keyboard.Key[]>;
     private zone = '';
     private bubble!: SleepyBubble;
-    private sleepyMs = 0;
     // The player is on the way to bed or passed out: no walking, talking or clock until morning.
     private dayOver = false;
 
@@ -199,7 +197,6 @@ export class Overworld extends Scene {
         this.doorBumped = false;
         this.minutesSinceSave = 0;
         this.zone = '';
-        this.sleepyMs = 0;
         this.dayOver = false;
     }
 
@@ -530,10 +527,19 @@ export class Overworld extends Scene {
         this.ui.showDialogue({ speaker, paragraphs: isShop ? BEDTIME.tooLate.shop : BEDTIME.tooLate.show });
     }
 
+    // The bubble shows once a night. The registry remembers it, so coming back from a minigame does not repeat it.
     private updateBubble(deltaMs: number): void {
-        if (isSleepy(this.clock.dayMinutes)) {
-            this.sleepyMs += deltaMs;
-            this.bubble.show(this.player.x, this.player.y, deltaMs);
+        if (!isSleepy(this.clock.dayMinutes)) {
+            this.registry.set(BUBBLE_SHOWN_KEY, false);
+            return;
+        }
+        if (this.registry.get(BUBBLE_SHOWN_KEY) === true) {
+            return;
+        }
+
+        this.bubble.show(this.player.x, this.player.y, deltaMs);
+        if (this.bubble.isDone) {
+            this.registry.set(BUBBLE_SHOWN_KEY, true);
         }
     }
 
@@ -543,7 +549,7 @@ export class Overworld extends Scene {
             this.passOutHere();
             return true;
         }
-        if (this.sleepyMs >= SLEEPY_MESSAGE_DELAY_MS && !this.save.toldSleepy) {
+        if (this.registry.get(BUBBLE_SHOWN_KEY) === true && !this.save.toldSleepy) {
             this.save.toldSleepy = true;
             saveGame(this.save);
             this.stopWalking();
