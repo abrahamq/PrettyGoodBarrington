@@ -190,7 +190,7 @@ Match `SoCo.dc.html`.
 - Each landing adds that offset to a wobble value. The stack sways sinusoidally, and the sway amplitude grows with wobble and stack height.
 - Too much wobble topples the stack.
 
-**Rules:** a 2-minute shift of customers, modeled on Coco's Candy Shop (changed 2026-12-17, see `DECISIONS.md`). Each customer orders a cone, and the player picks each flavor on the flavor board. A finished cone is good and pays; a spill, a topple, a wrong flavor, or running out of patience ruins it, that customer pays nothing, and the next one steps up, until the shift clock runs out; a cone still unfinished then pays nothing. Locals wait 5 s per scoop ordered, on a teal strip that ticks down.
+**Rules:** a 2-minute shift of customers, modeled on Coco's Candy Shop (changed 2026-12-17, see `docs/decisions/scoop-stack.md`). Each customer orders a cone, and the player picks each flavor on the flavor board. A finished cone is good and pays; a spill, a topple, a wrong flavor, or running out of patience ruins it, that customer pays nothing, and the next one steps up, until the shift clock runs out; a cone still unfinished then pays nothing. Locals wait 5 s per scoop ordered, on a teal strip that ticks down.
 
 - **Levels.** The player's level (1–5) sets the scoops per order: 3 at level 1, up to 7 at level 5. A 3-scoop cone topples at a wobble of 20 instead of 35. 3 good cones (not necessarily in a row) move the player up; 2 ruined cones in a row move them down. The level is saved between visits (`scoopLevel`).
 - **NY visitors.** 1 in 10 customers, as at Coco's. They order one level above the player (one more scoop, so up to 8) and wait only 4 s per scoop, on a taxi-tape strip whose black marks tick away.
@@ -494,7 +494,7 @@ Candies are 12×12 sprites. Sunrise gummies are sugared orange-slice gummies. Th
 - Pay for each outcome and for NY visitors.
 - Weekday versus weekend shift size and NY visitor odds.
 
-**Decided (2026-12-13, see `DECISIONS.md`):** Coco's replaces Town Hall on the map; a shift pays but never stamps, and the pay goes nowhere until the day loop; there are no days yet (always a Monday shift, no NEXT DAY); every jar tap is final (no Empty Bag); the ×n count stays; no patience cue; the keyboard moves a cursor over the jars. These override the Days, Empty Bag and end-of-shift lines above until Phases 11–13.
+**Decided (2026-12-13, see `docs/decisions/cocos-candy-shop.md`):** Coco's replaces Town Hall on the map; a shift pays but never stamps, and the pay goes nowhere until the day loop; there are no days yet (always a Monday shift, no NEXT DAY); every jar tap is final (no Empty Bag); the ×n count stays; no patience cue; the keyboard moves a cursor over the jars. These override the Days, Empty Bag and end-of-shift lines above until Phases 11–13.
 
 **Done when:** it's playable on a phone with every jar an easy tap target (at least 24 game pixels), the level is saved between visits, and `npm test` and `npm run build` pass.
 
@@ -609,5 +609,5 @@ The first step of the daily loop. See `docs/ARCHITECTURE.md` for how the code is
 
 - Commit at the end of each phase with a clear message. Keep commits small inside a phase.
 - Run `npm test` and `npm run build` before saying a phase is done.
-- When you need a design decision this plan doesn't cover, make a reasonable choice, note it in `DECISIONS.md`, and keep going. Ask only when a choice would be expensive to undo.
+- When you need a design decision this plan doesn't cover, make a reasonable choice, note it in `DECISIONS.md` (or in the minigame's file in `docs/decisions/`), and keep going. Ask only when a choice would be expensive to undo.
 - To test on my phone during development, run `npm run dev -- --host` and tell me the LAN URL.

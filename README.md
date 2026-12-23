@@ -109,6 +109,7 @@ tsconfig.json     TypeScript settings (strict)
 docs/PLAN.md      the build plan, phase by phase
 docs/mocks/       screen mockups (.dc.html); their SVGs use game pixels
 DECISIONS.md      choices the plan does not cover
+docs/decisions/   the same, one file for each minigame
 ```
 
 ## Hosting
