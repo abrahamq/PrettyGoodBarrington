@@ -151,6 +151,7 @@ export const SIDE_GAME_SCRIPTS: Record<SideGameId, SideGameScript> = {
 };
 
 export const LINES: Record<string, Line> = {
+    home: { speaker: 'HOME', text: ['Your apartment is up these stairs, right above {steam}.'] },
     local: { speaker: 'LOCAL', text: ['I walk up Railroad Street every day. The ice cream is worth the trip.'] },
     dog: { speaker: 'DOG', text: ['Woof! It looks like it wants you to go earn some money.'] },
     'sign-railroad': { speaker: 'SIGN', text: ['RAILROAD ST. Shops, a cinema, and ice cream to the north.'] },

@@ -243,6 +243,12 @@ You asked for this ahead of the plan (Phase 14 came after rent). The parts of Ph
 2. **Bad streaks do not carry over.** Two upset customers or ruined cones in a row still move the player down a level, but that count starts over each shift.
 3. **A quit keeps the progress,** as it already kept the level. A new game starts at level 1. An old save keeps its levels and starts with no progress, and at level 1 at Steam.
 
+## The player's apartment (2026-12-23, decided with Meghan)
+
+1. **Home is upstairs in Steam's building.** The green door on the left leads to it, and its window is the top left one. There is no room inside.
+2. **Steam's ground floor is one picture** (`STEAM_FRONT` in `src/map/tileset.ts`): green door, shop window in the middle, Steam's door, with 4 pixels of wall on each side of both doors. The doors do not line up with the tiles, so each one opens from the two tiles under it, and `Interactable.centerX` says where its middle is.
+3. **A new game starts at the green door.** A saved game keeps its place.
+
 ## Shops that start locked (2026-12-23, decided with Meghan)
 
 1. **SoCo is the first job.** Two good shifts at SoCo open Coco's, two at Coco's open Steam, and two at Steam open GB Eats. They need not be in a row. The Mahaiwe and Jack's bush are open from the start. The order is in `src/data/unlocks.ts` and the rules are in `src/logic/unlocks.ts`.

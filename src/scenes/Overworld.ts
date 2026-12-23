@@ -552,11 +552,10 @@ export class Overworld extends Scene {
                 continue;
             }
 
-            const tile = { col: item.col + Math.floor((item.width - 1) / 2), row: item.row + item.height - 1 };
             // Jack's PNG holds two frames; he shows the first.
             const frame = item.npc === JACK.key ? 0 : undefined;
-            const [x, y] = feetOf(tile);
-            this.add.image(x, y, item.npc, frame).setOrigin(0.5, 1).setDepth(this.characterDepth(y));
+            const y = (item.row + item.height) * TILE_SIZE;
+            this.add.image(item.centerX, y, item.npc, frame).setOrigin(0.5, 1).setDepth(this.characterDepth(y));
         }
     }
 
@@ -569,8 +568,7 @@ export class Overworld extends Scene {
                 return [];
             }
 
-            const [x, feetY] = feetOf({ col: door.col + Math.floor((door.width - 1) / 2), row: door.row + door.height - 1 });
-            const arrow = this.add.image(x, feetY - HIRING_ARROW.aboveFeet, TEXTURES.doorArrow)
+            const arrow = this.add.image(door.centerX, (door.row + door.height) * TILE_SIZE - HIRING_ARROW.aboveFeet, TEXTURES.doorArrow)
                 .setOrigin(0.5, 1).setDepth(DEPTH.arrows);
             this.tweens.add({ targets: arrow, y: arrow.y - HIRING_ARROW.bounce, duration: 400, yoyo: true, repeat: -1, ease: 'Stepped', easeParams: [2] });
 
