@@ -9,8 +9,8 @@
 // Three plates sit on the counter, not tied to any ticket. A plate holds one egg, one meat, one slice and one serving
 // of home fries. Dragging a plate into the serve pass gives it to the ticket it matches best (see matchTicket) and
 // pays $3 times a multiplier (New Yorkers pay double). After its stamp shows, the ticket leaves, the
-// tickets to its right move left, and the next order joins on the right, so the leftmost has always waited longest. New Yorker tickets walk out
-// after 40 s and a 5 s warning flash, in which they can still be served. The shift lasts 3 minutes and starts on the first press. Numbers are in src/data/breakfast.ts.
+// tickets to its right move left, and the next order joins on the right, so the leftmost has always waited longest. New Yorkers, and
+// from level 4 everyone, walk out when their patience is up, after a 5 s warning flash in which they can still be served. The shift lasts 3 minutes and starts on the first press. Numbers are in src/data/breakfast.ts.
 import { BREAKFAST } from '../data/breakfast.ts';
 import { random } from './random.ts';
 
@@ -46,7 +46,9 @@ export interface Ticket {
     where: string;
     newYorker: boolean;
     born: number;
-    // When a New Yorker ran out of patience; the ticket flashes red, the last chance to serve it, then the customer walks out.
+    // Seconds until the ticket starts to flash, or null for a customer who waits forever.
+    patienceSec: number | null;
+    // When the customer ran out of patience; the ticket flashes red, the last chance to serve it, then the customer walks out.
     leaving: number | null;
     egg: OrderEgg;
     meat: Meat;
@@ -257,16 +259,16 @@ export function slotLevel(state: BreakfastState, slot: Slot): ToastLevel {
 
 // Tickets
 
-// Black marks left on a New Yorker's taxi tape, from 10 down to 0. Locals have no tape.
+// Black marks left on a ticket's patience tape, from 10 down to 0. A customer who waits forever has no tape.
 export function taxiMarks(ticket: Ticket, time: number): number {
-    if (!ticket.newYorker) {
+    if (ticket.patienceSec === null) {
         return 0;
     }
-    const left = Math.ceil(BREAKFAST.taxiMarks * (1 - (time - ticket.born) / BREAKFAST.newYorkerPatienceSec));
+    const left = Math.ceil(BREAKFAST.taxiMarks * (1 - (time - ticket.born) / ticket.patienceSec));
     return Math.max(0, Math.min(BREAKFAST.taxiMarks, left));
 }
 
-// True while a leaving New Yorker's ticket border is lit red (it switches every 0.25 s).
+// True while a leaving customer's ticket border is lit red (it switches every 0.25 s).
 export function flashOn(ticket: Ticket, time: number): boolean {
     return ticket.leaving !== null && Math.floor((time - ticket.leaving) / BREAKFAST.flashStepSec) % 2 === 0;
 }
@@ -396,7 +398,7 @@ export function update(state: BreakfastState, deltaMs: number): BreakfastState {
         } else if (!stamp && ticket.leaving !== null && time - ticket.leaving >= BREAKFAST.walkOutFlashSec) {
             next = nextTicket({ ...next, unpaid: next.unpaid + 1, tipsInARow: 0, events: [...next.events, { kind: 'walkOut', ticket: index }] }, index);
         } else {
-            if (!stamp && ticket.newYorker && ticket.leaving === null && time - ticket.born >= BREAKFAST.newYorkerPatienceSec) {
+            if (!stamp && ticket.patienceSec !== null && ticket.leaving === null && time - ticket.born >= ticket.patienceSec) {
                 next = { ...next, tickets: setAt(next.tickets, index, { ...ticket, leaving: time }) };
             }
             index++;
@@ -663,7 +665,7 @@ function fillRail(state: BreakfastState): BreakfastState {
 
 // A random order the level allows, at the right end of the rail.
 function addOrder(state: BreakfastState): BreakfastState {
-    const { eggs, breads } = rules(state.level);
+    const { eggs, breads, patience } = rules(state.level);
     const [newYorkerRoll, seed1] = random(state.seed);
     const [whereRoll, seed2] = random(seed1);
     const [eggRoll, seed3] = random(seed2);
@@ -677,6 +679,7 @@ function addOrder(state: BreakfastState): BreakfastState {
         where: newYorker ? 'TO GO' : pick(BREAKFAST.tables, whereRoll),
         newYorker,
         born: state.time,
+        patienceSec: newYorker ? patience.newYorker : patience.regular,
         leaving: null,
         egg: pick<OrderEgg>(eggs, eggRoll),
         meat: pick(ORDER_MEATS, meatRoll),

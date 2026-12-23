@@ -64,7 +64,7 @@ Plan: the Claude Doc "Breakfast Rush: build plan".
 ## Breakfast Rush: the ticket rail (2026-12-23, issue #55)
 
 1. **The leftmost ticket has always waited longest** (Meghan). When one leaves, the others slide left and the new order comes in from the right edge. Before, a new order took the place of the one that left.
-2. **Regulars still have no patience meter** and never walk out; only New Yorkers do.
+2. **Regulars have no patience meter until level 4** (see levels, below).
 
 ## Breakfast Rush: New Yorker patience (2026-12-23)
 
@@ -75,15 +75,16 @@ Plan: the Claude Doc "Breakfast Rush: build plan".
 
 Meghan's plan. The numbers are in `BREAKFAST.levels` in `src/data/breakfast.ts`.
 
-| Level | Tickets | Eggs | Bread | New Yorkers, Mon-Thu | Fri-Sun |
-|---|---|---|---|---|---|
-| 1 | 2 | over easy | white, wheat | 1 in 10 | 1 in 5 |
-| 2 | 3 | over easy | white, wheat | 1 in 10 | 1 in 5 |
-| 3 | 3 | + over medium | + pumpernickel | 1 in 10 | 1 in 5 |
-| 4 | 3 | + over hard | all | 1 in 10 | 1 in 5 |
-| 5 | 3 | all | all | 1 in 5 | 1 in 3 |
+| Level | Tickets | Eggs | Bread | Regulars wait | New Yorkers wait | New Yorkers, Mon-Thu | Fri-Sun |
+|---|---|---|---|---|---|---|---|
+| 1 | 2 | over easy | white, wheat | forever | 40 s | 1 in 10 | 1 in 5 |
+| 2 | 3 | + over medium | white, wheat | forever | 40 s | 1 in 10 | 1 in 5 |
+| 3 | 3 | + over hard | + pumpernickel | forever | 40 s | 1 in 10 | 1 in 5 |
+| 4 | 3 | all | all | 45 s | 35 s | 1 in 10 | 1 in 5 |
+| 5 | 3 | all | all | 45 s | 35 s | 1 in 5 | 1 in 3 |
 
 1. **3 tipped plates in a row reach the next level.** A plate without a tip, an unpaid plate or a walk-out starts the row again. A level is never lost.
 2. **The level and the row carry over** between shifts (`breakfastLevel` and `breakfastTips` in the save), like the other games. The practice order doesn't count.
 3. **"Rye" in the plan is whole wheat,** which replaced rye in issue #28.
 4. **The first three tickets are no longer fixed.** They follow the level like the rest.
+5. **From level 4 regulars have a teal tape** in the same spot as the taxi tape. Like New Yorkers, they flash red for 5 more seconds, can still be served, and then walk out. A regular who was already waiting when level 4 came keeps no tape.

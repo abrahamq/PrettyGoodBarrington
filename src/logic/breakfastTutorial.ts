@@ -46,7 +46,7 @@ export function newTutorial(): BreakfastState {
         ...state,
         running: true,
         tickets: [{
-            number: 1, where: 'TABLE 1', newYorker: false, born: 0, leaving: null,
+            number: 1, where: 'TABLE 1', newYorker: false, born: 0, patienceSec: null, leaving: null,
             egg: 'easy', meat: { kind: 'bacon', stage: 'crispy' }, bread: { kind: 'white', level: 'toasted' }
         }],
         stamps: [null],
@@ -55,7 +55,7 @@ export function newTutorial(): BreakfastState {
 }
 
 const NEW_YORKER: Ticket = {
-    number: 2, where: 'TO GO', newYorker: true, born: 0, leaving: null,
+    number: 2, where: 'TO GO', newYorker: true, born: 0, patienceSec: BREAKFAST.levels[0].patience.newYorker, leaving: null,
     egg: 'easy', meat: { kind: 'sausage', stage: 'browned' }, bread: { kind: 'wheat', level: 'toasted' }
 };
 

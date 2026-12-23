@@ -360,8 +360,9 @@ export class BreakfastRush extends Scene {
                     break;
                 }
                 case 'levelUp':
-                    floatText(this, 243, 138, `LEVEL ${event.level}!`, 'gold', LEVEL_UP_MS);
-                    floatText(this, 243, 152, BREAKFAST.levels[event.level - 1].news, 'whiteCream', LEVEL_UP_MS);
+                    floatText(this, 243, 136, `LEVEL ${event.level}!`, 'gold', LEVEL_UP_MS);
+                    BREAKFAST.levels[event.level - 1].news.forEach((line, i) =>
+                        floatText(this, 243, 150 + i * 12, line, 'whiteCream', LEVEL_UP_MS));
                     break;
                 case 'walkOut':
                     floatText(this, this.tickets[event.ticket].x + TICKET.width / 2, TICKET.y + TICKET.height + 4, 'WALKED OUT', 'pink');
@@ -556,8 +557,8 @@ export class BreakfastRush extends Scene {
 
         view.border.setFillStyle(colorNumber(flashing ? 'ticketFlash' : 'ink'));
         view.tape.forEach((cell, k) => {
-            cell.setVisible(ticket.newYorker);
-            cell.setFillStyle(colorNumber(k % 2 === 1 && (k - 1) / 2 < marks ? 'ink' : 'taxiYellow'));
+            cell.setVisible(ticket.patienceSec !== null);
+            cell.setFillStyle(colorNumber(k % 2 === 1 && (k - 1) / 2 < marks ? 'ink' : ticket.newYorker ? 'taxiYellow' : 'teal'));
         });
         view.number.setText(`#${ticket.number}`);
         view.where.setText(ticket.where).setX(view.x + TICKET.width - 4 - ticket.where.length * 8);

@@ -13,11 +13,11 @@ const t = (target: Target) => target;
 
 // A shift with three known tickets, a New Yorker third.
 const running = (seed = 1): BreakfastState => ({
-    ...start(newBreakfast(seed, { level: 4 })),
+    ...start(newBreakfast(seed, { level: 3 })),
     tickets: [
         ticket({ number: 21, where: 'TABLE 4', meat: { kind: 'sausage', stage: 'browned' } }),
         ticket({ number: 22, where: 'COUNTER', egg: 'easy', bread: { kind: 'white', level: 'plain' } }),
-        ticket({ number: 23, where: 'TO GO', newYorker: true, egg: 'hard', bread: { kind: 'wheat', level: 'toasted' } })
+        ticket({ number: 23, where: 'TO GO', newYorker: true, patienceSec: 40, egg: 'hard', bread: { kind: 'wheat', level: 'toasted' } })
     ]
 });
 
@@ -32,7 +32,7 @@ function wait(state: BreakfastState, seconds: number): BreakfastState {
 
 function ticket(overrides: Partial<Ticket> = {}): Ticket {
     return {
-        number: 1, where: 'TABLE 1', newYorker: false, born: 0, leaving: null,
+        number: 1, where: 'TABLE 1', newYorker: false, born: 0, patienceSec: null, leaving: null,
         egg: 'medium', meat: { kind: 'bacon', stage: 'crispy' }, bread: { kind: 'pumpernickel', level: 'toasted' }, ...overrides
     };
 }
@@ -311,7 +311,7 @@ describe('matchTicket', () => {
 
 describe('New Yorkers', () => {
     it('ticks the taxi tape from 10 marks down to 0 over 40 s', () => {
-        const ny = ticket({ newYorker: true });
+        const ny = ticket({ newYorker: true, patienceSec: 40 });
         expect([0, 20, 39.9, 40].map((time) => taxiMarks(ny, time))).toEqual([10, 5, 1, 0]);
         expect(taxiMarks(ticket(), 10)).toBe(0);
     });
@@ -423,7 +423,7 @@ describe('hit testing', () => {
 describe('a good player', () => {
     // Cooks every plate to order with perfect timing and serves it as soon as it is ready, one plate at a time.
     it('earns a plausible amount in a 3-minute shift', () => {
-        let state = start(newBreakfast(7, { level: 4 }));
+        let state = start(newBreakfast(7, { level: 3 }));
         let plateIndex = 0;
 
         while (!state.over) {
@@ -521,8 +521,8 @@ describe('levels', () => {
     });
 
     it.each([
-        [2, 3, ['easy'], ['wheat', 'white']],
-        [3, 3, ['easy', 'medium'], ['pumpernickel', 'wheat', 'white']],
+        [2, 3, ['easy', 'medium'], ['wheat', 'white']],
+        [3, 3, ['easy', 'hard', 'medium'], ['pumpernickel', 'wheat', 'white']],
         [4, 3, ['easy', 'hard', 'medium'], ['pumpernickel', 'wheat', 'white']],
         [5, 3, ['easy', 'hard', 'medium'], ['pumpernickel', 'wheat', 'white']]
     ])('level %i has %i tickets and orders %j on %j', (level, count, eggs, breads) => {
@@ -545,6 +545,31 @@ describe('levels', () => {
         expect([state.level, state.tipsInARow]).toEqual([2, 2]);
         state = { ...state, tickets: [{ ...state.tickets[0], newYorker: true, leaving: state.time - 5 }, ...state.tickets.slice(1)] };
         expect(wait(state, 0.1)).toMatchObject({ level: 2, tipsInARow: 0, unpaid: 1 });
+    });
+
+    it('gives regulars 45 s and New Yorkers 35 s from level 4, and before that only New Yorkers 40 s', () => {
+        const patience = (level: number) => {
+            const seen = Array.from({ length: 80 }, (_unused, seed) => newBreakfast(seed, { level, busyDay: true }).tickets).flat();
+            return [false, true].map((ny) => [...new Set(seen.filter((each) => each.newYorker === ny).map((each) => each.patienceSec))]);
+        };
+        expect([1, 2, 3, 4, 5].map(patience)).toEqual([[[null], [40]], [[null], [40]], [[null], [40]], [[45], [35]], [[45], [35]]]);
+    });
+
+    it('has a regular flash at 45 s and walk out at 50 s from level 4', () => {
+        const regular = ticket({ patienceSec: 45 });
+        const state = { ...start(newBreakfast(1, { level: 4 })), tickets: [regular, regular, regular] };
+        expect(wait(state, 44.9).tickets[0].leaving).toBeNull();
+        expect(wait(state, 45.1).tickets[0].leaving).not.toBeNull();
+        expect(wait(state, 49.8).unpaid).toBe(0);
+        expect(wait(state, 50.2).unpaid).toBe(3);
+    });
+
+    it('leaves customers who are already waiting as patient as they were when level 4 comes', () => {
+        const state = serveAll(wait(start(newBreakfast(1, { level: 3, tipsInARow: 2 })), 60), ['perfect']);
+        expect(state.level).toBe(4);
+        const regulars = state.tickets.filter((each) => !each.newYorker).map((each) => each.patienceSec);
+        expect(regulars).toContain(null);
+        expect(state.tickets.at(-1)?.patienceSec).not.toBeNull();
     });
 
     it('stops at level 5, and reads a broken saved level safely', () => {
