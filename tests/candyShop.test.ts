@@ -275,13 +275,12 @@ describe('a shift', () => {
         return state;
     }
 
-    it('keeps sending customers until 1 minute is up, then ends', () => {
+    it('keeps sending customers until 2 minutes are up, then ends', () => {
         const done = playShift(1, 77, 'perfect');
 
-        expect(CANDY_SHOP.shiftMs).toBe(60_000);
         expect(done.elapsedMs).toBeGreaterThanOrEqual(CANDY_SHOP.shiftMs);
         expect(timeLeftMs(done)).toBe(0);
-        expect(done.served).toBeGreaterThan(5);
+        expect(done.served).toBeGreaterThan(8);
         expect(done.counts.perfect).toBe(done.served);
         expect(updateCandyShop(done, 10_000)).toBe(done);
     });
@@ -292,14 +291,6 @@ describe('a shift', () => {
 
         expect(result.lastResult?.outcome).toBe('perfect');
         expect(updateCandyShop(result, CANDY_SHOP.resultMs).phase).toBe('done');
-    });
-
-    it('starts with the perfect bags from earlier shifts, so a level can span shifts', () => {
-        const start = newCandyShop(2, 5, 4);
-        expect(start.progress).toEqual(progress(2, 4));
-
-        const result = runUntil(fillBag(runUntil(start, 'fill'), 'perfect'), 'result');
-        expect(result.progress).toEqual(progress(3));
     });
 
     it('levels up during a perfect shift and adds up every bag\'s pay', () => {

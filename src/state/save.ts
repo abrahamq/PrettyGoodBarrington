@@ -3,9 +3,8 @@
 import { DEFAULT_CHARACTER, isCharacterId, type CharacterId } from '../data/characters.ts';
 import { SIDE_GAME_IDS, type SideGameId } from '../data/sideGames.ts';
 import { STOPS, type StopId } from '../data/stops.ts';
-import { playerLevel, savedPerfects } from '../logic/candyShop.ts';
-import { noodlePlayerLevel, savedPerfectBowls } from '../logic/noodleShop.ts';
-import { savedGoodCones, scoopPlayerLevel } from '../logic/scoopShift.ts';
+import { playerLevel } from '../logic/candyShop.ts';
+import { scoopPlayerLevel } from '../logic/scoopShift.ts';
 import { browserStore, isRecord, readJson, removeKey, writeJson, type KeyValueStore } from './storage.ts';
 
 export const SAVE_KEY = 'msq-save';
@@ -28,15 +27,8 @@ export interface SaveData {
     dayMinutes: number;
     // The player's level at Coco's Candy Shop (1-6), kept between visits.
     candyLevel: number;
-    // Perfect bags so far toward the next level at Coco's (0-4), kept between visits.
-    candyPerfects: number;
     // The player's level at SoCo's Scoop Stack (1-5), kept between visits.
     scoopLevel: number;
-    // Good cones so far toward the next level at SoCo's (0-2), kept between visits.
-    scoopGood: number;
-    // The player's level at Steam (1-6), and the perfect bowls so far toward the next one (0-2), kept between visits.
-    noodleLevel: number;
-    noodlePerfects: number;
     // null means "start at the map's start point".
     lastPosition: Position | null;
 }
@@ -50,11 +42,7 @@ export function newSave(character: CharacterId = DEFAULT_CHARACTER): SaveData {
         tips: 0,
         dayMinutes: START_DAY_MINUTES,
         candyLevel: 1,
-        candyPerfects: 0,
         scoopLevel: 1,
-        scoopGood: 0,
-        noodleLevel: 1,
-        noodlePerfects: 0,
         lastPosition: null
     };
 }
@@ -116,24 +104,8 @@ function readVersion1(stored: Record<string, unknown>): SaveData {
         save.candyLevel = playerLevel(stored.candyLevel);
     }
 
-    if (typeof stored.candyPerfects === 'number') {
-        save.candyPerfects = savedPerfects(stored.candyPerfects);
-    }
-
     if (typeof stored.scoopLevel === 'number') {
         save.scoopLevel = scoopPlayerLevel(stored.scoopLevel);
-    }
-
-    if (typeof stored.scoopGood === 'number') {
-        save.scoopGood = savedGoodCones(stored.scoopGood);
-    }
-
-    if (typeof stored.noodleLevel === 'number') {
-        save.noodleLevel = noodlePlayerLevel(stored.noodleLevel);
-    }
-
-    if (typeof stored.noodlePerfects === 'number') {
-        save.noodlePerfects = savedPerfectBowls(stored.noodlePerfects);
     }
 
     if (isPosition(stored.lastPosition)) {

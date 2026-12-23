@@ -14,11 +14,7 @@ describe('newSave', () => {
             tips: 0,
             dayMinutes: 840,
             candyLevel: 1,
-            candyPerfects: 0,
             scoopLevel: 1,
-            scoopGood: 0,
-            noodleLevel: 1,
-            noodlePerfects: 0,
             lastPosition: null
         });
     });
@@ -29,20 +25,6 @@ describe('newSave', () => {
 });
 
 describe('writeSave and loadSave', () => {
-    it('keeps every game\'s level progress, starts an older save at 0, and holds broken values in range', () => {
-        const store = memoryStore();
-        const saved = { ...newSave(), scoopGood: 2, noodleLevel: 4, noodlePerfects: 1 };
-        writeSave(saved, store);
-        expect(loadSave(store)).toEqual(saved);
-
-        const { scoopGood: _good, noodleLevel: _level, noodlePerfects: _perfects, ...oldSave } = newSave();
-        store.data.set(SAVE_KEY, JSON.stringify(oldSave));
-        expect(loadSave(store)).toEqual(newSave());
-
-        store.data.set(SAVE_KEY, JSON.stringify({ ...newSave(), scoopGood: 9, noodleLevel: 9, noodlePerfects: 9 }));
-        expect(loadSave(store)).toMatchObject({ scoopGood: 2, noodleLevel: 6, noodlePerfects: 2 });
-    });
-
     it('has no save in empty storage', () => {
         const store = memoryStore();
 
@@ -120,19 +102,6 @@ describe('writeSave and loadSave', () => {
 
         store.data.set(SAVE_KEY, JSON.stringify({ ...newSave(), candyLevel: 12 }));
         expect(loadSave(store)?.candyLevel).toBe(6);
-    });
-
-    it('keeps the perfect bags toward the next Coco\'s level, 0 for an old save and at most 4', () => {
-        const store = memoryStore();
-        const { candyPerfects: _candyPerfects, ...oldSave } = newSave();
-        store.data.set(SAVE_KEY, JSON.stringify(oldSave));
-        expect(loadSave(store)?.candyPerfects).toBe(0);
-
-        store.data.set(SAVE_KEY, JSON.stringify({ ...newSave(), candyPerfects: 3 }));
-        expect(loadSave(store)?.candyPerfects).toBe(3);
-
-        store.data.set(SAVE_KEY, JSON.stringify({ ...newSave(), candyPerfects: 12 }));
-        expect(loadSave(store)?.candyPerfects).toBe(4);
     });
 
     it('starts an older save without a Scoop Stack level at level 1, and keeps a saved level in range', () => {

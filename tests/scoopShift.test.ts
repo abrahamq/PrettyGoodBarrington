@@ -169,12 +169,6 @@ describe('a shift', () => {
         expect(shift.served).toBe(12);
     });
 
-    it('starts with the good cones from earlier shifts, so a level can span shifts', () => {
-        const start = newScoopShift(2, LOCAL, 2);
-        expect(start.progress).toEqual({ level: 2, good: 2, ruinedInARow: 0 });
-        expect(finishCone(start, 'won').progress).toEqual({ level: 3, good: 0, ruinedInARow: 0 });
-    });
-
     it('ends after 2 minutes, even mid-cone, and the unfinished cone pays nothing', () => {
         const shift = tickShiftClock(tickShiftClock(newScoopShift(1, LOCAL), 119_000), 1_000);
 

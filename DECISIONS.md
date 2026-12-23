@@ -244,14 +244,8 @@ You asked for this ahead of the plan (Phase 14 came after rent). The parts of Ph
 
 ## Time passes in a minigame (2026-12-23, issue #45)
 
-1. **One clock speed everywhere: 1 real second is 1 game minute,** on the street and in a minigame (`REAL_MS_PER_GAME_MINUTE` in `src/logic/clock.ts`). This is the speed in `docs/PLAN.md` Phase 11, at Meghan's request. A 2-minute shift (SoCo, Steam) takes 2 game hours, a 3-minute shift (GB Eats) 3, and Coco's, now 1 minute, takes 1. The street was half as fast before. The HUD still moves in 10-minute steps, now every 10 real seconds.
+1. **One clock speed everywhere: 1 real second is 1 game minute,** on the street and in a minigame (`REAL_MS_PER_GAME_MINUTE` in `src/logic/clock.ts`). This is the speed in `docs/PLAN.md` Phase 11, at Meghan's request. A 1-minute shift takes 1 game hour, a 2-minute shift 2, and a 3-minute shift 3. The street was half as fast before. The HUD still moves in 10-minute steps, now every 10 real seconds.
 2. **One mechanism for every minigame.** The Overworld calls `startShift` when it starts a minigame or a side game, and `endShift` when it comes back (`src/state/session.ts`). The time is the real time between the two, so it includes the start screen, the end screen, and PLAY AGAIN. No minigame scene has clock code, and a new minigame gets this for free.
 3. **A quit counts too.** The player was at work until the quit. A quit after 10 real seconds adds 10 game minutes.
 4. **One shift adds 8 game hours at most** (`MAX_SHIFT_GAME_MINUTES`, reached after 8 real minutes). A phone that sleeps in the middle of a minigame must not skip days.
 5. **The clock moves when the player comes back to the street, not during the minigame.** The save does not change while the minigame runs. If the page closes in the middle of a minigame, that shift adds no time.
-
-## A level belongs to the character (2026-12-23)
-
-1. **Level progress carries over between shifts and days in every game with levels,** at Meghan's request: a level is a trait of the character. The save keeps the level and the progress toward the next one: Coco's `candyLevel` and `candyPerfects`, SoCo's `scoopLevel` and `scoopGood`, Steam's `noodleLevel` and `noodlePerfects`. Before, the progress went back to 0 after each shift, and Steam started at level 1 every time.
-2. **Bad streaks do not carry over.** Two upset customers or ruined cones in a row still move the player down a level, but that count starts over each shift.
-3. **A quit keeps the progress,** as it already kept the level. A new game starts at level 1. An old save keeps its levels and starts with no progress, and at level 1 at Steam.

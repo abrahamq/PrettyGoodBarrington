@@ -135,18 +135,7 @@ function emptyBowl(): Bowl {
     return { x: NOODLE_SHOP.bowl.restX, fill: 0, noodles: 0, pour: null, items: [] };
 }
 
-// Clamps a saved level to the range, 1 to 6.
-export function noodlePlayerLevel(level: number): number {
-    return Math.min(NOODLE_SHOP.topLevel, Math.max(1, Math.round(level)));
-}
-
-// Clamps a saved count of perfect bowls toward the next level, 0 to 2.
-export function savedPerfectBowls(perfects: number): number {
-    return Math.min(NOODLE_SHOP.perfectsToLevelUp - 1, Math.max(0, Math.round(perfects)));
-}
-
-// A new shift. `level` is the player's saved level, and `perfects` their perfect bowls so far toward the next one.
-export function newNoodleShop(seed: number, day: DayKind = 'weekday', level = 1, perfects = 0): NoodleShopState {
+export function newNoodleShop(seed: number, day: DayKind = 'weekday', level = 1): NoodleShopState {
     return {
         stage: 'pull',
         stageMs: 0,
@@ -154,8 +143,8 @@ export function newNoodleShop(seed: number, day: DayKind = 'weekday', level = 1,
         shiftLeftMs: NOODLE_SHOP.shiftMs,
         seed,
         day,
-        level: noodlePlayerLevel(level),
-        perfects: savedPerfectBowls(perfects),
+        level: Math.min(NOODLE_SHOP.topLevel, Math.max(1, Math.round(level))),
+        perfects: 0,
         ticket: null,
         nextTicketMs: NOODLE_SHOP.firstTicketMs,
         nextTicketId: 1,

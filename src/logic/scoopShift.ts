@@ -108,15 +108,9 @@ export function scoopLevelAfter(progress: ScoopProgress, outcome: ConeOutcome): 
     return { progress: { level: progress.level, good, ruinedInARow }, change: null };
 }
 
-// Clamps a saved count of good cones toward the next level, 0 to 2.
-export function savedGoodCones(good: number): number {
-    return Math.min(SCOOP_SHIFT.goodConesToLevelUp - 1, Math.max(0, Math.round(good)));
-}
-
-// A new shift. `level` is the player's saved level, and `good` their good cones so far toward the next one, so
-// leveling up can span shifts. Ruined cones in a row start over each shift.
-export function newScoopShift(level: number, random: () => number = Math.random, good = 0): ScoopShiftState {
-    const progress: ScoopProgress = { level: scoopPlayerLevel(level), good: savedGoodCones(good), ruinedInARow: 0 };
+// A new shift. `level` is the player's saved level.
+export function newScoopShift(level: number, random: () => number = Math.random): ScoopShiftState {
+    const progress: ScoopProgress = { level: scoopPlayerLevel(level), good: 0, ruinedInARow: 0 };
     const [customer, cone] = newScoopCustomer(progress, random);
 
     return {
