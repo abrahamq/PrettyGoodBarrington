@@ -68,17 +68,18 @@ export interface MeatCooking {
     born: number;
 }
 
-// A slice that is down keeps toasting from `born`; a slice that is up keeps the level it had when it popped.
+// A slice that is down keeps toasting from `born`; a slice that is up keeps the level it had when it popped, and the
+// seconds it has toasted, so it picks up where it left off.
 export type Slot =
     | { bread: BreadKind; down: true; born: number }
-    | { bread: BreadKind; down: false; level: ToastLevel };
+    | { bread: BreadKind; down: false; level: ToastLevel; seconds?: number };
 
 // The item in the player's hand, and where it goes back to if the drop misses.
 export type Held =
     | { cat: 'egg'; born: number; from: number }
     | { cat: 'meat'; kind: MeatKind; born: number; from: number }
     | { cat: 'fries'; born: number; from: number }
-    | { cat: 'bread'; bread: BreadKind; level: ToastLevel; from: number | null }
+    | { cat: 'bread'; bread: BreadKind; level: ToastLevel; seconds?: number; from: number | null }
     | { cat: 'potato' }
     | { cat: 'plate'; index: number };
 
@@ -214,9 +215,9 @@ export function sizzleFrame(kind: MeatKind | 'fries', seconds: number): number {
     return Math.floor(phase) % frames;
 }
 
-// How many seconds of toasting a level stands for, so a slice pushed back down picks up where it left off.
-function toastSeconds(level: ToastLevel): number {
-    return level === 'plain' ? 0 : level === 'toasted' ? BREAKFAST.toast.toasted : BREAKFAST.toast.burnt;
+// How long a slice has toasted so far.
+function toastSeconds({ level, seconds }: { level: ToastLevel; seconds?: number }): number {
+    return seconds ?? (level === 'plain' ? 0 : level === 'toasted' ? BREAKFAST.toast.toasted : BREAKFAST.toast.burnt);
 }
 
 // The toast level a slot shows right now.
@@ -416,7 +417,7 @@ export function pickUp(state: BreakfastState, target: Target): BreakfastState {
         case 'slot': {
             const slot = next.slots[target.index];
             return slot && !slot.down
-                ? { ...next, slots: setAt(next.slots, target.index, null), held: { cat: 'bread', bread: slot.bread, level: slot.level, from: target.index } }
+                ? { ...next, slots: setAt(next.slots, target.index, null), held: { cat: 'bread', bread: slot.bread, level: slot.level, seconds: slot.seconds, from: target.index } }
                 : next;
         }
         case 'plate':
@@ -440,8 +441,8 @@ export function tap(state: BreakfastState, target: Target): BreakfastState {
             return state;
         }
         const flipped: Slot = slot.down
-            ? { bread: slot.bread, down: false, level: toastLevel(state.time - slot.born) }
-            : { bread: slot.bread, down: true, born: state.time - toastSeconds(slot.level) };
+            ? { bread: slot.bread, down: false, level: toastLevel(state.time - slot.born), seconds: state.time - slot.born }
+            : { bread: slot.bread, down: true, born: state.time - toastSeconds(slot) };
         return { ...state, slots: setAt(state.slots, target.index, flipped), events: [{ kind: flipped.down ? 'toasterDown' : 'pop' }] };
     }
     if (target.kind === 'trash' && !plateIsEmpty(state.plates[state.active])) {
@@ -512,7 +513,7 @@ export function drop(state: BreakfastState, target: Target | null): BreakfastSta
         return { ...next, baskets: setAt(next.baskets, target.index, { born: next.time }), events: [{ kind: 'sizzle' }] };
     }
     if (target.kind === 'slot' && held.cat === 'bread') {
-        const slot: Slot = { bread: held.bread, down: true, born: next.time - toastSeconds(held.level) };
+        const slot: Slot = { bread: held.bread, down: true, born: next.time - toastSeconds(held) };
         return { ...next, slots: setAt(next.slots, target.index, slot), events: [{ kind: 'toasterDown' }] };
     }
     if (target.kind === 'plate') {
@@ -540,7 +541,7 @@ export function putBack(state: BreakfastState): BreakfastState {
         case 'bread':
             return held.from === null || next.slots[held.from]
                 ? next
-                : { ...next, slots: setAt(next.slots, held.from, { bread: held.bread, down: false, level: held.level }) };
+                : { ...next, slots: setAt(next.slots, held.from, { bread: held.bread, down: false, level: held.level, seconds: held.seconds }) };
         default:
             return next;
     }

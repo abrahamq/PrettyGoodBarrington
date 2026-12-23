@@ -50,24 +50,3 @@ export const KITCHEN = {
     plateY: 204,
     loafX: { white: 340, wheat: 386, pumpernickel: 432 }
 } as const;
-
-// The HOW TO PLAY box shown before a shift. Each line is one row of 8-pixel text, so it must fit the box.
-export const HOW_TO_MAX_CHARS = 50;
-export const BREAKFAST_HOW_TO: readonly string[] = [
-    'COOK WHAT EACH TICKET SHOWS, THEN SERVE THE PLATE.',
-    'TAP THE EGGS, BACON OR SAUSAGE TO START COOKING.',
-    'DRAG A POTATO TO A FRY BASKET, BREAD TO A TOASTER.',
-    'TAP A TOASTER LEVER TO POP THE TOAST UP OR DOWN.',
-    'DRAG FOOD TO A PLATE. DRAG A PLATE DOWN TO SERVE.',
-    'OR TAP A THING ONCE, THEN TAP WHERE IT GOES.',
-    'A BETTER PLATE PAYS A BIGGER TIP. BURNT: NO TIP.',
-    'TO GO TICKETS PAY DOUBLE, BUT THEY WALK OUT FAST.',
-    `THE SHIFT LASTS ${BREAKFAST.roundSec / 60} MINUTES FROM YOUR FIRST TAP.`,
-    'USE THE MOUSE OR TOUCH. THE [B] KEY QUITS.'
-];
-export const HOW_TO_BOX = {
-    margin: 16,
-    lineHeight: 11,
-    width: HOW_TO_MAX_CHARS * 8 + 32,
-    height: 82 + BREAKFAST_HOW_TO.length * 11
-} as const;

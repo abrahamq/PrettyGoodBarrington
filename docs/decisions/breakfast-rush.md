@@ -50,9 +50,11 @@ Plan: the Claude Doc "Breakfast Rush: build plan".
 4. **A trash can, not a chute.** The black chute is gone. A 38x52 steel trash can sits between the third plate and QUIT, and its hit box is that whole stretch of counter (318, 200, 78x70).
 5. **Griddle shelf order.** Left to right: sausage tray, bacon pack, egg carton, so the meat sits over the meat rows and the eggs over the egg spots. Their hit boxes moved with them.
 
-## Breakfast Rush: how to play (2026-12-23, issue #42)
+## Breakfast Rush: practice order (2026-12-23, issue #42)
 
-1. **A HOW TO PLAY box covers the kitchen when the player walks in.** The grill cook's one line names the food but not the controls, and no other minigame had an intro box to copy. The box has ten short lines (`BREAKFAST_HOW_TO` in `src/data/breakfast.ts`): the goal, the taps and drags, tips, TO GO tickets, the shift length, and the quit key.
-2. **Any tap, the [A] START button, or Space, Enter, Z, or A closes it.** [B] QUIT still works under it. The shift clock already starts on the first press, so the closing tap does not start it; the next press does.
-3. **PLAY AGAIN skips the box.** The player read it a shift ago.
-4. **The text says the keyboard only quits,** because keyboard cooking is not built yet. The shift length in the text comes from `BREAKFAST.roundSec`.
+1. **A practice order, not a text box.** Meghan rejected the first version, a HOW TO PLAY box with ten lines of text. The player now cooks one real ticket (egg over easy, crispy bacon, toasted white, home fries) in the real kitchen, one step at a time. The rules are in `src/logic/breakfastTutorial.ts`.
+2. **Order of steps,** from Meghan: the ticket alone; a pop-up of the toast colors, then PUT TOAST INTO TOASTER; a pop-up of the egg stages, then a circle on the eggs; a pop-up of sausage and bacon from raw to burnt, then the bacon. Home fries, plating and serving follow the same pattern.
+3. **Look, then do.** Each pop-up rings the stage the ticket wants, and the same food is circled on the ticket. A red circle marks the next thing to press and a hand shows the tap or drag.
+4. **It can't go wrong.** Only the circled thing answers, ready food never burns, the kitchen stands still behind a pop-up, and there is no time limit. It pays nothing and does not count as a served plate.
+5. **Shown until the player has a best score at GB Eats** (at least one plate served in a real shift), so the save needs no new field. SKIP or S leaves it, and PLAY AGAIN never shows it.
+6. **Fixed on the way.** The title panel is 61 px tall again, so it no longer covers the potatoes. A slice popped up early keeps the seconds it has toasted; before, it went back to 0 (or to 8 once toasted) when pushed down again.

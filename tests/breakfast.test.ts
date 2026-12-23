@@ -1,7 +1,7 @@
 // Checks the Breakfast Rush rules: cook stages, picking up and dropping, the toaster, plates, scoring and pay,
 // New Yorker walk-outs, the shift clock, and hit testing.
 import { describe, expect, it } from 'vitest';
-import { BREAKFAST, BREAKFAST_HOW_TO, HOW_TO_BOX, HOW_TO_MAX_CHARS } from '../src/data/breakfast.ts';
+import { BREAKFAST } from '../src/data/breakfast.ts';
 import {
     EMPTY_PLATE, canDrop, drop, matchTicket, eggStage, flashOn, friesStage, meatStage, newBreakfast, newYorkerChanceFor, payFor, pickUp,
     putBack, scorePlate, shiftPay, sizzleFrame, slotLevel, smokeFor, start, tap, taxiMarks, toastLevel, update,
@@ -193,7 +193,7 @@ describe('the toaster', () => {
 
     it('freezes the level when popped up and resumes from it when pushed back down', () => {
         let state = tap(wait(toasting(), 10), t({ kind: 'lever', index: 2 }));
-        expect(state.slots[2]).toEqual({ bread: 'pumpernickel', down: false, level: 'toasted' });
+        expect(state.slots[2]).toMatchObject({ bread: 'pumpernickel', down: false, level: 'toasted' });
         state = wait(state, 30);
         expect(slotLevel(state, state.slots[2]!)).toBe('toasted');
         state = tap(state, t({ kind: 'lever', index: 2 }));
@@ -205,7 +205,7 @@ describe('the toaster', () => {
     it('lets a popped slice go onto a plate and puts it back up in its slot after a missed drop', () => {
         let state = tap(wait(toasting(), 10), t({ kind: 'lever', index: 2 }));
         state = putBack(pickUp(state, t({ kind: 'slot', index: 2 })));
-        expect(state.slots[2]).toEqual({ bread: 'pumpernickel', down: false, level: 'toasted' });
+        expect(state.slots[2]).toMatchObject({ bread: 'pumpernickel', down: false, level: 'toasted' });
         state = drop(pickUp(state, t({ kind: 'slot', index: 2 })), t({ kind: 'plate', index: 0 }));
         expect(state.plates[0].bread).toEqual({ kind: 'pumpernickel', level: 'toasted' });
     });
@@ -445,25 +445,14 @@ describe('a good player', () => {
     });
 });
 
-describe('how to play', () => {
-    it('fits each line in the box', () => {
-        for (const line of BREAKFAST_HOW_TO) {
-            expect(line.length, line).toBeLessThanOrEqual(HOW_TO_MAX_CHARS);
-        }
-    });
-
-    it('fits the box on the screen, above the QUIT button', () => {
-        expect(HOW_TO_BOX.width).toBeLessThanOrEqual(480);
-        expect(Math.round((270 - HOW_TO_BOX.height) / 2) + HOW_TO_BOX.height).toBeLessThanOrEqual(236);
-    });
-
-    it('names the real shift length', () => {
-        expect(BREAKFAST_HOW_TO.join(' ')).toContain(`${BREAKFAST.roundSec / 60} MINUTES`);
-    });
-
-    it('keeps the shift clock stopped until the first press', () => {
-        const waiting = wait(newBreakfast(1), 5);
-        expect(waiting.time).toBe(0);
-        expect(wait(start(waiting), 5).time).toBe(5);
+describe('a slice popped up early', () => {
+    it('picks up where it left off when pushed back down', () => {
+        const lever: Target = { kind: 'lever', index: 0 };
+        let state = start(newBreakfast(1));
+        state = drop(pickUp(state, { kind: 'loaf', bread: 'white' }), { kind: 'slot', index: 0 });
+        state = wait(state, 6);
+        state = wait(tap(state, lever), 5);
+        state = wait(tap(state, lever), 3);
+        expect(slotLevel(state, state.slots[0]!)).toBe('toasted');
     });
 });

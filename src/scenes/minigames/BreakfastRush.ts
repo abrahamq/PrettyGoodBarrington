@@ -6,20 +6,22 @@
 // down; drag a finished plate into the serve pass along the bottom. It goes to the ticket it matches best, which
 // lights up gold while the plate is held.
 // Keyboard: Escape, Backspace, X, or B quits. On the end box, Space, Enter, Z, or A plays again.
-// A HOW TO PLAY box covers the kitchen when the player walks in; any tap, or Space, Enter, Z, or A, closes it.
-// The shift clock starts on the first press after that. PLAY AGAIN skips the box.
+// Until the player has served a plate in a real shift, a practice order comes first (src/logic/breakfastTutorial.ts):
+// one ticket, a pop-up of each food's stages, and a red circle on the next thing to press. SKIP or S leaves it.
+// The shift clock starts on the first press after that.
 // The shift's pay joins the player's money when the end box opens, or at a quit before that.
 import { Scene, type GameObjects, type Input } from 'phaser';
 import { breakfastTexture, TEXTURES } from '../../art/textures.ts';
 import type { BreakfastSpriteName } from '../../art/breakfast.ts';
 import { playKitchenSound } from '../../audio/kitchenSounds.ts';
-import { BREAKFAST, BREAKFAST_HOW_TO, HOW_TO_BOX, KITCHEN } from '../../data/breakfast.ts';
+import { BREAKFAST, KITCHEN } from '../../data/breakfast.ts';
 import type { StopId } from '../../data/stops.ts';
 import {
     drop, dropTargets, eggStage, flashOn, friesStage, meatStage, matchTicket, newBreakfast, newYorkerChanceFor, pickUp, shiftPay, sizzleFrame, smokeFor, start, tap, taxiMarks, timeLeft, update,
     type BreakfastEvent, type BreakfastState, type Held, type Meat, type Plate, type PlateResult, type Target, type Ticket
 } from '../../logic/breakfast.ts';
-import { dropBox, dropCandidates, pickTarget, pressCandidates, type Box } from '../../logic/breakfastTargets.ts';
+import { dropBox, dropCandidates, pickTarget, pressCandidates, type Box, type Candidate } from '../../logic/breakfastTargets.ts';
+import { allowed, newTutorial, nextStep, updateTutorial, type Lesson, type TutorialStep } from '../../logic/breakfastTutorial.ts';
 import { weekdayName } from '../../logic/clock.ts';
 import { formatDollars } from '../../logic/money.ts';
 import { colorNumber, type ColorName } from '../../palette.ts';
@@ -34,7 +36,7 @@ import { addPixelText, centeredX } from '../../ui/text.ts';
 
 interface BreakfastData {
     stopId?: StopId;
-    skipHowTo?: boolean;
+    skipTutorial?: boolean;
 }
 
 const MAX_FRAME_MS = 100;
@@ -44,12 +46,49 @@ const DRAG_DISTANCE = 4;
 const TOUCH_LIFT = 12;
 const ACT_KEYS = ['Space', 'Enter', 'NumpadEnter', 'KeyZ', 'KeyA'];
 const QUIT_KEYS = ['Escape', 'Backspace', 'KeyX', 'KeyB'];
-const DEPTH = { food: 1, basket: 2, smoke: 3, plate: 4, plateFood: 5, ticket: 10, hud: 12, outline: 14, held: 16, end: 30 };
+const DEPTH = { food: 1, basket: 2, smoke: 3, plate: 4, plateFood: 5, ticket: 10, hud: 12, outline: 14, held: 16, veil: 9, card: 26, end: 30 };
 
-const TITLE = { x: 8, y: 7, width: 145, height: 70 };
+// Ends above the potato basket (y 70).
+const TITLE = { x: 8, y: 7, width: 145, height: 61 };
 const TICKET = { x: 165, y: 11, width: 94, height: 64, gap: 6, drop: [0, 2, 1] };
 const TAPE_CELLS = 20;
-const START_WIDTH = 104;
+// The practice order's words hang on the rail where the second and third tickets go.
+const NOTE = { x: 265, y: 13, width: 194, height: 60 };
+// Each food's stages, left to right from raw to burnt, drawn at twice their size.
+const CARDS: Record<Lesson, { title: string; rows: { sprites: string[]; labels: string[] }[] }> = {
+    toast: {
+        title: 'TOAST',
+        rows: [
+            { sprites: ['slice_white_plain', 'slice_white_toasted', 'slice_white_burnt'], labels: [] },
+            { sprites: ['slice_wheat_plain', 'slice_wheat_toasted', 'slice_wheat_burnt'], labels: [] },
+            { sprites: ['slice_pumpernickel_plain', 'slice_pumpernickel_toasted', 'slice_pumpernickel_burnt'], labels: ['PLAIN', 'TOASTED', 'BURNT'] }
+        ]
+    },
+    egg: {
+        title: 'EGGS',
+        rows: [{ sprites: ['egg_raw', 'egg_easy', 'egg_medium', 'egg_hard'], labels: ['RAW', 'EASY', 'MEDIUM', 'HARD'] }]
+    },
+    meat: {
+        title: 'SAUSAGE AND BACON',
+        rows: [
+            { sprites: ['sausage_raw', 'sausage_browned', 'sausage_burnt'], labels: ['RAW', 'COOKED', 'BURNT'] },
+            { sprites: ['baconc_raw', 'baconc_crispy', 'baconc_burnt'], labels: ['RAW', 'COOKED', 'BURNT'] }
+        ]
+    },
+    fries: {
+        title: 'HOME FRIES',
+        rows: [{ sprites: ['fries_raw', 'fries_golden', 'fries_burnt'], labels: ['RAW', 'GOLDEN', 'BURNT'] }]
+    }
+};
+// The stage the practice ticket asks for: what to look for while waiting, and where it is on the ticket.
+const WANTED: Record<Lesson, { sprite: string; icon: number }> = {
+    toast: { sprite: 'slice_white_toasted', icon: 1 },
+    egg: { sprite: 'egg_easy', icon: 0 },
+    meat: { sprite: 'baconc_crispy', icon: 2 },
+    fries: { sprite: 'fries_golden', icon: 3 }
+};
+// The ticket hangs alone this long before the first pop-up.
+const FIRST_LOOK_SEC = 1.2;
 const STAMPS: Record<PlateResult, { word: string; color: ColorName }> = {
     perfect: { word: 'PERFECT!', color: 'teal' },
     small: { word: 'TIP', color: 'stageFrame' },
@@ -86,7 +125,11 @@ export class BreakfastRush extends Scene {
     private payText!: GameObjects.Text;
     private servedText!: GameObjects.Text;
     private timeBar!: ProgressBar;
-    private closeHowTo: (() => void) | null = null;
+
+    // The practice order; null in a real shift.
+    private tutorial: { seen: Set<Lesson>; clock: number; card: Lesson | null; closeCard: (() => void) | null } | null = null;
+    private noteParts: { panel: Panel; lines: GameObjects.Text[]; skip: Button } | null = null;
+    private circles!: GameObjects.Graphics;
 
     // The pointer being followed, and what its press did.
     private pointerId: number | null = null;
@@ -102,7 +145,10 @@ export class BreakfastRush extends Scene {
 
     create(data: BreakfastData): void {
         this.stopId = data?.stopId ?? 'gbeats';
-        this.state = newBreakfast(Date.now() >>> 0, newYorkerChanceFor(weekdayName(currentSave(this).dayMinutes)));
+        const practice = !data?.skipTutorial && !currentSave(this).bestScores[this.stopId];
+        this.tutorial = practice ? { seen: new Set(), clock: 0, card: null, closeCard: null } : null;
+        this.noteParts = null;
+        this.state = practice ? newTutorial() : this.newShift();
         this.ended = false;
         this.sprites = [];
         this.tickets = [];
@@ -120,13 +166,21 @@ export class BreakfastRush extends Scene {
         this.addTitlePanel();
         new Button(this, 400, 236, 72, 28, '[B] QUIT', 'secondary', () => this.quit());
 
+        this.circles = this.add.graphics().setDepth(DEPTH.outline);
+        if (practice) {
+            this.addNote();
+        }
+
         this.setUpInput();
         this.render();
-        this.closeHowTo = data?.skipHowTo ? null : this.showHowTo();
     }
 
     update(_time: number, deltaMs: number): void {
         if (this.ended) {
+            return;
+        }
+        if (this.tutorial) {
+            this.updateTutorial(Math.min(deltaMs, MAX_FRAME_MS));
             return;
         }
         this.state = update(this.state, Math.min(deltaMs, MAX_FRAME_MS));
@@ -160,8 +214,10 @@ export class BreakfastRush extends Scene {
         }
         if (QUIT_KEYS.includes(event.code)) {
             this.quit();
-        } else if (this.closeHowTo && ACT_KEYS.includes(event.code)) {
-            this.dismissHowTo();
+        } else if (this.tutorial?.closeCard && ACT_KEYS.includes(event.code)) {
+            this.dismissCard();
+        } else if (this.tutorial && event.code === 'KeyS') {
+            this.endTutorial();
         } else if (this.ended && ACT_KEYS.includes(event.code)) {
             this.playAgain();
         }
@@ -172,8 +228,8 @@ export class BreakfastRush extends Scene {
         if (this.ended || tappedObjects.length > 0 || this.pointerId !== null) {
             return;
         }
-        if (this.closeHowTo) {
-            this.dismissHowTo();
+        if (this.tutorial?.closeCard) {
+            this.dismissCard();
             return;
         }
         this.pointerId = pointer.id;
@@ -188,7 +244,7 @@ export class BreakfastRush extends Scene {
         if (this.state.held) {
             return;
         }
-        const target = pickTarget(pressCandidates(this.state), pointer.x, pointer.y);
+        const target = pickTarget(this.pressable(), pointer.x, pointer.y);
         if (!target) {
             return;
         }
@@ -228,7 +284,7 @@ export class BreakfastRush extends Scene {
             if (this.pickedThisPress && !this.moved) {
                 return;
             }
-            this.apply(drop(this.state, pickTarget(dropCandidates(this.state), pointer.x, pointer.y)));
+            this.apply(drop(this.state, pickTarget(this.droppable(), pointer.x, pointer.y)));
         } else if (this.pendingTap && !this.moved) {
             this.apply(tap(this.state, this.pendingTap));
         }
@@ -237,6 +293,17 @@ export class BreakfastRush extends Scene {
 
     private trackPointer(pointer: Input.Pointer): void {
         this.pointer = { x: pointer.x, y: pointer.y, touch: pointer.wasTouch };
+    }
+
+    // In the practice order only the step's own target answers.
+    private pressable(): Candidate[] {
+        const step = this.step();
+        return step ? allowed(pressCandidates(this.state), step.kind === 'do' ? step.from : null) : pressCandidates(this.state);
+    }
+
+    private droppable(): Candidate[] {
+        const step = this.step();
+        return step ? allowed(dropCandidates(this.state), step.kind === 'do' ? step.to : null) : dropCandidates(this.state);
     }
 
     private apply(next: BreakfastState): void {
@@ -259,7 +326,7 @@ export class BreakfastRush extends Scene {
                 case 'served': {
                     playKitchenSound(this, 'bell');
                     const color: ColorName = event.result === 'noPay' ? 'pink' : 'mint';
-                    floatText(this, KITCHEN.plateX[event.plate] + 48, 190, event.cents > 0 ? `+${formatDollars(event.cents)}` : 'NO PAY', color);
+                    floatText(this, KITCHEN.plateX[event.plate] + 48, 190, this.tutorial ? 'PERFECT!' : event.cents > 0 ? `+${formatDollars(event.cents)}` : 'NO PAY', color);
                     break;
                 }
                 case 'walkOut':
@@ -332,11 +399,17 @@ export class BreakfastRush extends Scene {
 
         this.drawHeld(state.held);
         this.drawOutlines();
-        this.tickets.forEach((view, i) => this.renderTicket(view, state.tickets[i], i));
+        this.tickets.forEach((view, i) => {
+            showTicket(view, i < state.tickets.length);
+            if (i < state.tickets.length) {
+                this.renderTicket(view, state.tickets[i], i);
+            }
+        });
+        this.drawTutorial();
 
-        this.payText.setText(`PAY ${formatDollars(shiftPay(state))}`);
-        this.servedText.setText(`SERVED ${state.served}`);
-        this.timeBar.setFraction(timeLeft(state) / BREAKFAST.roundSec);
+        this.payText.setText(this.tutorial ? 'PRACTICE' : `PAY ${formatDollars(shiftPay(state))}`);
+        this.servedText.setText(this.tutorial ? '' : `SERVED ${state.served}`);
+        this.timeBar.setFraction(this.tutorial ? 1 : timeLeft(state) / BREAKFAST.roundSec);
         this.timeBar.setColor(timeLeft(state) < BREAKFAST.hurrySec ? 'hurryRed' : 'teal');
 
         for (let i = this.spriteCount; i < this.sprites.length; i++) {
@@ -397,7 +470,7 @@ export class BreakfastRush extends Scene {
         if (!held) {
             return;
         }
-        for (const target of dropTargets(this.state)) {
+        for (const target of this.tutorial ? this.droppable().map((c) => c.target) : dropTargets(this.state)) {
             dashedBox(this.outlines, outlineBox(target));
         }
         // While a plate is held, the ticket it would go to lights up gold.
@@ -438,7 +511,7 @@ export class BreakfastRush extends Scene {
         [view.veil, view.stampBox, view.stampWord, view.stampPay].forEach((part) => part.setVisible(showStamp));
         if (stamp) {
             const style = STAMPS[stamp.result];
-            const pay = stamp.cents > 0 ? `+${formatDollars(stamp.cents)}` : '';
+            const pay = stamp.cents > 0 && !this.tutorial ? `+${formatDollars(stamp.cents)}` : '';
             const width = Math.max(style.word.length, pay.length) * 8 + 10;
             const height = pay ? 28 : 18;
             const centerX = view.x + TICKET.width / 2;
@@ -482,40 +555,197 @@ export class BreakfastRush extends Scene {
     private addTitlePanel(): void {
         const { x, y, width, height } = TITLE;
         new Panel(this, x, y, width, height, { shadow: true }).setDepth(DEPTH.hud);
-        addPixelText(this, x + 7, y + 19, 'BREAKFAST RUSH', 'ink').setDepth(DEPTH.hud);
-        this.timeBar = new ProgressBar(this, x + 7, y + 31, width - 14, 6, 'teal').setDepth(DEPTH.hud);
-        this.payText = addPixelText(this, x + 7, y + 42, '', 'teal').setDepth(DEPTH.hud);
-        this.servedText = addPixelText(this, x + 7, y + 54, '', 'ink').setDepth(DEPTH.hud);
+        addPixelText(this, x + 7, y + 17, 'BREAKFAST RUSH', 'ink').setDepth(DEPTH.hud);
+        this.timeBar = new ProgressBar(this, x + 7, y + 28, width - 14, 6, 'teal').setDepth(DEPTH.hud);
+        this.payText = addPixelText(this, x + 7, y + 38, '', 'teal').setDepth(DEPTH.hud);
+        this.servedText = addPixelText(this, x + 7, y + 48, '', 'ink').setDepth(DEPTH.hud);
         addGameClock(this, x + 7, y + 7, 'ink').setDepth(DEPTH.hud);
     }
 
-    private showHowTo(): () => void {
-        const { width, height, margin, lineHeight } = HOW_TO_BOX;
-        const x = (480 - width) / 2;
-        const y = Math.round((270 - height) / 2);
+    // The practice order
 
-        const veil = this.add.rectangle(0, 0, 480, 270, colorNumber('ink'), 0.6).setOrigin(0).setDepth(DEPTH.end);
-        const panel = new Panel(this, x, y, width, height, { shadow: true }).setDepth(DEPTH.end);
-        const texts = [
-            addPixelText(this, centeredX('HOW TO PLAY', 240, 16), y + 12, 'HOW TO PLAY', 'red', 16),
-            ...BREAKFAST_HOW_TO.map((line, i) => addPixelText(this, x + margin, y + 40 + i * lineHeight, line, 'ink'))
-        ];
-        texts.forEach((text) => text.setDepth(DEPTH.end));
-        const startButton = new Button(
-            this, 240 - START_WIDTH / 2, y + height - 36, START_WIDTH, 24, '[A] START', 'primary', () => this.dismissHowTo()
-        ).setDepth(DEPTH.end);
-
-        return () => {
-            veil.destroy();
-            panel.destroy();
-            texts.forEach((text) => text.destroy());
-            startButton.destroy();
-        };
+    private newShift(): BreakfastState {
+        return newBreakfast(Date.now() >>> 0, newYorkerChanceFor(weekdayName(currentSave(this).dayMinutes)));
     }
 
-    private dismissHowTo(): void {
-        this.closeHowTo?.();
-        this.closeHowTo = null;
+    private step(): TutorialStep | null {
+        return this.tutorial && nextStep(this.state, this.tutorial.seen);
+    }
+
+    private updateTutorial(deltaMs: number): void {
+        const tutorial = this.tutorial!;
+        tutorial.clock += deltaMs / 1000;
+        // The kitchen stands still behind a pop-up.
+        if (!tutorial.closeCard) {
+            this.state = updateTutorial(this.state, deltaMs);
+            this.handleEvents(this.state.events);
+        }
+        const step = nextStep(this.state, tutorial.seen);
+        const stamp = this.state.stamps[0];
+        if (step.kind === 'served' && (!stamp || this.state.time >= stamp.until - 0.15)) {
+            this.endTutorial();
+            return;
+        }
+        if (step.kind === 'card' && !tutorial.closeCard && tutorial.clock >= FIRST_LOOK_SEC) {
+            tutorial.card = step.lesson;
+            tutorial.closeCard = this.showCard(step.lesson);
+        }
+        this.render();
+    }
+
+    // Straight into the real shift, whose clock starts on the player's next press.
+    private endTutorial(): void {
+        this.tutorial?.closeCard?.();
+        this.tutorial = null;
+        this.noteParts?.panel.destroy();
+        this.noteParts?.lines.forEach((line) => line.destroy());
+        this.noteParts?.skip.destroy();
+        this.noteParts = null;
+        this.circles.clear();
+        this.pointerId = null;
+        this.pendingTap = null;
+        this.state = this.newShift();
+        this.render();
+        floatText(this, 243, 146, 'HERE COMES THE RUSH!', 'whiteCream');
+    }
+
+    private addNote(): void {
+        const { x, y, width, height } = NOTE;
+        const panel = new Panel(this, x, y, width, height, { shadow: true }).setDepth(DEPTH.ticket);
+        const lines = [0, 1].map(() => addPixelText(this, x, y, '', 'ink').setDepth(DEPTH.ticket + 0.5));
+        const skip = new Button(this, TITLE.x + 78, TITLE.y + 36, 60, 20, 'SKIP', 'secondary', () => this.endTutorial()).setDepth(DEPTH.hud);
+        this.noteParts = { panel, lines, skip };
+    }
+
+    private drawTutorial(): void {
+        this.circles.clear();
+        const step = this.step();
+        if (!this.tutorial || !this.noteParts || !step) {
+            return;
+        }
+        const { clock } = this.tutorial;
+        const { panel, lines } = this.noteParts;
+        const waiting = step.kind === 'wait';
+        const text = step.kind === 'do' ? step.text : waiting ? ['WAIT FOR THIS:', ''] : [];
+        const center = NOTE.x + NOTE.width / 2;
+
+        panel.setVisible(text.length > 0);
+        lines.forEach((line, i) => {
+            const words = text[i] ?? '';
+            line.setText(words).setPosition(centeredX(words, center), NOTE.y + (waiting ? 11 : 18 + i * 15));
+        });
+        if (waiting) {
+            const sprite = this.sprite(WANTED[step.lesson].sprite, 0, 0, DEPTH.ticket + 0.5);
+            sprite.setPosition(Math.round(center - sprite.width / 2), NOTE.y + 26 + Math.round((22 - sprite.height) / 2));
+        }
+
+        // The ticket shows why: the food this step is about.
+        if (step.kind !== 'served' && step.lesson !== 'serve' && clock >= FIRST_LOOK_SEC) {
+            const icon = this.tickets[0].icons[WANTED[step.lesson].icon];
+            this.circle({ x: icon.x, y: icon.y, width: icon.width, height: icon.height }, 3);
+        }
+
+        const pulse = Math.round(2 + 1.5 * Math.sin(clock * 6));
+        if (step.kind === 'wait') {
+            this.circle(this.boxOf(step.watch), pulse);
+        }
+        if (step.kind !== 'do') {
+            return;
+        }
+        if (this.state.held) {
+            // The serving counter is a wide strip with its own dashed outline.
+            if (step.to && step.to.kind !== 'pass') {
+                this.circle(this.boxOf(step.to), pulse);
+            }
+            return;
+        }
+        const from = this.boxOf(step.from);
+        this.circle(from, pulse);
+
+        // A hand shows the move: a tap, or a drag from the circle to where the food goes.
+        const start = middle(from);
+        const end = step.to ? middle(this.boxOf(step.to)) : start;
+        const t = Math.max(0, Math.min(1, ((clock % 1.8) - 0.3) / 1));
+        const ease = t * t * (3 - 2 * t);
+        const press = step.to ? 0 : Math.round(3 * Math.abs(Math.sin(clock * 4)));
+        this.sprite('hand', start.x + (end.x - start.x) * ease, start.y + (end.y - start.y) * ease + press, DEPTH.held + 2);
+    }
+
+    // What to circle: the thing as it is drawn, where its hit box is much bigger.
+    private boxOf(target: Target): Box {
+        if (target.kind === 'loaf') {
+            return { x: KITCHEN.loafX[target.bread] + 2, y: 80, width: 36, height: 24 };
+        }
+        if (target.kind === 'slot') {
+            return { x: KITCHEN.slotX[target.index], y: 130, width: 26, height: 20 };
+        }
+        return allowed(pressCandidates(this.state), target)[0]?.box ?? dropBox(target);
+    }
+
+    // A red ring with a cream edge, so it shows on every surface in the kitchen.
+    private circle(box: Box, pad: number): void {
+        const { x, y } = middle(box);
+        const width = box.width * 1.15 + pad * 2 + 4;
+        const height = box.height * 1.25 + pad * 2 + 4;
+        this.circles.lineStyle(4, colorNumber('whiteCream')).strokeEllipse(x, y, width, height, 48);
+        this.circles.lineStyle(2, colorNumber('ticketFlash')).strokeEllipse(x, y, width, height, 48);
+    }
+
+    private spriteSize(name: string): { width: number; height: number } {
+        return this.textures.get(breakfastTexture(name as BreakfastSpriteName)).getSourceImage();
+    }
+
+    private showCard(lesson: Lesson): () => void {
+        const { title, rows } = CARDS[lesson];
+        const cell = rows[0].sprites.length === 4 ? 72 : 88;
+        // A row is its food at twice its size, then its labels if it has any.
+        const rowHeights = rows.map(({ sprites, labels }) =>
+            Math.max(...sprites.map((name) => this.spriteSize(name).height)) * 2 + (labels.length ? 18 : 2));
+        const width = rows[0].sprites.length * cell + 24;
+        const height = 56 + rowHeights.reduce((sum, h) => sum + h, 0);
+        const x = (480 - width) / 2;
+        const y = Math.min(268 - height, 86 + Math.round((180 - height) / 2));
+        const wanted = WANTED[lesson].sprite;
+
+        const veil = this.add.rectangle(0, 0, 480, 270, colorNumber('ink'), 0.6).setOrigin(0).setDepth(DEPTH.veil);
+        const panel = new Panel(this, x, y, width, height, { shadow: true }).setDepth(DEPTH.card);
+        const heading = addPixelText(this, centeredX(title, 240, 16), y + 8, title, 'red', 16).setDepth(DEPTH.card);
+        const parts: { destroy(): void }[] = [veil, panel, heading];
+        const ring = this.add.graphics().setDepth(DEPTH.card);
+        parts.push(ring);
+
+        let top = y + 29;
+        rows.forEach(({ sprites, labels }, row) => {
+            const rowTop = top;
+            top += rowHeights[row];
+            const foodHeight = rowHeights[row] - (labels.length ? 18 : 2);
+            sprites.forEach((name, i) => {
+                const centerX = x + 12 + cell * (i + 0.5);
+                const size = this.spriteSize(name);
+                parts.push(this.add.image(centerX - size.width, rowTop + Math.round(foodHeight / 2) - size.height, breakfastTexture(name as BreakfastSpriteName))
+                    .setOrigin(0).setScale(2).setDepth(DEPTH.card));
+                if (labels[i]) {
+                    parts.push(addPixelText(this, centeredX(labels[i], centerX), rowTop + foodHeight + 4, labels[i], 'ink').setDepth(DEPTH.card));
+                }
+                if (name === wanted) {
+                    ring.lineStyle(2, colorNumber('ticketFlash')).strokeRoundedRect(centerX - cell / 2 + 2, rowTop - 3, cell - 4, rowHeights[row] + 1, 8);
+                }
+            });
+        });
+        parts.push(new Button(this, 240 - 32, y + height - 25, 64, 20, '[A] OK', 'primary', () => this.dismissCard()).setDepth(DEPTH.card));
+
+        return () => parts.forEach((part) => part.destroy());
+    }
+
+    private dismissCard(): void {
+        const tutorial = this.tutorial;
+        if (tutorial?.card) {
+            tutorial.closeCard?.();
+            tutorial.closeCard = null;
+            tutorial.seen.add(tutorial.card);
+            tutorial.card = null;
+            this.render();
+        }
     }
 
     // Ending
@@ -550,11 +780,12 @@ export class BreakfastRush extends Scene {
     }
 
     private playAgain(): void {
-        this.scene.restart({ stopId: this.stopId, skipHowTo: true });
+        this.scene.restart({ stopId: this.stopId, skipTutorial: true });
     }
 
     private quit(): void {
-        if (!this.ended) {
+        // The practice order pays nothing.
+        if (!this.ended && !this.tutorial) {
             bankPay(this, this.state.payCents);
         }
         this.finish();
@@ -563,7 +794,7 @@ export class BreakfastRush extends Scene {
     // Hands back plates served as the score.
     private finish(): void {
         this.ended = true;
-        const result: MinigameResult = { stopId: this.stopId, passed: false, score: this.state.served };
+        const result: MinigameResult = { stopId: this.stopId, passed: false, score: this.tutorial ? 0 : this.state.served };
         this.scene.start('Overworld', { result });
     }
 }
@@ -623,3 +854,11 @@ function dashedBox(graphics: GameObjects.Graphics, box: Box): void {
     }
 }
 
+function middle(box: Box): { x: number; y: number } {
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+}
+
+function showTicket(view: TicketView, visible: boolean): void {
+    [view.shadow, view.border, view.paper, ...view.tape, view.number, view.where, ...view.icons, view.veil, view.stampBox, view.stampWord, view.stampPay]
+        .forEach((part) => part.setVisible(visible));
+}
