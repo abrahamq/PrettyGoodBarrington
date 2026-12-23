@@ -24,7 +24,7 @@ import {
 } from '../state/progress.ts';
 import type { SaveData } from '../state/save.ts';
 import { saveGame } from '../state/saveSync.ts';
-import { currentSave, startSession } from '../state/session.ts';
+import { currentSave, endShift, startSession, startShift } from '../state/session.ts';
 import { addPixelText } from '../ui/text.ts';
 import type { UI } from './UI.ts';
 
@@ -94,7 +94,11 @@ export class Overworld extends Scene {
             this.save = applyCandyShopResult(this.save, candyShopResult);
         }
         const noodleShopResult = isNoodleShopResult(data?.noodleShopResult) ? data.noodleShopResult : undefined;
-        if (result || sideGameResult || candyShopResult) {
+        const shiftGameMinutes = endShift(this);
+        if (shiftGameMinutes > 0) {
+            this.save = { ...this.save, dayMinutes: this.save.dayMinutes + shiftGameMinutes };
+        }
+        if (result || sideGameResult || candyShopResult || shiftGameMinutes > 0) {
             startSession(this, this.save);
             saveGame(this.save);
         }
@@ -355,6 +359,7 @@ export class Overworld extends Scene {
     private talkToSideGame(sideGameId: SideGameId): void {
         this.offerGame(SIDE_GAME_SCRIPTS[sideGameId], this.save.sideBests[sideGameId] !== undefined, () => {
             this.leave();
+            startShift(this);
             this.scene.start(SIDE_GAMES[sideGameId].scene);
         });
     }
@@ -412,6 +417,7 @@ export class Overworld extends Scene {
         }
 
         this.leave();
+        startShift(this);
         // Coco's and Scoop Stack start at the player's saved level there; the other games ignore it.
         const level = stopId === 'soco' ? this.save.scoopLevel : this.save.candyLevel;
         this.scene.start(sceneKey, { stopId, level });

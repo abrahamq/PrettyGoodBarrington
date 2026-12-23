@@ -7,6 +7,8 @@ import { colorNumber } from '../palette.ts';
 export const MINUTES_PER_DAY = 24 * 60;
 export const REAL_MS_PER_GAME_MINUTE = 2000;
 export const CLOCK_STEP_MINUTES = 10;
+export const SHIFT_GAME_MINUTES_PER_REAL_SECOND = 2;
+export const MAX_SHIFT_GAME_MINUTES = 8 * 60;
 
 const WEEKDAYS = ['SAT', 'SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI'];
 const FADE_MINUTES = 30;
@@ -40,6 +42,14 @@ export function advanceClock(clock: ClockState, deltaMs: number): ClockState {
         dayMinutes: clock.dayMinutes + minutes,
         carryMs: totalMs - minutes * REAL_MS_PER_GAME_MINUTE
     };
+}
+
+// A minigame is a work shift, so its time passes 4 times as fast as time on the street. The cap is for a
+// phone that sleeps in the middle of a minigame: the real time is long, but the shift is not.
+export function shiftMinutes(elapsedMs: number): number {
+    const minutes = Math.floor((elapsedMs / 1000) * SHIFT_GAME_MINUTES_PER_REAL_SECOND);
+
+    return Math.min(MAX_SHIFT_GAME_MINUTES, Math.max(0, minutes || 0));
 }
 
 // Always 11 characters, for example 'SAT  2:40PM'. The time is rounded down to CLOCK_STEP_MINUTES.

@@ -241,3 +241,11 @@ You asked for this ahead of the plan (Phase 14 came after rent). The parts of Ph
 
 1. **The logged-in name no longer shows at the top left of every screen.** You asked for this. The `PlayerName` scene is deleted. The Title menu's `ACCOUNT: NAME` row and the Account screen still show who is logged in.
 2. **The street name stays.** The issue says "the name at the top left". The Overworld also shows the street name there; this change reads the issue as the player's name and leaves the street label alone.
+
+## Time passes in a minigame (2026-12-23, issue #45)
+
+1. **A minigame is a work shift, and its time passes 4 times as fast as time on the street.** Each real second in a minigame adds 2 game minutes (`SHIFT_GAME_MINUTES_PER_REAL_SECOND` in `src/logic/clock.ts`). On the street, a real second adds half a game minute. So a 2-minute shift at Coco's or Steam takes 4 game hours, and a 3-minute Scoop Stack shift takes 6.
+2. **One mechanism for every minigame.** The Overworld calls `startShift` when it starts a minigame or a side game, and `endShift` when it comes back (`src/state/session.ts`). The time is the real time between the two, so it includes the start screen, the end screen, and PLAY AGAIN. No minigame scene has clock code, and a new minigame gets this for free.
+3. **A quit counts too.** The player was at work until the quit. A quit after 10 real seconds adds 20 game minutes.
+4. **One shift adds 8 game hours at most** (`MAX_SHIFT_GAME_MINUTES`, reached after 4 real minutes). A phone that sleeps in the middle of a minigame must not skip days.
+5. **The clock moves when the player comes back to the street, not during the minigame.** The save does not change while the minigame runs. If the page closes in the middle of a minigame, that shift adds no time.
