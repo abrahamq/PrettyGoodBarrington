@@ -570,10 +570,10 @@ The first step of the daily loop. See `docs/ARCHITECTURE.md` for how the code is
 | Job | Pay rule |
 |---|---|
 | Scoop Stack | $2 per correct scoop, $5 for a win, $0.25 per second left on a win |
-| Curtain Call | $0.50 per Great, $0.25 per Good, $12 for a win |
+| Curtain Call | $10 for a win, one time a day (changed 2026-12-23) |
 | Breakfast Rush | $7 per paid plate, plus the tips in Phase 4 |
 | Coco's Candy Shop | $0.50 × level × tip per customer (Phase 10) |
-| Trim the GB | $10 at 90% aim or higher, $7 at 70%, $5 at 50%, $3 below that |
+| Trim the GB | $10 at 90% aim or higher, $7 at 70%, $5 at 50%, $3 below that, one time a day |
 
 - **Busy days (Friday–Sunday):** jobs pay 30% more (except Coco's, which has more customers instead), and wins, hits and plates come 15% less often. New Yorkers are 1 in 10 customers on quiet days and 1 in 3 on busy days; in Scoop Stack, Curtain Call and Trim the GB they add 50% to the pay.
 - **What a week pays (closest home, two shifts of each job a day plus one Trim the GB):** about $1,260 for a novice, $2,320 for an average player and $3,660 for an expert. Against $1,000 rent, an average player keeps about $1,300 a week.

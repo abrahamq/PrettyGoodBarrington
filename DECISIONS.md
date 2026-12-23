@@ -298,6 +298,12 @@ The times and the share of the pay are in `src/data/day.ts`; the rules are in `s
 
 1. **The joystick and the A button swap sides.** The joystick sits at the bottom right and the A button at the bottom left (issue #29). This replaces the sides in "Joystick" item 1. Sizes and rules stay the same (`src/ui/TouchControls.ts`).
 
+## Once-a-day extras (2026-12-23, decided with Meghan)
+
+1. **The Mahaiwe and Jack's bush can each be played one time a day.** The try comes back the next morning. A win, a loss and a quit all use it up. After that, the usher or Jack says to come back tomorrow.
+2. **The try is used up when the round starts,** so closing the page in the middle does not give it back. The save's `today` counts it (`isOnceADay` in `src/data/shiftTimes.ts`).
+3. **Pay** (`src/data/extrasPay.ts`): a win at the Mahaiwe pays $10. A finished trim pays by aim: $10 at 90% or higher, $7 at 70%, $5 at 50%, and $3 below that. A loss or a quit pays nothing.
+
 ## Weekly rent (2026-12-23, issue #3, story by Meghan)
 
 The numbers are in `src/data/housing.ts`, the rules in `src/logic/rent.ts`, and `src/state/progress.ts` applies them to the save.

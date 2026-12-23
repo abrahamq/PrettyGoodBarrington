@@ -1,6 +1,6 @@
 // The save that is in play right now. Scenes share it through Phaser's game-wide registry.
 import type { Scene } from 'phaser';
-import { isMinigameKey, shiftGameMinutes } from '../data/shiftTimes.ts';
+import { isMinigameKey, isOnceADay, shiftGameMinutes } from '../data/shiftTimes.ts';
 import { addPay, countShift } from './progress.ts';
 import type { SaveData } from './save.ts';
 import { saveGame } from './saveSync.ts';
@@ -42,11 +42,18 @@ export function startGame(scene: Scene, save: SaveData): void {
     scene.scene.start('Overworld');
 }
 
+// A once-a-day game counts its shift at the start, so closing the page in the middle does not give the try back.
 export function startShift(scene: Scene, minigame: string): void {
     scene.registry.set(SHIFT_KEY, minigame);
+    if (isMinigameKey(minigame) && isOnceADay(minigame)) {
+        const save = countShift(currentSave(scene), minigame);
+        startSession(scene, save);
+        saveGame(save);
+    }
 }
 
-// Adds the flat time of the minigame that just ended to the clock, counts it as a shift today, and saves. Does nothing if none was running.
+// Adds the flat time of the minigame that just ended to the clock, counts it as a shift today, and
+// saves. Does nothing if none was running.
 export function endShift(scene: Scene): void {
     const minigame = scene.registry.get(SHIFT_KEY) as string | undefined;
     if (minigame === undefined) {
@@ -55,7 +62,7 @@ export function endShift(scene: Scene): void {
 
     scene.registry.remove(SHIFT_KEY);
     const save = currentSave(scene);
-    const worked = isMinigameKey(minigame) ? countShift(save, minigame) : save;
+    const worked = isMinigameKey(minigame) && !isOnceADay(minigame) ? countShift(save, minigame) : save;
     const next = { ...worked, dayMinutes: worked.dayMinutes + shiftGameMinutes(minigame) };
     startSession(scene, next);
     saveGame(next);

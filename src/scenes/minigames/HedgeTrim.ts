@@ -6,6 +6,7 @@
 import { Scene, type GameObjects, type Input, type Textures } from 'phaser';
 import { CLIPPERS_POINT, CLIPPERS_SIZE, paintHedge } from '../../art/hedge.ts';
 import { TEXTURES } from '../../art/textures.ts';
+import { hedgeTrimPay } from '../../data/extrasPay.ts';
 import type { Direction } from '../../logic/grid.ts';
 import {
     GUIDE_POINTS, HEDGE_TRIM, aim, neatness, newHedgeTrim, scoreFor, timeLeftMs, traceStroke, updateHedgeTrim,
@@ -14,7 +15,7 @@ import {
 import { CENTER_X, GAME_HEIGHT, GAME_WIDTH } from '../../layout.ts';
 import { colorNumber, type ColorName } from '../../palette.ts';
 import type { SideGameResult } from '../../state/progress.ts';
-import { currentSave } from '../../state/session.ts';
+import { bankPay, currentSave } from '../../state/session.ts';
 import { Button } from '../../ui/Button.ts';
 import { addGameClock } from '../../ui/GameClock.ts';
 import { Panel } from '../../ui/Panel.ts';
@@ -206,7 +207,7 @@ export class HedgeTrim extends Scene {
     private quit(): void {
         if (!this.ended) {
             this.ended = true;
-            this.finish({ sideGameId: 'hedgeTrim', passed: false, score: 0 });
+            this.finish({ sideGameId: 'hedgeTrim', passed: false, score: 0, payCents: 0 });
         }
     }
 
@@ -333,6 +334,7 @@ export class HedgeTrim extends Scene {
         const state = this.state;
         const passed = state.status === 'won';
         const score = scoreFor(state);
+        const payCents = passed ? hedgeTrimPay(aim(state) ?? 0) : 0;
         const best = currentSave(this).sideBests.hedgeTrim ?? 0;
         const seconds = Math.ceil(state.elapsedMs / 1000);
         const lines: [string, ColorName][] = [
@@ -341,11 +343,12 @@ export class HedgeTrim extends Scene {
             [score > best ? `SCORE ${score} BEST!` : `SCORE ${score}`, 'ink']
         ];
 
+        bankPay(this, payCents);
         for (const part of this.hud) {
             part.setVisible(false);
         }
         this.showResults(lines);
-        this.time.delayedCall(END_DELAY_MS, () => this.finish({ sideGameId: 'hedgeTrim', passed, score }));
+        this.time.delayedCall(END_DELAY_MS, () => this.finish({ sideGameId: 'hedgeTrim', passed, score, payCents }));
     }
 
     private showResults(lines: [string, ColorName][]): void {

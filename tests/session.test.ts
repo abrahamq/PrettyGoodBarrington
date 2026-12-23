@@ -1,9 +1,11 @@
 // Checks the game time a minigame takes: a flat amount, added to the save when the shift ends.
 import type { Scene } from 'phaser';
 import { describe, expect, it } from 'vitest';
-import { shiftGameMinutes } from '../src/data/shiftTimes.ts';
+import { hedgeTrimPay } from '../src/data/extrasPay.ts';
+import { isMinigameKey, isOnceADay, shiftGameMinutes } from '../src/data/shiftTimes.ts';
 import { SIDE_GAMES } from '../src/data/sideGames.ts';
 import { STOPS } from '../src/data/stops.ts';
+import { playedToday, sleepUntilMorning } from '../src/state/progress.ts';
 import { newSave } from '../src/state/save.ts';
 import { currentSave, endShift, startSession, startShift } from '../src/state/session.ts';
 
@@ -50,5 +52,38 @@ describe('startShift and endShift', () => {
         endShift(scene);
         endShift(scene);
         expect(currentSave(scene).dayMinutes).toBe(900);
+    });
+});
+
+describe('once-a-day games', () => {
+    it('uses up the try at the start, counts it one time, and adds the time at the end', () => {
+        const scene = sceneAt(840);
+
+        startShift(scene, 'HedgeTrim');
+        expect(playedToday(currentSave(scene), 'HedgeTrim')).toBe(true);
+        expect(currentSave(scene).dayMinutes).toBe(840);
+
+        endShift(scene);
+        expect(currentSave(scene)).toMatchObject({ dayMinutes: 870, today: { HedgeTrim: { shifts: 1, payCents: 0 } } });
+        expect(playedToday(currentSave(scene), 'CurtainCall')).toBe(false);
+    });
+
+    it('gives the try back the next morning', () => {
+        const scene = sceneAt(840);
+        startShift(scene, 'CurtainCall');
+
+        expect(playedToday(sleepUntilMorning(currentSave(scene)), 'CurtainCall')).toBe(false);
+    });
+
+    it('is only for the Mahaiwe and the bush', () => {
+        const all = [...STOPS.flatMap((stop) => stop.minigame ?? []), SIDE_GAMES.hedgeTrim.scene];
+
+        expect(all.filter((key) => isMinigameKey(key) && isOnceADay(key))).toEqual(['CurtainCall', 'HedgeTrim']);
+    });
+});
+
+describe('hedgeTrimPay', () => {
+    it('pays $3 to $10 by the aim the results card shows', () => {
+        expect([1, 0.9, 0.895, 0.89, 0.7, 0.69, 0.5, 0.49, 0].map(hedgeTrimPay)).toEqual([1000, 1000, 1000, 700, 700, 500, 500, 300, 300]);
     });
 });

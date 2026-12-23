@@ -101,7 +101,7 @@ The rules layer (accent) is the strongest part: every minigame's timing, scoring
 | Area | What exists | Where |
 | --- | --- | --- |
 | Playable stops | Scoop Stack, Order Up! (to be replaced by Breakfast Rush), Curtain Call | `src/scenes/minigames/`, `src/logic/` |
-| Side games | Trim the GB (Jack), best score only, no stamp | `src/data/sideGames.ts` |
+| Side games | Trim the GB (Jack), best score and pay by aim, no stamp | `src/data/sideGames.ts` |
 | Stub stops | Baba Louie's, Triplex, Co-op, Town Hall, River Walk | `src/data/stops.ts` (`minigame: null`) |
 | World | 60×24 tile map built by script, Tiled format, grid movement, joystick, tap-to-walk | `src/map/`, `scripts/build-map.ts` |
 | Art | Placeholder art painted in code; characters exported to editable PNGs | `src/art/`, `public/assets/` |

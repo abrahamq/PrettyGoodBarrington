@@ -53,6 +53,8 @@ export interface SideGameResult {
     sideGameId: SideGameId;
     passed: boolean;
     score: number;
+    // What the round paid, for the line after it.
+    payCents: number;
 }
 
 export function applySideGameResult(save: SaveData, result: SideGameResult): SaveData {
@@ -65,7 +67,8 @@ export function isSideGameResult(value: unknown): value is SideGameResult {
     return isRecord(value)
         && isSideGameId(value.sideGameId)
         && typeof value.passed === 'boolean'
-        && typeof value.score === 'number';
+        && typeof value.score === 'number'
+        && typeof value.payCents === 'number';
 }
 
 // Coco's Candy Shop hands back { level, perfects, payCents, finished, good }. The level and the perfect bags toward
@@ -131,6 +134,10 @@ export function addPay(save: SaveData, minigame: MinigameKey, cents: number): Sa
 // Counts one more shift today, whether it was finished or not.
 export function countShift(save: SaveData, minigame: MinigameKey): SaveData {
     return { ...save, today: addWork(save, minigame, { shifts: 1, payCents: 0 }) };
+}
+
+export function playedToday(save: SaveData, minigame: MinigameKey): boolean {
+    return (save.today[minigame]?.shifts ?? 0) > 0;
 }
 
 function addWork(save: SaveData, minigame: MinigameKey, more: DayWork): SaveData['today'] {
