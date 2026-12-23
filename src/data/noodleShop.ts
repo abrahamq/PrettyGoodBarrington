@@ -42,6 +42,8 @@ export const NOODLE_SHOP = {
     // Difficulty lives only in the pull timing and in how fast and jumpy the bowl is.
     // 3 perfect bowls (all three items right, and not a messy pour) move the level up, to a top of 6.
     perfectsToLevelUp: 3,
+    // A shift with at least this many perfect bowls is a good shift, which counts toward opening the next shop.
+    perfectsForGoodShift: 3,
     topLevel: 6,
 
     pull: {

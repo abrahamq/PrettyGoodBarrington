@@ -6,6 +6,7 @@ import { STOPS, type StopId } from '../data/stops.ts';
 import { playerLevel, savedPerfects } from '../logic/candyShop.ts';
 import { noodlePlayerLevel, savedPerfectBowls } from '../logic/noodleShop.ts';
 import { savedGoodCones, scoopPlayerLevel } from '../logic/scoopShift.ts';
+import { everyJob, isJobId, noJobs, type Jobs } from '../logic/unlocks.ts';
 import { browserStore, isRecord, readJson, removeKey, writeJson, type KeyValueStore } from './storage.ts';
 
 export const SAVE_KEY = 'msq-save';
@@ -37,6 +38,8 @@ export interface SaveData {
     // The player's level at Steam (1-6), and the perfect bowls so far toward the next one (0-2), kept between visits.
     noodleLevel: number;
     noodlePerfects: number;
+    // The shifts worked at each shop, which open the next ones, and the shops that have hired the player.
+    jobs: Jobs;
     // null means "start at the map's start point".
     lastPosition: Position | null;
 }
@@ -55,6 +58,7 @@ export function newSave(character: CharacterId = DEFAULT_CHARACTER): SaveData {
         scoopGood: 0,
         noodleLevel: 1,
         noodlePerfects: 0,
+        jobs: noJobs(),
         lastPosition: null
     };
 }
@@ -136,11 +140,30 @@ function readVersion1(stored: Record<string, unknown>): SaveData {
         save.noodlePerfects = savedPerfectBowls(stored.noodlePerfects);
     }
 
+    // A save from before shops could be locked keeps every shop open.
+    save.jobs = stored.jobs === undefined ? everyJob() : readJobs(stored.jobs);
+
     if (isPosition(stored.lastPosition)) {
         save.lastPosition = { x: stored.lastPosition.x, y: stored.lastPosition.y };
     }
 
     return save;
+}
+
+function readJobs(stored: unknown): Jobs {
+    const jobs = noJobs();
+    if (!isRecord(stored)) {
+        return jobs;
+    }
+
+    for (const [job, record] of Object.entries(isRecord(stored.worked) ? stored.worked : {})) {
+        if (isJobId(job) && isRecord(record) && typeof record.shifts === 'number' && typeof record.good === 'number') {
+            jobs.worked[job] = { shifts: record.shifts, good: record.good };
+        }
+    }
+    jobs.hired = Array.isArray(stored.hired) ? stored.hired.filter(isJobId) : [];
+
+    return jobs;
 }
 
 function isPosition(value: unknown): value is Position {

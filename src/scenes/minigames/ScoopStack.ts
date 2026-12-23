@@ -532,7 +532,7 @@ export class ScoopStack extends Scene {
         const subtitle = `${shift.counts.good} CONES  ${formatDollars(shift.payCents)}`;
         showBanner(this, CONE_X, BANNER_TOP, title, subtitle, passed ? 'teal' : 'brick');
         this.time.delayedCall(END_DELAY_MS, () =>
-            this.finish({ stopId: this.stopId, passed, score: shift.score, scoopLevel: shift.progress.level, scoopGood: shift.progress.good }));
+            this.finish({ stopId: this.stopId, passed, finished: true, score: shift.score, scoopLevel: shift.progress.level, scoopGood: shift.progress.good }));
     }
 
     // The missed scoop keeps falling past the stack and lands on the counter, beside the cone.
