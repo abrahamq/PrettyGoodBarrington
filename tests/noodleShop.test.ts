@@ -297,4 +297,9 @@ describe('customers and the shift', () => {
     it('ends after 2 minutes', () => {
         expect(run(newNoodleShop(1), NOODLE_SHOP.shiftMs + STEP).stage).toBe('done');
     });
+
+    it('starts at the saved level with the saved perfect bowls', () => {
+        const { level, perfects } = newNoodleShop(1, 'weekday', 4, 2);
+        expect([level, perfects]).toEqual([4, 2]);
+    });
 });
