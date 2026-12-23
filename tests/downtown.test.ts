@@ -76,7 +76,7 @@ describe('buildDowntownMap', () => {
             ['sign', 'gb-hedge', 51, 10, 6, 3],
             ['npc', 'hedgeTrim', 58, 11, 1, 1]
         ]);
-        expect(info.spawn).toEqual({ col: 36, row: 13 });
+        expect(info.spawn).toEqual({ col: 35, row: 13 });
     });
 
     it('draws a door tile under every door, and never a wall-only doorway', () => {

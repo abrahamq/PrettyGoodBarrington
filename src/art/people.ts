@@ -232,6 +232,11 @@ export function playerTextureKey(character: CharacterId): string {
     return `player-${character}`;
 }
 
+// The frame of a character standing still.
+export function idleFrame(row: PlayerRow): number {
+    return PLAYER_ROWS.indexOf(row) * PLAYER_FRAMES_PER_ROW;
+}
+
 export function walkAnimationKey(character: CharacterId, row: PlayerRow): string {
     return `${playerTextureKey(character)}-walk-${row}`;
 }
