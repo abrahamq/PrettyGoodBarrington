@@ -48,12 +48,10 @@ export const CANDY_SHOP = {
     maxOfOneCandy: 3,
 
     // A shift lasts 1 minute on the shift clock and ends when it reaches zero (issue #44). A bag that is not
-    // full by then pays nothing. There are no days yet, so every shift is a
-    // Monday shift. When the day loop arrives (PLAN.md Phase 13), 1 in 3 Friday to Sunday customers are NY visitors.
+    // full by then pays nothing.
     shiftMs: 60_000,
     // The HUD's time turns red for the last 15 seconds.
     hurryMs: 15_000,
-    nyVisitorChance: 1 / 10,
 
     // A customer who takes the bag pays basePayCents x the level of their order x the tip.
     basePayCents: 50,

@@ -33,9 +33,6 @@ export const SCOOP_SHIFT = {
 
     // A shift lasts this long; customers keep coming until the clock runs out.
     shiftMs: 60_000,
-    // As at Coco's: there are no days yet, so every shift is a Monday shift. When the day loop arrives
-    // (PLAN.md Phase 13), 1 in 3 customers on Friday to Sunday is an NY visitor.
-    nyVisitorChance: 1 / 10,
 
     // How long a customer waits per scoop ordered, shown as a strip whose marks tick away: teal for locals,
     // taxi tape for an NY visitor, who also orders one level up. Running out loses the cone.

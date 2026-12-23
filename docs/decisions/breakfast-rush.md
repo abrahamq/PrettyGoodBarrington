@@ -73,15 +73,14 @@ Plan: the Claude Doc "Breakfast Rush: build plan".
 
 ## Breakfast Rush: levels (2026-12-23)
 
-Meghan's plan. The numbers are in `BREAKFAST.levels` in `src/data/breakfast.ts`.
+Meghan's plan. The numbers are in `BREAKFAST.levels` in `src/data/breakfast.ts`. New Yorkers are 1 in 10 Monday to Thursday and 1 in 3 Friday to Sunday at every level, as in every shop (`src/data/newYorkers.ts`). A level 5 that only added more New Yorkers was dropped when the odds became the same everywhere; a save at level 5 loads as level 4.
 
-| Level | Tickets | Eggs | Bread | Regulars wait | New Yorkers wait | New Yorkers, Mon-Thu | Fri-Sun |
-|---|---|---|---|---|---|---|---|
-| 1 | 2 | over easy | white, wheat | forever | 40 s | 1 in 10 | 1 in 5 |
-| 2 | 3 | + over medium | white, wheat | forever | 40 s | 1 in 10 | 1 in 5 |
-| 3 | 3 | + over hard | + pumpernickel | forever | 40 s | 1 in 10 | 1 in 5 |
-| 4 | 3 | all | all | 45 s | 35 s | 1 in 10 | 1 in 5 |
-| 5 | 3 | all | all | 45 s | 35 s | 1 in 5 | 1 in 3 |
+| Level | Tickets | Eggs | Bread | Regulars wait | New Yorkers wait |
+|---|---|---|---|---|---|
+| 1 | 2 | over easy | white, wheat | forever | 40 s |
+| 2 | 3 | + over medium | white, wheat | forever | 40 s |
+| 3 | 3 | + over hard | + pumpernickel | forever | 40 s |
+| 4 | 3 | all | all | 45 s | 35 s |
 
 1. **3 tipped plates in a row reach the next level.** A plate without a tip, an unpaid plate or a walk-out starts the row again. A level is never lost.
 2. **The level and the row carry over** between shifts (`breakfastLevel` and `breakfastTips` in the save), like the other games. The practice order doesn't count.

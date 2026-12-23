@@ -18,14 +18,13 @@ import { BREAKFAST, KITCHEN } from '../../data/breakfast.ts';
 import type { StopId } from '../../data/stops.ts';
 import { shiftGameMinutes } from '../../data/shiftTimes.ts';
 import {
-    drop, dropTargets, eggStage, flashOn, friesStage, meatStage, matchTicket, newBreakfast, isBusyDay, pickUp, shiftPay, sizzleFrame, smokeFor, start, tap, taxiMarks, timeLeft, update,
+    drop, dropTargets, eggStage, flashOn, friesStage, meatStage, matchTicket, newBreakfast, pickUp, shiftPay, sizzleFrame, smokeFor, start, tap, taxiMarks, timeLeft, update,
     type BreakfastEvent, type BreakfastState, type Held, type Meat, type Plate, type PlateResult, type Target, type Ticket
 } from '../../logic/breakfast.ts';
 import { dropBox, dropCandidates, pickTarget, pressCandidates, type Box, type Candidate } from '../../logic/breakfastTargets.ts';
 import { allowed, newTutorial, nextStep, updateTutorial, type Card, type Learned, type Lesson, type TutorialStep } from '../../logic/breakfastTutorial.ts';
-import { weekdayName } from '../../logic/clock.ts';
 import { formatDollars } from '../../logic/money.ts';
-import { fitsBeforeBed } from '../../logic/day.ts';
+import { dayKind, fitsBeforeBed } from '../../logic/day.ts';
 import { colorNumber, type ColorName } from '../../palette.ts';
 import { bankPay, currentSave, endShift, startShift } from '../../state/session.ts';
 import type { MinigameResult } from '../../state/progress.ts';
@@ -47,7 +46,7 @@ interface Slide {
 interface BreakfastData {
     stopId?: StopId;
     skipTutorial?: boolean;
-    // The player's saved level (1-5), and the tipped plates in a row so far toward the next one.
+    // The player's saved level (1-4), and the tipped plates in a row so far toward the next one.
     level?: number;
     progress?: number;
 }
@@ -643,7 +642,7 @@ export class BreakfastRush extends Scene {
     // The practice order
 
     private newShift(): BreakfastState {
-        return newBreakfast(Date.now() >>> 0, { ...this.saved, busyDay: isBusyDay(weekdayName(currentSave(this).dayMinutes)) });
+        return newBreakfast(Date.now() >>> 0, { ...this.saved, day: dayKind(currentSave(this).dayMinutes) });
     }
 
     private step(): TutorialStep | null {

@@ -13,6 +13,7 @@
 // customers in a row move it down. An NY visitor orders one level above the player.
 // Money is counted in cents. The scene adds a finished shift's pay to the player's money (bankPay in session.ts).
 import { CANDIES, CANDY_SHOP, type CandyId, type CandyLevel } from '../data/candyShop.ts';
+import { NEW_YORKER_CHANCE, type DayKind } from '../data/newYorkers.ts';
 import { random, randomIndex, shuffle } from './random.ts';
 
 export type Outcome = 'upset' | 'ok' | 'perfect';
@@ -53,6 +54,7 @@ export interface BagResult {
 }
 
 export interface CandyShopState {
+    day: DayKind;
     phase: Phase;
     // Time spent in the current phase.
     phaseMs: number;
@@ -111,10 +113,10 @@ export function makeOrder(level: number, seed: number): [CandyId[], number] {
     return [groups.flatMap((kind) => new Array<CandyId>(counts.get(kind) ?? 0).fill(kind)), next];
 }
 
-// The next customer: an NY visitor 1 time in 10, ordering one level above the player.
-export function newCustomer(progress: LevelProgress, seed: number): [Customer, number] {
+// The next customer: an NY visitor by the day's odds, ordering one level above the player.
+export function newCustomer(progress: LevelProgress, seed: number, day: DayKind = 'weekday'): [Customer, number] {
     const [roll, afterRoll] = random(seed);
-    const nyVisitor = roll < CANDY_SHOP.nyVisitorChance;
+    const nyVisitor = roll < NEW_YORKER_CHANCE[day];
     const level = nyVisitor ? progress.level + 1 : progress.level;
     const [order, next] = makeOrder(level, afterRoll);
 
@@ -183,11 +185,12 @@ export function savedPerfects(perfects: number): number {
 
 // A new shift. `level` is the player's saved level, and `perfects` their perfect bags so far toward the next one,
 // so leveling up can span shifts. Upset customers in a row start over each shift.
-export function newCandyShop(level: number, seed: number, perfects = 0): CandyShopState {
+export function newCandyShop(level: number, seed: number, perfects = 0, day: DayKind = 'weekday'): CandyShopState {
     const progress: LevelProgress = { level: playerLevel(level), perfects: savedPerfects(perfects), upsetsInARow: 0 };
-    const [customer, next] = newCustomer(progress, seed);
+    const [customer, next] = newCustomer(progress, seed, day);
 
     return {
+        day,
         phase: 'walkIn',
         phaseMs: 0,
         elapsedMs: 0,
@@ -309,7 +312,7 @@ function nextCustomer(state: CandyShopState, carryMs: number): CandyShopState {
         return { ...state, phase: 'done', phaseMs: carryMs };
     }
 
-    const [customer, seed] = newCustomer(state.progress, state.seed);
+    const [customer, seed] = newCustomer(state.progress, state.seed, state.day);
     return { ...state, phase: 'walkIn', phaseMs: carryMs, seed, customer, bag: [] };
 }
 

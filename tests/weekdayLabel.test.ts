@@ -28,3 +28,11 @@ describe('the weekday in minigames', () => {
         });
     }
 });
+
+describe('New Yorkers in minigames', () => {
+    for (const file of ['ScoopStack.ts', 'CandyShop.ts', 'NoodleShop.ts', 'BreakfastRush.ts']) {
+        it(`${file} takes its odds from the day in the save`, () => {
+            expect(scenes.find((scene) => scene.file === file)?.source).toContain('dayKind(currentSave(this).dayMinutes)');
+        });
+    }
+});

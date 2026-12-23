@@ -20,9 +20,10 @@ import {
     SCOOP_STACK, dropScoop, landingY, scoopOffsets, selectFlavor, stepFlavor, updateScoopStack, wantedFlavor,
     wobbleFraction, wobbleLevel, type Flavor, type LossReason, type ScoopStackState, type WobbleLevel
 } from '../../logic/scoopStack.ts';
+import { dayKind } from '../../logic/day.ts';
 import { PALETTE, colorNumber, type ColorName } from '../../palette.ts';
 import type { MinigameResult } from '../../state/progress.ts';
-import { bankPay } from '../../state/session.ts';
+import { bankPay, currentSave } from '../../state/session.ts';
 import { Button } from '../../ui/Button.ts';
 import { addCenteredWeekday } from '../../ui/WeekdayLabel.ts';
 import { showBanner } from '../../ui/Banner.ts';
@@ -176,7 +177,7 @@ export class ScoopStack extends Scene {
 
     create(data: ScoopStackData): void {
         this.stopId = data?.stopId ?? 'soco';
-        this.shift = newScoopShift(data?.level ?? 1, Math.random, data?.progress ?? 0);
+        this.shift = newScoopShift(data?.level ?? 1, Math.random, data?.progress ?? 0, dayKind(currentSave(this).dayMinutes));
         this.ended = false;
         this.stackSprites = [];
         this.orderSprites = [];

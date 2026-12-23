@@ -13,6 +13,7 @@
 // while you're still pulling, they leave. The shift is a fixed 2 minutes.
 //
 // Money is counted in cents. The scene adds a finished shift's pay to the player's money (bankPay in session.ts).
+import { NEW_YORKER_CHANCE, type DayKind } from '../data/newYorkers.ts';
 import {
     INGREDIENTS, MEATS, NOODLE_SHOP, TOPPINGS, type IngredientId, type MeatId, type ToppingId
 } from '../data/noodleShop.ts';
@@ -20,7 +21,6 @@ import { random, randomIndex, shuffle } from './random.ts';
 
 export type Stage = 'pull' | 'drop' | 'pour' | 'top' | 'done';
 export type PourQuality = 'clean' | 'ok' | 'messy';
-export type DayKind = 'weekday' | 'weekend';
 
 export interface Ticket {
     id: number;
@@ -191,7 +191,7 @@ export function newTicket(id: number, day: DayKind, seed: number): [Ticket, numb
         id,
         meat: MEATS[meatIndex],
         toppings: [toppings[0], toppings[1]],
-        nyVisitor: roll < NOODLE_SHOP.nyVisitorChance[day],
+        nyVisitor: roll < NEW_YORKER_CHANCE[day],
         patienceMs: NOODLE_SHOP.patienceMs,
         patienceLeftMs: NOODLE_SHOP.patienceMs,
         leaving: null,

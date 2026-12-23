@@ -20,29 +20,24 @@ export const BREAKFAST = {
     // then black smoke.
     smoke: { white: 8, grey: 16, black: 20 },
 
-    // The player's levels. A level says how many tickets hang at once, what customers order, how long they wait in
-    // seconds (null: forever), and the share of New Yorkers (TO GO tickets) on quiet days (Monday to Thursday) and
-    // busy ones. `news` shows when it is reached.
+    // The player's levels. A level says how many tickets hang at once, what customers order, and how long they wait
+    // in seconds (null: forever). New Yorkers have TO GO tickets. `news` shows when it is reached.
     levels: [
         {
             tickets: 2, eggs: ['easy'], breads: ['white', 'wheat'],
-            patience: { regular: null, newYorker: 40 }, newYorkers: { quiet: 1 / 10, busy: 1 / 5 }, news: []
+            patience: { regular: null, newYorker: 40 }, news: []
         },
         {
             tickets: 3, eggs: ['easy', 'medium'], breads: ['white', 'wheat'],
-            patience: { regular: null, newYorker: 40 }, newYorkers: { quiet: 1 / 10, busy: 1 / 5 }, news: ['3 TICKETS', 'OVER MEDIUM EGGS']
+            patience: { regular: null, newYorker: 40 }, news: ['3 TICKETS', 'OVER MEDIUM EGGS']
         },
         {
             tickets: 3, eggs: ['easy', 'medium', 'hard'], breads: ['white', 'wheat', 'pumpernickel'],
-            patience: { regular: null, newYorker: 40 }, newYorkers: { quiet: 1 / 10, busy: 1 / 5 }, news: ['PUMPERNICKEL', 'OVER HARD EGGS']
+            patience: { regular: null, newYorker: 40 }, news: ['PUMPERNICKEL', 'OVER HARD EGGS']
         },
         {
             tickets: 3, eggs: ['easy', 'medium', 'hard'], breads: ['white', 'wheat', 'pumpernickel'],
-            patience: { regular: 45, newYorker: 35 }, newYorkers: { quiet: 1 / 10, busy: 1 / 5 }, news: ['EVERYONE IS IN', 'A HURRY NOW']
-        },
-        {
-            tickets: 3, eggs: ['easy', 'medium', 'hard'], breads: ['white', 'wheat', 'pumpernickel'],
-            patience: { regular: 45, newYorker: 35 }, newYorkers: { quiet: 1 / 5, busy: 1 / 3 }, news: ['MORE NEW YORKERS']
+            patience: { regular: 45, newYorker: 35 }, news: ['EVERYONE IS IN', 'A HURRY NOW']
         }
     ],
     // Tipped plates in a row to reach the next level.

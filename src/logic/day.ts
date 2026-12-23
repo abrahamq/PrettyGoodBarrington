@@ -1,7 +1,8 @@
 // The end of the day: when the player gets sleepy, passes out, and wakes up, and which minigames still fit before
 // bed. The times are in src/data/day.ts. `dayMinutes` is the game clock (src/logic/clock.ts).
+import type { DayKind } from '../data/newYorkers.ts';
 import { DAY } from '../data/day.ts';
-import { CLOCK_STEP_MINUTES, MINUTES_PER_DAY } from './clock.ts';
+import { CLOCK_STEP_MINUTES, MINUTES_PER_DAY, weekdayName } from './clock.ts';
 
 const FIRST_FRIDAY = 6;
 
@@ -46,4 +47,9 @@ export function passOutCost(dayPayCents: number): number {
 // The first Friday of a run. A new run starts on the Monday of day 2, and an eviction starts a new run.
 export function isFirstFriday(dayMinutes: number): boolean {
     return Math.floor(dayMinutes / MINUTES_PER_DAY) === FIRST_FRIDAY;
+}
+
+// Friday to Sunday is the weekend: more New Yorkers (src/data/newYorkers.ts).
+export function dayKind(dayMinutes: number): DayKind {
+    return ['FRI', 'SAT', 'SUN'].includes(weekdayName(dayMinutes)) ? 'weekend' : 'weekday';
 }

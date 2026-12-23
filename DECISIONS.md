@@ -322,3 +322,8 @@ The numbers are in `src/data/housing.ts`, the rules in `src/logic/rent.ts`, and 
 
 1. **Minigames show the day of the week and no time.** `addWeekday` (`src/ui/WeekdayLabel.ts`) replaces `addGameClock`, in the same place in each panel. This replaces items 1 and 5 of "The game clock in every minigame". The street HUD keeps the time, and each shift keeps its own countdown.
 2. **On the first Friday, each shop owner talks about the New Yorkers first,** then says their usual lines (`FIRST_FRIDAY_LINES` in `src/data/dialogue.ts`). It lasts all day, at open, locked and "coming soon" shops. An eviction starts a new first week, so the lines come back.
+
+## The same New Yorker odds in every shop (2026-12-23, decided with Meghan)
+
+1. **1 in 10 customers Monday to Thursday, 1 in 3 Friday to Sunday,** at SoCo, Coco's, Steam and GB Eats, at every level. The numbers are in `src/data/newYorkers.ts`, and `dayKind` (`src/logic/day.ts`) reads the day from the save. Before, SoCo, Coco's and Steam always used 1 in 10, and GB Eats used 1 in 5 on weekends until level 5.
+2. **GB Eats now has 4 levels.** Level 5 only added more New Yorkers, so it had nothing left to change.
