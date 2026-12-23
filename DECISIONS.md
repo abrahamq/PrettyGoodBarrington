@@ -2,6 +2,17 @@
 
 Choices that `docs/PLAN.md` does not cover. Each entry says what we chose and why.
 
+## Minigames
+
+Each minigame has its own file. Add a new minigame decision to that file, not here.
+
+- [Scoop Stack](docs/decisions/scoop-stack.md)
+- [Breakfast Rush](docs/decisions/breakfast-rush.md)
+- [Curtain Call](docs/decisions/curtain-call.md)
+- [Trim the GB](docs/decisions/trim-the-gb.md)
+- [Coco's Candy Shop](docs/decisions/cocos-candy-shop.md)
+- [Steam noodle bar](docs/decisions/steam-noodle-bar.md)
+
 ## Phase 0: Scaffold (2026-09-27)
 
 1. **Scaffold source.** We copied the official `phaserjs/template-vite` (JavaScript) repo. `npm create @phaserjs/game@latest` downloads this same template, but it needs interactive answers that an automated shell cannot give. We removed the demo scenes, the demo images, and `log.js`. `log.js` sent a usage ping to `gryzor.co` on each dev and build run.
@@ -57,43 +68,6 @@ Choices that `docs/PLAN.md` does not cover. Each entry says what we chose and wh
 13. **On-screen d-pad.** Off by default, turned on in Options, stored as `dpad` in `msq-settings`. It adds an A button for talking. It hides while dialogue is open. Replaced by the joystick (2026-11-05).
 14. **Small choices.** Escape goes back to the Title menu (a desktop shortcut). The player's facing is kept in memory across a minigame, not in the save. NPCs draw above decor, so shopkeepers show in front of their door art.
 
-## Phase 3: Scoop Stack (2026-09-28)
-
-1. **Numbers.** A scoop lands if it is within 7 px of the top scoop's current position. The stack topples at 20 wobble. The sliding scoop moves ±44 px at 60 px/s, plus 15 px/s for each scoop already stacked, and falls at 180 px/s. All tuning numbers are in `SCOOP_STACK` in `src/logic/scoopStack.ts`.
-2. **Wobble settles over time** (2 per second). The plan did not say whether wobble goes down. With settling, the mockup's tip "Drop when the cone stops swaying" has a real choice behind it: waiting steadies the stack but uses up the 30 seconds.
-3. **Sway.** Amplitude = wobble × 0.35 × (1 + 0.25 × scoops), at most 10 px, on a 1.4-second cycle. Higher scoops lean further, and a landing is measured against where the top scoop is at that moment.
-4. **The fifth scoop can still topple the stack.** The topple check comes before the win check.
-5. **Score** = 100 per scoop, plus 10 per whole second left on a win (at most 800). A score of 0, for example from quitting, is not saved as a best score, so the passport shows no score instead of 0.
-6. **HUD at 8px.** Changes from `SoCo.dc.html`: no subtitle under SCOOP STACK; the flavor board shows swatches with marks instead of names, and a gold arrow points at the current flavor; the tip panel shows "NEXT: <flavor>" plus a tip that changes with the wobble; [B] QUIT and [A] DROP are stacked at the bottom right; the framed picture is gone (the HUD would cover it), and there is one lamp over the cone.
-7. **Input.** A tap anywhere drops the scoop, and so do Space, Enter, Z, and A. Escape, Backspace, X, B, or [B] QUIT leave without a stamp.
-8. **Ending.** A spill drops the missed scoop onto the floor; a topple tips the scoops toward the side the stack leans. A banner shows the result and score for 1.8 seconds, then the game returns to the street. Quitting also shows the scooper's "try again" line.
-9. **New UI parts.** `src/ui/Button.ts` (primary and secondary styles from the mockups) and `src/ui/ProgressBar.ts` (the TIME bar).
-
-## Phase 4: Order Up! (2026-09-28)
-
-1. **Cooking.** Only the side facing down cooks. Doneness comes from the total cooking time: rare at 3 s, medium at 6 s, well at 9 s. One side alone burns at 6 s, so burning always comes from one side. A well-done patty needs its one flip between 3 s and 6 s. A blinking "FLIP!" appears when the bottom side passes 4.5 s.
-2. **Taps.** A tap on a grill spot does one of these: add a patty (empty spot), flip it (first tap), serve it to the oldest ticket (second tap), or toss it (burnt). With no ticket waiting, the patty stays on the grill. There is no drag-to-plate; the plan offered it only as an alternative to the second tap.
-3. **Tips.** The right doneness pays $3 plus 50 cents per extra, times the share of patience left, rounded to a quarter. The wrong doneness pays $0, and the ticket is gone. Extras (cheese, fries) change only the tip. Tips are stored in cents (`save.tips`), so totals stay exact.
-4. **Tickets.** The round starts with 1 ticket; a new one comes every 7 s, up to 3 on the rail. Each has 25 s of patience; when it runs out, the ticket leaves with no tip. Tickets come from a seeded random generator, so tests are repeatable; the game seeds it from the clock.
-5. **Balance.** A near-perfect scripted player earned $39 in 90 s, so the $10 goal is forgiving. The tuning numbers are in `ORDER_UP` in `src/logic/orderUp.ts`.
-6. **Result and tips.** `MinigameResult` has an optional `tips` (in cents), added to the saved total whether the round is won or lost. Quitting gives up the round's tips.
-7. **HUD at 8px.** Changes from `GBEats.dc.html`: the title panel shows the tips and a round time bar (the mockup has no timer, but a 90-second round needs one), and no subtitle; tickets hang at slightly different heights instead of being rotated (rotation blurs pixel art); each ticket shows #, RARE/MED/WELL with a color swatch, extras icons, and a patience bar that goes teal, amber, then red; a gold strip marks the oldest ticket; each patty has a label (RAW, RARE, MED, WELL, or TOSS when burnt); the action button's label follows the selected spot ([A] ADD, FLIP, SERVE, TOSS); the spatula is left out.
-8. **Keyboard.** Left and Right pick a grill spot, 1-4 act on a spot directly, and Space, Enter, Z, or A act on the picked spot. Escape, Backspace, X, or B quit.
-9. **Shared UI.** `src/ui/Banner.ts` (the end-of-round banner, now used by both minigames) and `src/ui/Popup.ts` (rising text like "+$2.75"). `Button` gained `setLabel`.
-
-## Phase 5: Curtain Call (2026-09-30)
-
-1. **Music made in code.** "Opening Night" is played by a small Web Audio synthesizer (`src/audio/synth.ts`): drums from noise and pitch sweeps, triangle-wave bass and chords, and a square-wave lead. No recordings or existing songs; see `CREDITS.md`. The chords follow a common I-vi-IV-V pattern (C, Am, F, G).
-2. **The chart drives the melody.** Every chart note plays a lead note at the same moment (lane picks the chord tone: left root, down third, up fifth, right octave), so the notes you tap are the melody you hear and cannot drift apart. A test checks this for every note.
-3. **The chart.** `src/data/charts/openingNight.json`: 112 BPM, 68 notes on whole beats from beat 8 to beat 104 (about 56 seconds), no two notes closer than one beat, no chords. Bars 0-1 are a drum count-in with clicks. The file follows the plan's format (`bpm`, `offsetMs`, `notes: [{ beat, lane }]`), plus a `title`.
-4. **Timing.** Song time comes from the AudioContext clock. A tap is timed from its browser event timestamp, moved onto the audio clock, so a late frame does not make a tap late. Great is within 50 ms, Good within 100 ms (configurable in `CURTAIN_CALL.windows`); a note more than 100 ms late is a Miss. A tap with no note in reach does nothing (no penalty).
-5. **Calibration.** The offset (`audioOffsetMs` in `msq-settings`, -300 to +300 ms) is added to the latency the browser reports (`baseLatency + outputLatency`, where available). Positive means the player hears the music late, so notes are drawn and judged that much later. Options > CALIBRATE opens a metronome screen: tap along, and USE sets the offset to your average (rounded to 10 ms), or nudge it with -10 and +10.
-6. **Scoring.** Great 100 points, Good 50. Applause starts at 50%: +4 per Great, +2 per Good, -8 per Miss, kept between 0 and 100. The show ends 2 seconds after the last note, and 60% applause wins. A tick on the applause bar marks 60%; the bar turns teal above it.
-7. **Controls.** Left, Down, Up, Right, or D, F, J, K. On touch, each lane is a tap zone, and the two outer lanes stretch to the screen edges for thumbs; the scene allows 3 fingers at once.
-8. **Audio unlock.** Phaser unlocks Web Audio on the first touch, click, or key press on the page, which is the Title screen's PRESS START. If Web Audio is not running when a song starts, Curtain Call plays silently on the page clock instead, so it never freezes.
-9. **HUD at 8px.** Changes from `Mahaiwe.dc.html`: the title panel reads CURTAIN / CALL with no subtitle; score and combo are stacked on four lines; the applause panel sits at the bottom left, next to [B] QUIT.
-10. **Placeholders removed.** All three minigames are real now, so the Phase 2 placeholder scene is gone.
-
 ## Leaderboard (2026-09-30)
 
 1. **A Rails API in `server/`.** You asked for Ruby on Rails. It is API-only (`rails new --api --minimal`), with SQLite, in this repo so one commit can change both sides. The plan's "No server" rule now says the game must work fully without it. Design: `docs/superpowers/specs/2026-09-30-leaderboard-design.md`.
@@ -122,18 +96,6 @@ Choices that `docs/PLAN.md` does not cover. Each entry says what we chose and wh
 2. **Trade-off.** The PNGs now replace `people.ts` for characters, so code edits to that art no longer show in the game. To go back to code art for one character, delete its PNG and run `npm run export:sprites`.
 3. **The script never overwrites a file that exists**, so a re-run cannot erase your painting. `build:map` is different: it overwrites `tiles.png`. Painted art takes longer to make again than a Tiled edit.
 4. **One drawing path.** `drawPlayerSheet` and `drawNpc` moved into `people.ts`. The game draws with them on a Graphics object, and the export script draws with them on a pixel buffer, the same way the tileset works (Phase 2 decision 3).
-
-## Jack and Trim the GB (2026-10-02)
-
-1. **A side game, not a ninth stamp.** Jack mows the lawn at the east end of the map, north of Main Street, beside the GB hedge with a flagpole between the letters. Talking to him ("Help me trim these bushes?") offers Trim the GB. It earns no stamp, so the passport stays at 8 and the leaderboard does not change. The save keeps the best score in a new `sideBests` field (`src/data/sideGames.ts` lists the side games). Older saves load with no side-game scores; the version stays at 1.
-2. **Jack is painted only, and stands still.** His art is `public/assets/sprites/jack_sprite.png`, two 20x22 frames stacked. Boot loads it as a spritesheet, and the map shows only the top frame (a playtest asked for no animation; the PNG did not need editing). He is bigger than the 12x16 NPCs, so every NPC is now drawn centered on its tile with its feet on the tile's bottom row; the 12x16 ones land exactly where they did before. He blocks one tile, and his art hangs over its edges. If the PNG is missing, he is not drawn (there is no code placeholder).
-3. **The map hedge is 6x3 tiles.** A playtest asked for it 3 times bigger than the first 2x1 version. Its 18 tiles (`hedge0x0` to `hedge5x2`) are cut from one 96x48 picture, made from the minigame's own letter shapes, squeezed to 65% wide and 50% tall, so the map and the minigame show the same GB. The flagpole (2 tiles) and flag stand between the letters, as in the minigame. Three trees on that lawn were removed to make room. New tiles are added at the end of the tileset, so the older town tiles keep their ids; `tiles.png` grew to 128x144. The hedge is also a sign you can read. On a phone-sized view, the HUD covers the flag when you stand next to Jack; it is decoration only.
-4. **You trim the edges.** A playtest asked to trace the outline of the letters, not their middle. The hedge is every pixel within 7 pixels of each letter's middle line; guide points sit about 2 pixels apart on its edge pixels, around the outside of each letter and around the two holes in the B. Dragging the clippers trims every guide point within 5 pixels, which is less than the hedge's half-width, so cutting one edge never trims the edge across from it. Trimming 95% wins, and the last few clumps fall off on their own. The 30-second clock starts at the first cut. Only the first finger trims, and lifting it between strokes costs nothing. The rules are in `src/logic/hedgeTrim.ts`.
-5. **Scoring.** Aim is measured over every pixel the clippers travel: 100% within 3 pixels of the edge, falling to 0% at 10. A win scores 1000 x aim, plus 10 per whole second left (a fast, perfect trace scores about 1200). Running out of time scores 1000 x aim x the share trimmed, with no time bonus. Quitting scores 0 and saves nothing.
-6. **The hedge is painted pixel by pixel.** It changes as you trim, so the scene repaints a canvas texture whenever another guide point is trimmed. Each pixel belongs to its nearest guide point: untrimmed, it is shaggy (mottled leaves that spill past the edge in clumps, about 1-8 pixels); trimmed, it is neat (a flat face, a light top edge, a dark bottom edge, a shadow below). Dots about 5 pixels apart on the untrimmed edges show where to trace.
-7. **Keyboard.** The plan asks for every game to work with a keyboard. Arrow keys or WASD steer the clippers from the top of the G at 60 pixels per second, and they cut wherever they go. Escape, Backspace, X, or B quit, as in the other minigames.
-8. **Results.** At the end, the HUD hides and a card above the hedge shows the time, the aim, and the score (with BEST! for a new best), so the finished GB stays in view. After 3.2 seconds you are back next to Jack.
-9. **Jack's verdict.** He says one of three lines with your score, picked by how the round went: "Could be better... you only scored X." when the time ran out, "Not bad, you scored X." for a finished round scoring 1000 or more (`greatScore` in `src/data/sideGames.ts`), and "Those look okay, you got X points." for any other finished round. The results card still shows your best.
 
 ## Joystick (2026-11-05)
 
@@ -180,16 +142,6 @@ Choices that `docs/PLAN.md` does not cover. Each entry says what we chose and wh
 14. **Deploys are by hand.** `npm run deploy` in `worker/`. A deploy from GitHub Actions needs a Cloudflare API token as a repo secret, and is not set up.
 15. **The game gets the address from a repo variable.** `deploy.yml` passes `vars.LEADERBOARD_URL` to the build as `VITE_LEADERBOARD_URL`. With no variable, the build looks for port 3030 on the page's host, as before.
 
-## Breakfast Rush redesign (2026-12-13)
-
-1. **Read the food, not a meter.** All cook bars, patience bars, and the round's tip line are gone. Doneness shows only in the sprites; toast that is down shows only as smoke.
-2. **A bigger menu.** Bacon or sausage; three breads (white, whole wheat, pumpernickel since issue #28; first rye, sourdough, white), each not toasted, toasted, or burnt; eggs over easy, over medium, or over hard (raw is bluish white); and home fries from a two-basket fryer. One egg per plate.
-3. **Three plates, served by dragging.** The SERVE button is gone. A finished plate is dragged into the serve pass along the bottom edge. The trash chute sits next to QUIT (a trash can since issue #28).
-4. **Scoring.** Perfect: $3 tip. Wrong doneness: $1 tip. Anything burnt or one wrong item: no tip. Two wrong items: no pay. Nothing is sent back. A shift's result is plates served plus bonus tips. Undercooked non-egg items (raw meat or fries, wrong toast level) count like a poorly cooked egg; this is a guess, not settled.
-5. **New Yorkers.** TO GO tickets with a taxi tape that ticks down over 35 s, then three red flashes and a walk-out. They tip $5 or $2. These numbers are first guesses; difficulty still needs tuning.
-6. **Open question: the passport stamp.** The old rule was "serve 5 plates in 2 minutes". The new design has no plate target yet. Pick one before building the stamp.
-7. **The mockup is a working prototype.** `docs/mocks/GBEats.dc.html` runs in the Design canvas's Play mode. Its script is a reference for the rules, not code to copy: the game's version belongs in `src/logic/breakfast.ts` with tests.
-
 ## One Worker on prettygoodbarrington.app (2026-12-13)
 
 1. **One Worker serves the game and the API.** You asked for the frontend and the Worker on `prettygoodbarrington.app`, then picked one Worker over two hosts. The Worker's static assets are the built game (`dist/`), and only `/api/*` runs code. Requests for the game's files are free and are not counted.
@@ -217,26 +169,6 @@ Choices that `docs/PLAN.md` does not cover. Each entry says what we chose and wh
 2. **Audio unlock is now the first menu pick.** Phaser unlocks Web Audio on the first touch, click, or key press on the page. That was PRESS START; it is now the tap or key that picks a menu row. Curtain Call still plays on the page clock if Web Audio is not running.
 3. **`onFirstInput` is removed.** Only PRESS START used it, so `src/ui/input.ts` is gone.
 
-
-## Coco's Candy Shop (2026-12-13)
-
-1. **Coco's replaces Town Hall.** It stands on Town Hall's lot on Main St, pink with white trim, and takes `townhall`'s place in `stops.ts`, so there are still 8 stops. Nothing else on the map moves. (Map change: PR #17. In the same PR, SoCo becomes tan, black and white.)
-2. **No passport stamp.** A shift never stamps. Stamps go away in Phase 14 anyway.
-3. **Pay is worked out and shown, and goes nowhere.** Nothing banks it until money and days are in the save (Phases 11–12). It is in cents: $3 × the order's level, ×1.5 for a perfect bag, $0 when upset.
-4. **No days yet.** The HUD always says Monday, so every shift is a weekday shift: 8 customers, 1 in 10 an NY visitor. There is no NEXT DAY; the end screen goes back to the map. The weekend numbers (10 customers, 1 in 3) wait for Phase 13.
-5. **Levels still move.** 5 perfect bags up, 2 upset in a row down, 1–6 for the player, 7 for NY visitors only. The level is saved between visits.
-6. **Every jar tap is final.** There is no Empty Bag button. This answers the spec's open question.
-7. **The ×n count stays.** A small count by the bag shows how many candies have gone in.
-8. **No patience cue for now.** Filling the bag has no time limit.
-9. **Keyboard: a cursor over the jars.** Arrow keys move a highlight over the 2×5 jars and A drops a candy. There are no number-key shortcuts.
-10. **Rules first.** `src/data/candyShop.ts` holds every number, `src/logic/candyShop.ts` the rules, with tests in `tests/candyShop.test.ts`. Time is passed in (`updateCandyShop(state, deltaMs)`), so tests play a whole shift without a clock. Orders and NY visitors come from a seeded generator, now shared in `src/logic/random.ts` (moved out of `orderUp.ts`).
-## Coco's Candy Shop: steady timing, tap to start, 2-minute shift (2026-12-17, issue #38)
-
-1. **The pop-up time is 4.0 s at every level.** It used to shrink from 4.0 s to 1.6 s. Bigger orders make the levels harder; the candy counts and doubles are unchanged. (Two customers at once from level 4 was tried and dropped.)
-2. **A jar tap hides the order.** Tapping a jar (or pressing A) while the bubble shows ends the pop-up time at once, and that tap counts as the first candy.
-3. **A shift lasts 2 minutes, not 8 customers.** Customers keep coming until the shift clock passes 2:00; then no one new walks in, but the customer at the counter is served (filling a bag has no time limit, so a bag is never cut off). The HUD shows the time left counting down in place of GUEST n/8, red for the last 30 seconds. Point 4 of the first Coco's entry (8 customers a shift) no longer applies.
-4. **Layout.** The shift clock and the pay moved to one panel in the top right corner (TIME 1:59 over PAY $0.00); the bottom left is empty now. The counter (with the bag, register and glass) sits 16 pixels lower than in the mockup, and the window and its awning move down 16 and grow 16 taller, so the order bubble has more room above the customer.
-
 ## Pull request previews (2026-12-14)
 
 1. **Cloudflare Workers Previews.** You asked for an environment for each branch. `wrangler preview` makes a named copy of the Worker with the game's files and the API on one address, so it matches the live setup. The feature is in open beta.
@@ -247,79 +179,9 @@ Choices that `docs/PLAN.md` does not cover. Each entry says what we chose and wh
 6. **No previews for forks.** GitHub gives a fork's pull request no secrets.
 7. **A second small config file.** `wrangler d1 migrations apply` does not read the `previews` block, so `worker/wrangler.preview-db.jsonc` names the test database for `npm run migrate:preview`. The id is in two files.
 
-## Coco's Candy Shop (2026-12-13)
-
-1. **Coco's replaces Town Hall.** It stands on Town Hall's lot on Main St, pink with white trim, and takes `townhall`'s place in `stops.ts`, so there are still 8 stops. Nothing else on the map moves. In the same change, SoCo becomes tan, black and white.
-2. **No passport stamp.** A shift never stamps. Stamps go away in Phase 14 anyway.
-3. **Pay is worked out and shown, and goes nowhere.** Nothing banks it until money and days are in the save (Phases 11–12). It is in cents: $3 × the order's level, ×1.5 for a perfect bag, $0 when upset.
-4. **No days yet.** The HUD always says Monday, so every shift is a weekday shift: 8 customers, 1 in 10 an NY visitor. There is no NEXT DAY; the end screen goes back to the map. The weekend numbers (10 customers, 1 in 3) wait for Phase 13.
-5. **Levels still move.** 5 perfect bags up, 2 upset in a row down, 1–6 for the player, 7 for NY visitors only. The level is saved between visits.
-6. **Every jar tap is final.** There is no Empty Bag button. This answers the spec's open question.
-7. **The ×n count stays.** A small count by the bag shows how many candies have gone in.
-8. **No patience cue for now.** Filling the bag has no time limit.
-9. **Keyboard: a cursor over the jars.** Arrow keys move a highlight over the 2×5 jars and A drops a candy. There are no number-key shortcuts.
-10. **Rules first.** `src/data/candyShop.ts` holds every number, `src/logic/candyShop.ts` the rules, with tests in `tests/candyShop.test.ts`. Time is passed in (`updateCandyShop(state, deltaMs)`), so tests play a whole shift without a clock. Orders and NY visitors come from a seeded generator, now shared in `src/logic/random.ts` (moved out of `orderUp.ts`).
-
-## Phase 9, part 2: Breakfast Rush (2026-12-13)
-
-Plan: the Claude Doc "Breakfast Rush: build plan".
-
-1. **Money is worked out but kept nowhere.** A shift pays $3 a paid plate times how good it was (perfect x1.5, wrong doneness x1.25, burnt or one wrong item x1, two wrong items $0), and New Yorkers pay double, like Coco's. The end box shows SHIFT PAY. The scene hands back `{ stopId: 'gbeats', passed: false, score }` with no `tips`, so there is no stamp and the saved tips don't change. The score is plates served, so the best score still goes up. This replaces the tip table in PLAN.md Phase 4.
-2. **GB Eats lines.** The grill cook talks about breakfast, and both endings thank you for the shift, since `passed` is always false until stamps or pay exist.
-3. **Timings from playtesting** (the first numbers were too hard): eggs 10 s a stage; bacon crispy 8-20 s; sausage browned 10-22 s; toast 8-20 s, with grey smoke for its last 4 s; home fries golden 10-30 s (the note said burnt at 20; 30 matches the golden range); a 3-minute shift with a red time bar in the last 30 s; the New Yorker flash is 5 s. A scripted player who cooks one plate at a time serves about 5 plates.
-4. **New Yorker odds follow Coco's:** 1 in 10 Monday-Thursday, 1 in 3 Friday-Sunday, by the in-game weekday (`weekdayName` in `src/logic/clock.ts`). The first three tickets are always the prototype's, with a New Yorker third.
-5. **Tap targets.** Seven prototype hit boxes were smaller than 24 game pixels. Each grows to at least 24x24 around its center, and the closest center wins where grown boxes overlap (`src/logic/breakfastTargets.ts`).
-6. **No ticket tilt and 8px text.** Tickets hang at 0, 2 and 1 px down instead of rotating. All text is Press Start 2P 8px; the title panel drops its subtitle and shows PAY and SERVED on two lines, and stamps show the word and the pay on two lines.
-7. **Rules the prototype left open.** A ticket that shows a stamp, or whose New Yorker is leaving, takes no plate. Food keeps cooking in the hand and stops on a plate. A walked-out ticket's plate keeps its food for the next order. QUIT goes back to the street; the end box has PLAY AGAIN and DONE.
-8. **Art is generated.** `npm run art:breakfast` reads the prototype's SPR table and its first SVG and writes `src/art/breakfast.ts`, plus the colors it needs into a marked block of SCENERY (named after where they are first used, such as `kitchen12`). Run it again after the mock changes.
-9. **Look changes from playtesting,** made in the design canvas first and copied into `docs/mocks/GBEats.dc.html`: the toaster is 20 px shorter so the smoke can be 28x40; white oil flecks appear on bacon, sausage and home fries once they are ready and spray past them, at 3 frames a second when ready, speeding up to 16 just before they burn, then staying at 16 (`sizzleFrame`).
-10. **Sound,** made with Web Audio in `src/audio/kitchenSounds.ts`: a sizzle when food goes on the griddle or in the fryer, a click when a slice goes down, a pop when it comes up, the serve bell, and a thud in the trash.
-11. **Order Up! is gone,** with its scene, rules, art, tests and textures. `formatDollars` moved to `src/logic/money.ts` and the random generator to `src/logic/random.ts`.
-12. **Plates are not tied to tickets** (changed after playtesting). A served plate goes to the open ticket it fits best: the best result, then a New Yorker, then the order that has waited longest (`matchTicket`). A plate that fits nothing goes to the order that has waited longest, as no pay, never to a New Yorker ahead of it. While a plate is held, its ticket lights up gold. The plate number tags and the ON PLATE tab are gone.
-13. **Not built yet:** `MinigameShell`, and keyboard cooking (the keyboard only quits, and plays again from the end box).
-
-## Breakfast Rush: toast and trash (issue #28, 2026-12-16)
-
-1. **Three breads in one cartoon shape.** White, whole wheat and pumpernickel replace rye, sourdough and white. Every slice is the classic cartoon slice (a rectangle with a wider rounded cap), 22x20, so only color tells breads apart: wheat and pumpernickel have specks. Each loaf on the shelf is its plain slice seen face on, with three slices stepping back behind it. The loaves can't be taller: the order tickets hang just above that shelf.
-2. **The mock is still the source.** The new slices, loaves and can were drawn as pixel grids and written into `docs/mocks/GBEats.dc.html` (the SPR table and the backdrop SVG), then `npm run art:breakfast` regenerated `src/art/breakfast.ts` and the palette block, so the mock stays the source.
-3. **Bigger toast hit areas.** Each loaf's box is its whole share of the bread shelf, edge to edge, from y 74 down to the toaster (46x44, was 44x24). Each toaster slot owns a 30-pixel column from y 118 to 190: with the slice up, the top half takes the slice and the bottom half pushes the lever; with the slice down, the whole column pops it. Bread drops onto an empty slot anywhere in its column.
-4. **A trash can, not a chute.** The black chute is gone. A 38x52 steel trash can sits between the third plate and QUIT, and its hit box is that whole stretch of counter (318, 200, 78x70).
-5. **Griddle shelf order.** Left to right: sausage tray, bacon pack, egg carton, so the meat sits over the meat rows and the eggs over the egg spots. Their hit boxes moved with them.
-
-## Scoop Stack orders (2026-12-13, issue #20)
-
-1. **One customer per round, one order of five flavors.** The order is random and reads from the bottom scoop up. No flavor comes twice in a row, so the player picks again before every drop. `randomOrder` in `src/logic/scoopStack.ts` takes the random function, so tests give it a fixed one.
-2. **The player picks the flavor.** A tap on a row of the flavor board picks it; so do Up/Down, W/S, and 1-4. The chalk box now goes around the whole row of the picked flavor. The first flavor on the board is picked at the start, and the pick stays after a drop.
-3. **A wrong flavor that lands loses the run** (WRONG FLAVOR!), as a spill does. A scoop that is wrong and also misses counts as a spill. The wrong scoop earns no points.
-4. **A falling scoop keeps its flavor.** A pick during the fall is for the next scoop, so a fast player can pick ahead.
-5. **The STACK panel is now ORDER, and it shows the finished cone.** The panel is taller (160 pixels) and holds a picture of the cone as the customer wants it, at the size of the real one, so the player compares the two. A red arrow and the flavor's name sit beside the scoop that is wanted next, and move up as the stack grows. The tip panel reads "WANTS: <flavor>", and says PICK IT ON THE BOARD while another flavor is picked. The HUD scoop icons and three of their colors are gone; the picture uses the real scoop sprites.
-6. **The display case is gone.** Its five tubs were boxes of flavor colors under the flavor board, and they looked like something to tap.
-7. **Not done here:** a customer to look at, and more than one customer per round. Customers and New Yorkers come with the shift conditions of Phase 13.
-
 ## Clock in 10-minute steps (issue #32, 2026-12-17)
 
 1. **Only the HUD steps.** `clockText` rounds the time down to `CLOCK_STEP_MINUTES` (10), so the clock reads 2:00, 2:10, 2:20, ... and changes every 20 real seconds. Underneath, `dayMinutes` still counts every game minute at the same speed, so the sky tint still fades smoothly, the save still happens every 5 game minutes, and old saves load as they are.
-
-## Scoop Stack shifts and levels (2026-12-17)
-
-1. **A 2-minute shift of customers instead of one 30-second cone.** Meghan asked for Scoop Stack to be harder and to level up like Coco's Candy Shop, and for the shift to run on a 2-minute clock (3 minutes felt too long) rather than a set number of customers. Customers keep coming until the clock runs out; a cone still unfinished then pays nothing and doesn't move the level. 6 good cones stamp the passport; 3 good cones level the player up (Coco's needs 5 perfect bags), and 2 ruined cones in a row level them down, as at Coco's.
-2. **More scoops per level, a flat 50¢ a scoop, and a neat bonus.** Orders grow from 3 scoops at level 1 to 7 at level 5, so bigger orders pay more. Meghan chose a flat 50¢ a scoop over a per-level rate, plus a bonus for good alignment: each scoop landing within 3.5 px (about a quarter of the landing tolerance) adds 10¢, or 25¢ from an NY visitor. A level-1 cone pays $1.50, the same as a perfect level-1 bag at Coco's at $1 a level.
-3. **Patience per scoop instead of a 30-second clock.** Meghan set locals at 5 s per scoop ordered and NY visitors at 4 s, so bigger orders get more time. NY visitors come at Coco's odds (1 in 10), order one level up, and show their patience as a taxi-tape strip like Breakfast Rush's; locals get a teal strip in the same place.
-4. **Big orders squeeze in the ORDER panel.** An 8-scoop order would run into the ORDER label at the full 13px step, so the picture's scoops step closer (down to 8px) for orders over 5.
-5. **Stricter topple for 3 scoops.** Three landings can barely reach the usual topple wobble of 35, so a level-1 cone never toppled. A 3-scoop order now topples at 20, at Meghan's request.
-6. **Score.** 100 points per matching scoop across the shift; the old time bonus went with the 30-second clock.
-
-## Steam noodle bar (2026-12-20)
-
-1. **A ninth stop that never stamps.** Steam is a hand-pulled noodle bar, added to `stops.ts` after the eight passport stops. Like Coco's it pays but never stamps, so the passport still counts 8. On the map it stands on the north side of Main Street between Coco's and GB Eats (see the downtown layout below): a narrow grey building, 5 tiles wide, with dark grey edges and roof, orange-shuttered upstairs windows, a white name board with orange letters, an orange scalloped band under the sign, one orange-framed noodle window and a reddish-orange door. The noodle cook (`npc-noodlecook`, orange shirt, black apron, white headband) stands in the door and offers a shift; after a full shift they name the pay (`NoodleShopResult`). The level starts at 1 every shift, so nothing is saved.
-2. **The prototype is the source.** `docs/mocks/SteamNoodles.html` is the playable prototype every rule and number came from, tuned in playtesting on 2026-12-20. Its numbers are in `src/data/noodleShop.ts`.
-3. **One step on screen at a time:** pull, pour, toppings, with a PULL → POUR → TOP tracker. One ticket at a time.
-4. **Pull.** Tap while the dough is stretched tight (a black TAP shows) to double the strands; off the beat it snaps back to 1. There is no Done button: the noodles must reach 128 strands (silky), then drop into the bowl by themselves. The words THICK, MEDIUM, FINE, SILKY show progress instead of a count.
-5. **Pour.** The Stardew-fishing-style hold mechanic: hold to push the jug right, let go and it drifts left, starting in the middle and drifting slowly at first. The bowl wanders the counter. 5 s of on-target pouring fills it; 85% or more on target is a clean pour, under 40% messy.
-6. **Toppings.** The 8 ingredients sit in a row; a tap drops one straight down, and it lands only if the bowl, sweeping end to end at a steady speed, is under it. A miss can be dropped again. Three in and the bowl serves itself; there is no Serve or Toss button.
-7. **Pay.** Every served bowl pays $1.50. All three right adds a $0.50 tip, $0.50 more for a clean pour, half for a messy one, double for a New Yorker. Out of time after the drop, the customer takes the bowl as it is: paid without a tip if two of three are in, otherwise nothing. Out of time while still pulling, they leave. Noodle fineness earns nothing extra: silky is required.
-8. **Difficulty only in timing and the bowl.** Each level (every 3 perfect, non-messy bowls, up to 6) speeds up the pull rhythm, narrows its window, and makes the bowl faster and jumpier. Every customer has the same 56 s of patience. Weekday and weekend differ only in New Yorker odds (1 in 10, 1 in 3); with no days yet, every shift is a weekday.
-9. **Sound** reuses Breakfast Rush's kitchen sounds: a pop for a good pull, a thud for a snap or miss, a sizzle when an item lands, the bell on serve.
 
 ## Downtown layout and storefronts (2026-12-20, decided with Meghan on the art canvas)
 
@@ -379,4 +241,3 @@ You asked for this ahead of the plan (Phase 14 came after rent). The parts of Ph
 
 1. **The logged-in name no longer shows at the top left of every screen.** You asked for this. The `PlayerName` scene is deleted. The Title menu's `ACCOUNT: NAME` row and the Account screen still show who is logged in.
 2. **The street name stays.** The issue says "the name at the top left". The Overworld also shows the street name there; this change reads the issue as the player's name and leaves the street label alone.
-

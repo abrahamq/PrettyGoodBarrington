@@ -3,7 +3,7 @@
 // Fill the bag: tap a jar; or move the cursor with the arrow keys and press A, Space, Enter, or Z. A tap while the
 // order shows hides it.
 // Quit: tap [B] QUIT, or press Escape, Backspace, X, or B.
-// There are no days yet (DECISIONS.md, "Coco's Candy Shop"): every shift is a Monday shift, and the pay is shown
+// There are no days yet (docs/decisions/cocos-candy-shop.md): every shift is a Monday shift, and the pay is shown
 // but not kept. The level the player ends on goes back to the Overworld, which saves it for the next visit.
 import { Scene, type GameObjects, type Input } from 'phaser';
 import {

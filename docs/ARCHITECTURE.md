@@ -309,7 +309,7 @@ flowchart TB
     m5["5. Remaining stops (PLAN Phase 8)<br/>new:minigame template; Dough Toss, Popcorn Panic, 3 more; New Yorkers, Fri to Sun profiles"] -->|gate: 4 weeks balance in the bot playtest| done((done))
 ```
 
-Each milestone ends the PLAN.md way: `npm test` and `npm run build` pass, a commit per step, and new choices logged in `DECISIONS.md`. Milestone 1 changes no visuals, so it can be checked with tests alone; the old-save fixture is its gate.
+Each milestone ends the PLAN.md way: `npm test` and `npm run build` pass, a commit per step, and new choices logged in `DECISIONS.md` or the minigame's file in `docs/decisions/`. Milestone 1 changes no visuals, so it can be checked with tests alone; the old-save fixture is its gate.
 
 ## Open questions
 
