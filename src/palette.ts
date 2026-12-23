@@ -144,6 +144,19 @@ export const SCENERY = {
     strawberryOutline: '#b8566a',
     strawberrySeed: '#c94a60',
     mintOutline: '#4f9a86',
+    // The flavors unlocked at levels 3-5: cookie dough, birthday cake (tanner than vanilla, rainbow sprinkles),
+    // and Oreo (white with black crumbs).
+    doughSpot: '#c8955c',
+    cakeBatter: '#f4dfb2',
+    cakeShade: '#dcc08a',
+    cakeOutline: '#b8925a',
+    sprinkleBlue: '#6fb4e6',
+    sprinkleYellow: '#f2cf3c',
+    sprinklePurple: '#a987dc',
+    oreoCream: '#f8f6f1',
+    oreoShade: '#d6d1c8',
+    oreoOutline: '#99938a',
+    oreoCrumb: '#2a2427',
 
     // GB Eats kitchen (Breakfast Rush), from docs/mocks/GBEats.dc.html
     dinerGrout: '#ddd0b3',

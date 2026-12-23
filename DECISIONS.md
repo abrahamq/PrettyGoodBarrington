@@ -248,6 +248,12 @@ You asked for this ahead of the plan (Phase 14 came after rent). The parts of Ph
 1. **The logged-in name no longer shows at the top left of every screen.** You asked for this. The `PlayerName` scene is deleted. The Title menu's `ACCOUNT: NAME` row and the Account screen still show who is logged in.
 2. **The street name stays.** The issue says "the name at the top left". The Overworld also shows the street name there; this change reads the issue as the player's name and leaves the street label alone.
 
+## Scoop Stack flavor unlocks (2026-12-23)
+
+1. **Three new flavors unlock with the level.** Cookie dough (white with light and dark brown spots) at level 3, birthday cake (tanner than vanilla, rainbow sprinkles) at 4, Oreo (white with black crumbs) at 5. Meghan first asked for 3, 5 and 7, then chose 3, 4 and 5 because the levels stop at 5.
+2. **NY visitors order from the player's flavors.** They still want one more scoop, but not a flavor the player hasn't unlocked.
+3. **A taller, wider board, still top right.** Seven rows and BIRTHDAY CAKE needed room, so the board grew down and to the left (x 344-476, y 14-160, with the day's clock at its top). Meghan wanted it kept at the top right rather than moved below the sliding scoop's path, so the sliding scoop passes over its left edge. It is the same size at every level, and locked rows are blank: no swatch, no name and no hint, so new flavors just appear. Locked rows show a dimmed swatch and LEVEL n in chalk grey.
+
 ## Time passes in a minigame (2026-12-23, issue #45)
 
 1. **Each minigame takes a flat amount of game time,** at Meghan's request (`src/data/shiftTimes.ts`): Trim the GB 30 minutes; Coco's and Curtain Call 1 hour; Scoop Stack and Steam 2 hours; Breakfast Rush 3 hours. It does not depend on how long the round lasts in real time, so time on a start or end screen is free.
