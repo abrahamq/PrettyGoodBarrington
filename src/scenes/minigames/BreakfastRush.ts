@@ -24,6 +24,7 @@ import { colorNumber, type ColorName } from '../../palette.ts';
 import { bankPay, currentSave } from '../../state/session.ts';
 import type { MinigameResult } from '../../state/progress.ts';
 import { Button } from '../../ui/Button.ts';
+import { addGameClock } from '../../ui/GameClock.ts';
 import { Panel } from '../../ui/Panel.ts';
 import { floatText } from '../../ui/Popup.ts';
 import { ProgressBar } from '../../ui/ProgressBar.ts';
@@ -42,7 +43,7 @@ const ACT_KEYS = ['Space', 'Enter', 'NumpadEnter', 'KeyZ', 'KeyA'];
 const QUIT_KEYS = ['Escape', 'Backspace', 'KeyX', 'KeyB'];
 const DEPTH = { food: 1, basket: 2, smoke: 3, plate: 4, plateFood: 5, ticket: 10, hud: 12, outline: 14, held: 16, end: 30 };
 
-const TITLE = { x: 8, y: 7, width: 145, height: 58 };
+const TITLE = { x: 8, y: 7, width: 145, height: 70 };
 const TICKET = { x: 165, y: 11, width: 94, height: 64, gap: 6, drop: [0, 2, 1] };
 const TAPE_CELLS = 20;
 const STAMPS: Record<PlateResult, { word: string; color: ColorName }> = {
@@ -469,10 +470,11 @@ export class BreakfastRush extends Scene {
     private addTitlePanel(): void {
         const { x, y, width, height } = TITLE;
         new Panel(this, x, y, width, height, { shadow: true }).setDepth(DEPTH.hud);
-        addPixelText(this, x + 7, y + 7, 'BREAKFAST RUSH', 'ink').setDepth(DEPTH.hud);
-        this.timeBar = new ProgressBar(this, x + 7, y + 19, width - 14, 6, 'teal').setDepth(DEPTH.hud);
-        this.payText = addPixelText(this, x + 7, y + 30, '', 'teal').setDepth(DEPTH.hud);
-        this.servedText = addPixelText(this, x + 7, y + 42, '', 'ink').setDepth(DEPTH.hud);
+        addPixelText(this, x + 7, y + 19, 'BREAKFAST RUSH', 'ink').setDepth(DEPTH.hud);
+        this.timeBar = new ProgressBar(this, x + 7, y + 31, width - 14, 6, 'teal').setDepth(DEPTH.hud);
+        this.payText = addPixelText(this, x + 7, y + 42, '', 'teal').setDepth(DEPTH.hud);
+        this.servedText = addPixelText(this, x + 7, y + 54, '', 'ink').setDepth(DEPTH.hud);
+        addGameClock(this, x + 7, y + 7, 'ink').setDepth(DEPTH.hud);
     }
 
     // Ending

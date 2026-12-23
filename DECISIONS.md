@@ -237,6 +237,12 @@ You asked for this ahead of the plan (Phase 14 came after rent). The parts of Ph
 1. **CONTINUE is the first row, and NEW GAME is the second.** You asked for this. A player who comes back has the highlight on CONTINUE, so one press of Enter resumes the game and cannot open the "erase your save" question by accident.
 2. **With no save, CONTINUE stays in the first row, grey, and the highlight starts on NEW GAME.** The menu already skips a disabled row, so the rows do not move between a new player and an old one.
 
+## A level belongs to the character (2026-12-23)
+
+1. **Level progress carries over between shifts and days in every game with levels,** at Meghan's request: a level is a trait of the character. The save keeps the level and the progress toward the next one: Coco's `candyLevel` and `candyPerfects`, SoCo's `scoopLevel` and `scoopGood`, Steam's `noodleLevel` and `noodlePerfects`. Before, the progress went back to 0 after each shift, and Steam started at level 1 every time.
+2. **Bad streaks do not carry over.** Two upset customers or ruined cones in a row still move the player down a level, but that count starts over each shift.
+3. **A quit keeps the progress,** as it already kept the level. A new game starts at level 1. An old save keeps its levels and starts with no progress, and at level 1 at Steam.
+
 ## No player name in the corner (2026-12-23, issue #46)
 
 1. **The logged-in name no longer shows at the top left of every screen.** You asked for this. The `PlayerName` scene is deleted. The Title menu's `ACCOUNT: NAME` row and the Account screen still show who is logged in.
@@ -246,4 +252,16 @@ You asked for this ahead of the plan (Phase 14 came after rent). The parts of Ph
 
 1. **Three new flavors unlock with the level.** Cookie dough (white with light and dark brown spots) at level 3, birthday cake (tanner than vanilla, rainbow sprinkles) at 4, Oreo (white with black crumbs) at 5. Meghan first asked for 3, 5 and 7, then chose 3, 4 and 5 because the levels stop at 5.
 2. **NY visitors order from the player's flavors.** They still want one more scoop, but not a flavor the player hasn't unlocked.
-3. **A taller, wider board, still top right.** Seven rows and BIRTHDAY CAKE needed room, so the board grew down and to the left (x 344-476, y 14-146). Meghan wanted it kept at the top right rather than moved below the sliding scoop's path, so the sliding scoop passes over its left edge. It is the same size at every level, and locked rows are blank: no swatch, no name and no hint, so new flavors just appear. Locked rows show a dimmed swatch and LEVEL n in chalk grey.
+3. **A taller, wider board, still top right.** Seven rows and BIRTHDAY CAKE needed room, so the board grew down and to the left (x 344-476, y 14-160, with the day's clock at its top). Meghan wanted it kept at the top right rather than moved below the sliding scoop's path, so the sliding scoop passes over its left edge. It is the same size at every level, and locked rows are blank: no swatch, no name and no hint, so new flavors just appear. Locked rows show a dimmed swatch and LEVEL n in chalk grey.
+
+## The game clock in every minigame (2026-12-23, issue #43)
+
+1. **Every minigame shows the game clock, from the save in play.** Coco's said MONDAY on every shift, and the other minigames showed no day or time. Now `addGameClock` (`src/ui/GameClock.ts`) writes one line, for example `SAT  2:40PM`, and reads `dayMinutes` from the save every frame. It uses `clockText`, the same function as the street HUD, so the two always agree.
+2. **The clock is the first line inside each minigame's top right panel, above everything else in it.** You asked for the top right, inside the panel, at the top. Coco's (TIME and PAY), Curtain Call (SCORE) and Trim the GB (NEAT and AIM) each grew one line; the Trim the GB panel is also 14 pixels wider so the line fits. The Scoop Stack chalkboard and the STEAM sign are art, so each is one line taller (16 and 12 pixels). Breakfast Rush has a ticket in the top right corner, so its clock is the first line of the title panel at the top left. A first version drew its own panel at the bottom right, above [B] QUIT.
+3. **Coco's title panel says MAIN ST only.** Its NY visitor odds still do not follow the weekday (1 in 10 every day); that is a rule change, not a display change, and it stays for the day loop.
+4. **A shift's own countdown stays where it was.** TIME 2:00 is the shift clock; the line with the weekday is the game clock.
+5. **`tests/gameClock.test.ts` reads each minigame's source:** each must call `addGameClock` once and must not write a weekday name of its own.
+
+## Joystick on the right (2026-12-13)
+
+1. **The joystick and the A button swap sides.** The joystick sits at the bottom right and the A button at the bottom left (issue #29). This replaces the sides in "Joystick" item 1. Sizes and rules stay the same (`src/ui/TouchControls.ts`).

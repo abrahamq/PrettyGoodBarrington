@@ -24,6 +24,7 @@ import { PALETTE, colorNumber, type ColorName } from '../../palette.ts';
 import type { MinigameResult } from '../../state/progress.ts';
 import { bankPay } from '../../state/session.ts';
 import { Button } from '../../ui/Button.ts';
+import { addGameClock } from '../../ui/GameClock.ts';
 import { showBanner } from '../../ui/Banner.ts';
 import { Panel } from '../../ui/Panel.ts';
 import { addPixelText, centeredX, pixelTextWidth } from '../../ui/text.ts';
@@ -32,6 +33,8 @@ interface ScoopStackData {
     stopId?: StopId;
     // The player's saved Scoop Stack level.
     level?: number;
+    // Good cones so far toward the next level.
+    progress?: number;
 }
 
 // The mockup puts the cone between the two lamps, right of the HUD panels.
@@ -173,7 +176,7 @@ export class ScoopStack extends Scene {
 
     create(data: ScoopStackData): void {
         this.stopId = data?.stopId ?? 'soco';
-        this.shift = newScoopShift(data?.level ?? 1);
+        this.shift = newScoopShift(data?.level ?? 1, Math.random, data?.progress ?? 0);
         this.ended = false;
         this.stackSprites = [];
         this.orderSprites = [];
@@ -277,7 +280,7 @@ export class ScoopStack extends Scene {
         if (!this.ended) {
             this.ended = true;
             bankPay(this, this.shift.payCents);
-            this.finish({ stopId: this.stopId, passed: false, score: 0, scoopLevel: this.shift.progress.level });
+            this.finish({ stopId: this.stopId, passed: false, score: 0, scoopLevel: this.shift.progress.level, scoopGood: this.shift.progress.good });
         }
     }
 
@@ -369,6 +372,7 @@ export class ScoopStack extends Scene {
         const board = FLAVOR_BOARD;
 
         addPixelText(this, centeredX('FLAVORS', board.titleCenterX), board.titleY, 'FLAVORS', 'gold');
+        addGameClock(this, board.titleCenterX - 44, board.clockY, 'gold');
         for (const flavor of SCOOP_STACK.flavors) {
             const y = board.rowY[flavor];
             // Drawn from the font's own pixels, white on the chalkboard, so the names stay sharp on every screen.
@@ -528,7 +532,7 @@ export class ScoopStack extends Scene {
         const subtitle = `${shift.counts.good} CONES  ${formatDollars(shift.payCents)}`;
         showBanner(this, CONE_X, BANNER_TOP, title, subtitle, passed ? 'teal' : 'brick');
         this.time.delayedCall(END_DELAY_MS, () =>
-            this.finish({ stopId: this.stopId, passed, score: shift.score, scoopLevel: shift.progress.level }));
+            this.finish({ stopId: this.stopId, passed, score: shift.score, scoopLevel: shift.progress.level, scoopGood: shift.progress.good }));
     }
 
     // The missed scoop keeps falling past the stack and lands on the counter, beside the cone.

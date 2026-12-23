@@ -39,11 +39,12 @@ const COUNTER_FRONT: Pattern = {
 // Where the scene writes on the flavor board, and where each flavor's 10x8 swatch sits (top-left).
 export const FLAVOR_BOARD = {
     titleCenterX: 410,
-    titleY: 24,
+    clockY: 24,
+    titleY: 40,
     swatchX: 352,
     nameX: 366,
     rowY: {
-        vanilla: 46, darkChoc: 60, strawberry: 74, mintChip: 88, cookieDough: 102, birthdayCake: 116, oreo: 130
+        vanilla: 58, darkChoc: 72, strawberry: 86, mintChip: 100, cookieDough: 114, birthdayCake: 128, oreo: 142
     } as Record<Flavor, number>
 };
 
@@ -92,11 +93,11 @@ export const SHOP_BACKGROUND: Layer[] = [
     { color: 'pink', path: rectPath(204, 58, 4, 2) },
     { color: 'sunlight', path: rectPath(206, 42, 6, 6) },
 
-    // Flavor board, top right: a swatch per flavor. The scene writes FLAVORS and the names. Wide enough for
-    // BIRTHDAY CAKE; the sliding scoop (up to x 366 at y 42-59) passes over its left edge.
-    { color: 'wood', path: rectPath(344, 14, 132, 132) },
-    { color: 'flavorBoard', path: rectPath(348, 18, 124, 124) },
-    { color: 'flavorBoardLine', path: rectPath(358, 36, 104, 1) },
+    // Flavor board, top right: the day's clock, FLAVORS, then a swatch per flavor (the scene writes the clock and
+    // the names). Wide enough for BIRTHDAY CAKE; the sliding scoop (up to x 366 at y 42-59) passes over its left edge.
+    { color: 'wood', path: rectPath(344, 14, 132, 146) },
+    { color: 'flavorBoard', path: rectPath(348, 18, 124, 138) },
+    { color: 'flavorBoardLine', path: `${rectPath(358, 36, 104, 1)} ${rectPath(358, 50, 104, 1)}` },
     ...swatch('vanilla', 'vanillaIce', 'vanillaShade'),
     ...swatch('darkChoc', 'bark', 'chocShade'),
     ...swatch('strawberry', 'pink', 'strawberryShade'),
