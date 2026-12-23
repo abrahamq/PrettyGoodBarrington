@@ -53,8 +53,9 @@ Plan: the Claude Doc "Breakfast Rush: build plan".
 ## Breakfast Rush: practice order (2026-12-23, issue #42)
 
 1. **A practice order, not a text box.** Meghan rejected the first version, a HOW TO PLAY box with ten lines of text. The player now cooks one real ticket (egg over easy, crispy bacon, toasted white, home fries) in the real kitchen, one step at a time. The rules are in `src/logic/breakfastTutorial.ts`.
-2. **Order of steps,** from Meghan: the ticket alone; a pop-up of the toast colors, then PUT TOAST INTO TOASTER; a pop-up of the egg stages, then a circle on the eggs; a pop-up of sausage and bacon from raw to burnt, then the bacon. Home fries, plating and serving follow the same pattern.
+2. **One food at a time,** in Meghan's order: the ticket alone; a pop-up of the toast colors, PUT TOAST INTO TOASTER, WAIT FOR WHITE SMOKE, then onto the plate; the same for eggs, bacon (its pop-up shows sausage too) and home fries; then serve.
 3. **Look, then do.** Pop-ups have red arrows from each stage to the next and no circles (Meghan, 2026-12-23). On the ticket, a red arrow points at the food the step is about. Circles are only for the kitchen: a red circle marks the next thing to press, where a hand shows the tap or drag.
-4. **It can't go wrong.** Only the circled thing answers, ready food never burns, the kitchen stands still behind a pop-up, and there is no time limit. It pays nothing and does not count as a served plate.
-5. **Shown until the player has a best score at GB Eats** (at least one plate served in a real shift), so the save needs no new field. SKIP or S leaves it, and PLAY AGAIN never shows it.
-6. **Fixed on the way.** The title panel is 61 px tall again, so it no longer covers the potatoes. A slice popped up early keeps the seconds it has toasted; before, it went back to 0 (or to 8 once toasted) when pushed down again.
+4. **It can't go wrong.** Only the circled thing answers, ready food waits, the kitchen stands still behind a pop-up, and there is no time limit. It pays nothing and does not count as a served plate.
+5. **The first bacon burns on purpose** (Meghan) in about 2 seconds, so the player drags it to the trash and tries again. Other practice food cooks 2.5 times as fast as in a shift.
+6. **Shown until the player has a best score at GB Eats** (at least one plate served in a real shift), so the save needs no new field. SKIP or S leaves it, and PLAY AGAIN never shows it.
+7. **Fixed on the way.** The title panel is 61 px tall again, so it no longer covers the potatoes. A slice popped up early keeps the seconds it has toasted; before, it went back to 0 (or to 8 once toasted) when pushed down again.

@@ -21,7 +21,7 @@ import {
     type BreakfastEvent, type BreakfastState, type Held, type Meat, type Plate, type PlateResult, type Target, type Ticket
 } from '../../logic/breakfast.ts';
 import { dropBox, dropCandidates, pickTarget, pressCandidates, type Box, type Candidate } from '../../logic/breakfastTargets.ts';
-import { allowed, newTutorial, nextStep, updateTutorial, type Lesson, type TutorialStep } from '../../logic/breakfastTutorial.ts';
+import { allowed, newTutorial, nextStep, updateTutorial, type Learned, type Lesson, type TutorialStep } from '../../logic/breakfastTutorial.ts';
 import { weekdayName } from '../../logic/clock.ts';
 import { formatDollars } from '../../logic/money.ts';
 import { colorNumber, type ColorName } from '../../palette.ts';
@@ -127,7 +127,7 @@ export class BreakfastRush extends Scene {
     private timeBar!: ProgressBar;
 
     // The practice order; null in a real shift.
-    private tutorial: { seen: Set<Lesson>; clock: number; card: Lesson | null; closeCard: (() => void) | null } | null = null;
+    private tutorial: { learned: Set<Learned>; clock: number; card: Lesson | null; closeCard: (() => void) | null } | null = null;
     private noteParts: { panel: Panel; lines: GameObjects.Text[]; skip: Button } | null = null;
     private circles!: GameObjects.Graphics;
 
@@ -146,7 +146,7 @@ export class BreakfastRush extends Scene {
     create(data: BreakfastData): void {
         this.stopId = data?.stopId ?? 'gbeats';
         const practice = !data?.skipTutorial && !currentSave(this).bestScores[this.stopId];
-        this.tutorial = practice ? { seen: new Set(), clock: 0, card: null, closeCard: null } : null;
+        this.tutorial = practice ? { learned: new Set(), clock: 0, card: null, closeCard: null } : null;
         this.noteParts = null;
         this.state = practice ? newTutorial() : this.newShift();
         this.ended = false;
@@ -316,6 +316,9 @@ export class BreakfastRush extends Scene {
 
     private handleEvents(events: BreakfastEvent[]): void {
         for (const event of events) {
+            if (event.kind === 'trash') {
+                this.tutorial?.learned.add('trash');
+            }
             switch (event.kind) {
                 case 'sizzle':
                 case 'toasterDown':
@@ -569,7 +572,7 @@ export class BreakfastRush extends Scene {
     }
 
     private step(): TutorialStep | null {
-        return this.tutorial && nextStep(this.state, this.tutorial.seen);
+        return this.tutorial && nextStep(this.state, this.tutorial.learned);
     }
 
     private updateTutorial(deltaMs: number): void {
@@ -577,10 +580,10 @@ export class BreakfastRush extends Scene {
         tutorial.clock += deltaMs / 1000;
         // The kitchen stands still behind a pop-up.
         if (!tutorial.closeCard) {
-            this.state = updateTutorial(this.state, deltaMs);
+            this.state = updateTutorial(this.state, deltaMs, tutorial.learned);
             this.handleEvents(this.state.events);
         }
-        const step = nextStep(this.state, tutorial.seen);
+        const step = nextStep(this.state, tutorial.learned);
         const stamp = this.state.stamps[0];
         if (step.kind === 'served' && (!stamp || this.state.time >= stamp.until - 0.15)) {
             this.endTutorial();
@@ -626,15 +629,16 @@ export class BreakfastRush extends Scene {
         const { clock } = this.tutorial;
         const { panel, lines } = this.noteParts;
         const waiting = step.kind === 'wait';
-        const text = step.kind === 'do' ? step.text : waiting ? ['WAIT FOR THIS:', ''] : [];
+        const text = step.kind === 'do' || step.kind === 'wait' ? step.text : [];
+        const picture = waiting && text.length === 1;
         const center = NOTE.x + NOTE.width / 2;
 
         panel.setVisible(text.length > 0);
         lines.forEach((line, i) => {
             const words = text[i] ?? '';
-            line.setText(words).setPosition(centeredX(words, center), NOTE.y + (waiting ? 11 : 18 + i * 15));
+            line.setText(words).setPosition(centeredX(words, center), NOTE.y + (picture ? 11 : 18 + i * 15));
         });
-        if (waiting) {
+        if (step.kind === 'wait' && picture) {
             const sprite = this.sprite(WANTED[step.lesson].sprite, 0, 0, DEPTH.ticket + 0.5);
             sprite.setPosition(Math.round(center - sprite.width / 2), NOTE.y + 26 + Math.round((22 - sprite.height) / 2));
         }
@@ -682,6 +686,9 @@ export class BreakfastRush extends Scene {
         }
         if (target.kind === 'slot') {
             return { x: KITCHEN.slotX[target.index], y: 130, width: 26, height: 20 };
+        }
+        if (target.kind === 'trash') {
+            return { x: 338, y: 220, width: 38, height: 40 };
         }
         return allowed(pressCandidates(this.state), target)[0]?.box ?? dropBox(target);
     }
@@ -746,7 +753,7 @@ export class BreakfastRush extends Scene {
         if (tutorial?.card) {
             tutorial.closeCard?.();
             tutorial.closeCard = null;
-            tutorial.seen.add(tutorial.card);
+            tutorial.learned.add(tutorial.card);
             tutorial.card = null;
             this.render();
         }

@@ -2,19 +2,19 @@
 import { describe, expect, it } from 'vitest';
 import { drop, pickUp, tap, type BreakfastState } from '../src/logic/breakfast.ts';
 import { pressCandidates } from '../src/logic/breakfastTargets.ts';
-import { allowed, newTutorial, nextStep, updateTutorial, type Lesson } from '../src/logic/breakfastTutorial.ts';
+import { allowed, newTutorial, nextStep, updateTutorial, type Learned } from '../src/logic/breakfastTutorial.ts';
 
-function wait(state: BreakfastState, seconds: number): BreakfastState {
+function wait(state: BreakfastState, seconds: number, learned: ReadonlySet<Learned>): BreakfastState {
     let next = state;
     for (let i = 0; i < seconds * 10; i++) {
-        next = updateTutorial(next, 100);
+        next = updateTutorial(next, 100, learned);
     }
     return next;
 }
 
 // Does what each step says, waiting `slow` seconds before every move.
 function play(slow: number): { log: string[]; state: BreakfastState } {
-    const seen = new Set<Lesson>();
+    const seen = new Set<Learned>();
     const log: string[] = [];
     let state = newTutorial();
     for (let i = 0; i < 500; i++) {
@@ -26,16 +26,20 @@ function play(slow: number): { log: string[]; state: BreakfastState } {
             log.push(`card ${step.lesson}`);
             seen.add(step.lesson);
         } else if (step.kind === 'wait') {
-            state = wait(state, 0.5);
+            state = wait(state, 0.5, seen);
         } else {
             log.push(`${step.from.kind}${step.to ? ` > ${step.to.kind}` : ''}`);
-            state = wait(state, slow);
+            state = wait(state, slow, seen);
             expect(nextStep(state, seen).kind).toBe('do');
             if (step.from.kind === 'lever') {
                 state = tap(state, step.from);
             } else {
                 state = pickUp(state, step.from);
-                state = step.to ? drop(wait(state, slow), step.to) : state;
+                state = step.to ? drop(wait(state, slow, seen), step.to) : state;
+                if (step.to?.kind === 'trash') {
+                    expect(state.events).toContainEqual({ kind: 'trash' });
+                    seen.add('trash');
+                }
             }
         }
     }
@@ -47,10 +51,21 @@ describe('practice order', () => {
         expect(newTutorial().tickets).toHaveLength(1);
     });
 
-    it('teaches toast, eggs, meat, then fries, each with its pop-up first', () => {
-        expect(play(0).log.slice(0, 8)).toEqual([
-            'card toast', 'loaf > slot', 'card egg', 'carton', 'card meat', 'baconPack', 'card fries', 'potatoes > basket'
+    it('cooks and plates one food at a time, and burns the first bacon to teach the trash', () => {
+        expect(play(0).log).toEqual([
+            'card toast', 'loaf > slot', 'lever', 'slot > plate',
+            'card egg', 'carton', 'egg > plate',
+            'card meat', 'baconPack', 'meat > trash', 'baconPack', 'meat > plate',
+            'card fries', 'potatoes > basket', 'basket > plate',
+            'plate > pass'
         ]);
+    });
+
+    it('says to wait for the smoke while the toast is down', () => {
+        const seen = new Set<Learned>(['toast']);
+        const state = drop(pickUp(newTutorial(), { kind: 'loaf', bread: 'white' }), { kind: 'slot', index: 0 });
+        expect(nextStep(state, seen)).toMatchObject({ kind: 'wait', text: ['WAIT FOR WHITE SMOKE'] });
+        expect(nextStep(wait(state, 4, seen), seen)).toMatchObject({ kind: 'do', from: { kind: 'lever' } });
     });
 
     it.each([0, 3, 25, 200])('ends in a perfect plate when every move takes %i seconds', (slow) => {
@@ -61,7 +76,7 @@ describe('practice order', () => {
     });
 
     it('goes back to the same step when a drag misses', () => {
-        const seen = new Set<Lesson>(['toast']);
+        const seen = new Set<Learned>(['toast']);
         const state = newTutorial();
         const missed = drop(pickUp(state, { kind: 'loaf', bread: 'white' }), null);
         expect(nextStep(missed, seen)).toEqual(nextStep(state, seen));

@@ -1,7 +1,8 @@
 // The Breakfast Rush practice order, played before the first real shift. No Phaser here.
 // One ticket hangs on the rail and the player cooks it for real, one step at a time. nextStep() reads the kitchen
 // and says what comes next, so the lesson can't get out of step with what the player did. Each kind of food starts
-// with a pop-up of how it looks from raw to burnt. Practice food waits when it is ready: it never burns.
+// with a pop-up of how it looks from raw to burnt, then is cooked and plated before the next one starts. Food waits when
+// it is ready, except the first strip of bacon: it burns on purpose, to teach the trash can.
 import {
     eggStage, friesStage, meatStage, newBreakfast, slotLevel, update,
     type BreakfastState, type Target
@@ -9,6 +10,8 @@ import {
 import type { Candidate } from './breakfastTargets.ts';
 
 export type Lesson = 'toast' | 'egg' | 'meat' | 'fries';
+// What the player has done: the pop-ups closed, and the burnt bacon thrown away.
+export type Learned = Lesson | 'trash';
 export const LESSONS: readonly Lesson[] = ['toast', 'egg', 'meat', 'fries'];
 
 export type TutorialStep =
@@ -16,14 +19,17 @@ export type TutorialStep =
     | { kind: 'card'; lesson: Lesson }
     // Press `from`; with `to`, drag it there.
     | { kind: 'do'; lesson: Lesson | 'serve'; from: Target; to: Target | null; text: readonly string[] }
-    // Nothing to do until this food is ready.
-    | { kind: 'wait'; lesson: Lesson; watch: Target }
+    // Nothing to do until this food is ready. One line of text leaves room for a picture of what to wait for.
+    | { kind: 'wait'; lesson: Lesson; watch: Target; text: readonly string[] }
     | { kind: 'served' };
 
 // How long ready food stays in the good part of its range: its age loops over the last `loop` seconds before `at`.
 const HOLD = { toast: 11, egg: 13, bacon: 11, fries: 13, loop: 2 };
 // The practice has no time limit, so the clock is wound back before the shift's end can come.
 const REWIND_SEC = 60;
+// Practice food cooks this much faster than in a shift, and the bacon that burns on purpose this much faster again.
+const SPEED = 2.5;
+const BURN_SPEED = 4;
 
 export function newTutorial(): BreakfastState {
     const state = newBreakfast(1, 0);
@@ -38,73 +44,86 @@ export function newTutorial(): BreakfastState {
     };
 }
 
-export function nextStep(state: BreakfastState, seen: ReadonlySet<Lesson>): TutorialStep {
+export function nextStep(state: BreakfastState, learned: ReadonlySet<Learned>): TutorialStep {
     if (state.served + state.unpaid > 0) {
         return { kind: 'served' };
     }
     const plate = state.plates[0];
-    const held = state.held;
-    const toPlate: Target = { kind: 'plate', index: 0 };
-    const slot = state.slots.findIndex((s) => s !== null);
-    const egg = state.eggs.findIndex((e) => e !== null);
-    const meat = state.meats.findIndex((m) => m !== null);
-    const basket = state.baskets.findIndex((b) => b !== null);
-
-    // First everything goes on the heat.
-    const started: Record<Lesson, boolean> = {
-        toast: plate.bread !== null || slot >= 0 || (held?.cat === 'bread' && held.level !== 'plain'),
-        egg: plate.egg !== null || egg >= 0 || held?.cat === 'egg',
-        meat: plate.meat !== null || meat >= 0 || held?.cat === 'meat',
-        fries: plate.fries !== null || basket >= 0 || held?.cat === 'fries'
-    };
-    for (const lesson of LESSONS) {
-        if (!started[lesson]) {
-            return seen.has(lesson) ? { kind: 'do', lesson, ...START[lesson] } : { kind: 'card', lesson };
-        }
-    }
-
-    // Then whatever is ready goes on the plate. Food in the hand comes first.
-    const finish: Record<Lesson, () => TutorialStep> = {
-        toast: () => {
-            const inSlot = slot >= 0 ? state.slots[slot] : null;
-            if (inSlot?.down) {
-                const lever: Target = { kind: 'lever', index: slot };
-                return slotLevel(state, inSlot) === 'plain'
-                    ? { kind: 'wait', lesson: 'toast', watch: lever }
-                    : { kind: 'do', lesson: 'toast', from: lever, to: null, text: ['IT\'S TOASTED!', 'TAP TO POP IT UP'] };
-            }
-            return { kind: 'do', lesson: 'toast', from: { kind: 'slot', index: slot }, to: toPlate, text: ['DRAG THE TOAST', 'TO THE PLATE'] };
-        },
-        egg: () => {
-            const from: Target = { kind: 'egg', index: egg };
-            return egg >= 0 && eggStage(state.time - state.eggs[egg]!.born) === 'raw'
-                ? { kind: 'wait', lesson: 'egg', watch: from }
-                : { kind: 'do', lesson: 'egg', from, to: toPlate, text: ['THE EGG IS EASY!', 'DRAG IT TO THE PLATE'] };
-        },
-        meat: () => {
-            const from: Target = { kind: 'meat', index: meat };
-            const strip = meat >= 0 ? state.meats[meat] : null;
-            return strip && meatStage(strip.kind, state.time - strip.born) === 'raw'
-                ? { kind: 'wait', lesson: 'meat', watch: from }
-                : { kind: 'do', lesson: 'meat', from, to: toPlate, text: ['THE BACON IS CRISPY!', 'DRAG IT TO THE PLATE'] };
-        },
-        fries: () => {
-            const from: Target = { kind: 'basket', index: basket };
-            return basket >= 0 && friesStage(state.time - state.baskets[basket]!.born) === 'raw'
-                ? { kind: 'wait', lesson: 'fries', watch: from }
-                : { kind: 'do', lesson: 'fries', from, to: toPlate, text: ['THE FRIES ARE GOLDEN!', 'DRAG TO THE PLATE'] };
-        }
-    };
-    const onPlate: Record<Lesson, boolean> = {
+    const plated: Record<Lesson, boolean> = {
         toast: plate.bread !== null, egg: plate.egg !== null, meat: plate.meat !== null, fries: plate.fries !== null
     };
-    const inHand: Lesson | null = held?.cat === 'bread' ? 'toast' : held?.cat === 'egg' || held?.cat === 'meat' || held?.cat === 'fries' ? held.cat : null;
-    const left = LESSONS.filter((lesson) => !onPlate[lesson]);
-    const steps = (inHand ? [inHand] : left).map((lesson) => finish[lesson]());
-    return steps.find((step) => step.kind === 'do') ?? steps[0]
-        ?? { kind: 'do', lesson: 'serve', from: toPlate, to: { kind: 'pass' }, text: ['ORDER UP! DRAG THE', 'PLATE DOWN TO SERVE'] };
+    const lesson = LESSONS.find((each) => !plated[each]);
+    if (!lesson) {
+        return { kind: 'do', lesson: 'serve', from: PLATE, to: { kind: 'pass' }, text: ['ORDER UP! DRAG THE', 'PLATE DOWN TO SERVE'] };
+    }
+    if (!learned.has(lesson)) {
+        return { kind: 'card', lesson };
+    }
+    const again = lesson === 'meat' && learned.has('trash');
+    return cookingStep(state, lesson, learned)
+        ?? { kind: 'do', lesson, ...START[lesson], ...(again ? { text: ['TAP THE BACON', 'TO TRY AGAIN'] } : {}) };
 }
 
+// The step for food that is already cooking or in the hand, or null when it hasn't been started.
+function cookingStep(state: BreakfastState, lesson: Lesson, learned: ReadonlySet<Learned>): TutorialStep | null {
+    const { held } = state;
+    switch (lesson) {
+        case 'toast': {
+            const index = state.slots.findIndex((each) => each !== null);
+            const slot = state.slots[index];
+            if (slot?.down) {
+                const lever: Target = { kind: 'lever', index };
+                return slotLevel(state, slot) === 'plain'
+                    ? { kind: 'wait', lesson, watch: lever, text: ['WAIT FOR WHITE SMOKE'] }
+                    : { kind: 'do', lesson, from: lever, to: null, text: ['WHITE SMOKE = TOASTED!', 'TAP TO POP IT UP'] };
+            }
+            return slot || (held?.cat === 'bread' && held.level !== 'plain')
+                ? { kind: 'do', lesson, from: { kind: 'slot', index }, to: PLATE, text: ['DRAG THE TOAST', 'TO THE PLATE'] }
+                : null;
+        }
+        case 'egg': {
+            const index = state.eggs.findIndex((each) => each !== null);
+            const egg = state.eggs[index];
+            const from: Target = { kind: 'egg', index };
+            if (!egg && held?.cat !== 'egg') {
+                return null;
+            }
+            return egg && eggStage(state.time - egg.born) === 'raw'
+                ? { kind: 'wait', lesson, watch: from, text: ['WAIT TIL IT\'S WHITE'] }
+                : { kind: 'do', lesson, from, to: PLATE, text: ['THE EGG IS EASY!', 'DRAG IT TO THE PLATE'] };
+        }
+        case 'meat': {
+            const index = state.meats.findIndex((each) => each !== null);
+            const meat = state.meats[index];
+            const from: Target = { kind: 'meat', index };
+            if (!meat && held?.cat !== 'meat') {
+                return null;
+            }
+            const stage = meat && meatStage(meat.kind, state.time - meat.born);
+            if (!learned.has('trash')) {
+                return stage && stage !== 'burnt'
+                    ? { kind: 'wait', lesson, watch: from, text: ['DON\'T WAIT TOO LONG...', 'FOOD CAN BURN!'] }
+                    : { kind: 'do', lesson, from, to: { kind: 'trash' }, text: ['BURNT! DRAG IT', 'TO THE TRASH'] };
+            }
+            return stage === 'raw'
+                ? { kind: 'wait', lesson, watch: from, text: ['WAIT FOR THE SIZZLE'] }
+                : { kind: 'do', lesson, from, to: PLATE, text: ['SIZZLING = COOKED!', 'DRAG IT TO THE PLATE'] };
+        }
+        case 'fries': {
+            const index = state.baskets.findIndex((each) => each !== null);
+            const basket = state.baskets[index];
+            const from: Target = { kind: 'basket', index };
+            if (!basket && held?.cat !== 'fries') {
+                return null;
+            }
+            return basket && friesStage(state.time - basket.born) === 'raw'
+                ? { kind: 'wait', lesson, watch: from, text: ['WAIT TIL THEY\'RE GOLDEN'] }
+                : { kind: 'do', lesson, from, to: PLATE, text: ['THE FRIES ARE GOLDEN!', 'DRAG TO THE PLATE'] };
+        }
+    }
+}
+
+const PLATE: Target = { kind: 'plate', index: 0 };
 const START: Record<Lesson, { from: Target; to: Target | null; text: readonly string[] }> = {
     toast: { from: { kind: 'loaf', bread: 'white' }, to: { kind: 'slot', index: 0 }, text: ['PUT TOAST', 'INTO TOASTER'] },
     egg: { from: { kind: 'carton' }, to: null, text: ['TAP THE EGGS TO PUT', 'ONE ON THE GRILL'] },
@@ -129,9 +148,12 @@ export function allowed(candidates: Candidate[], target: Target | null): Candida
     });
 }
 
-// Runs the kitchen clock, holding ready food at its best.
-export function updateTutorial(before: BreakfastState, deltaMs: number): BreakfastState {
-    let state = update(before, deltaMs);
+// Runs the kitchen clock, holding ready food at its best, or burning the bacon until the trash has been learned.
+export function updateTutorial(before: BreakfastState, deltaMs: number, learned: ReadonlySet<Learned>): BreakfastState {
+    const served = before.served + before.unpaid > 0;
+    const cookMs = served ? deltaMs : deltaMs * SPEED;
+    const burning = !learned.has('trash');
+    let state = update(before, cookMs);
     if (state.time >= REWIND_SEC) {
         state = rewind(state, REWIND_SEC);
     }
@@ -142,10 +164,12 @@ export function updateTutorial(before: BreakfastState, deltaMs: number): Breakfa
     return {
         ...state,
         eggs: state.eggs.map((egg) => egg && hold(egg, HOLD.egg)),
-        meats: state.meats.map((meat) => meat && hold(meat, HOLD.bacon)),
+        meats: state.meats.map((meat) => meat && (burning
+            ? { ...meat, born: meat.born - (cookMs / 1000) * (BURN_SPEED - 1) }
+            : hold(meat, HOLD.bacon))),
         baskets: state.baskets.map((basket) => basket && hold(basket, HOLD.fries)),
         slots: state.slots.map((slot) => (slot?.down ? hold(slot, HOLD.toast) : slot)),
-        held: held && 'born' in held ? hold(held, held.cat === 'meat' ? HOLD.bacon : HOLD.egg) : held
+        held: held && 'born' in held && !(burning && held.cat === 'meat') ? hold(held, held.cat === 'meat' ? HOLD.bacon : HOLD.egg) : held
     };
 }
 
