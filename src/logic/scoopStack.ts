@@ -26,7 +26,8 @@ export const SCOOP_STACK = {
     flavors: ['vanilla', 'darkChoc', 'strawberry', 'mintChip', 'cookieDough', 'birthdayCake', 'oreo'] as Flavor[],
     startingFlavors: ['vanilla', 'darkChoc', 'strawberry', 'mintChip'] as Flavor[],
     scoopWidth: 28,
-    tolerance: 12.25,
+    // How far off-centre a scoop can land and stay on (12.25 until 2026-12-23; raised a little to make the game easier).
+    tolerance: 13.5,
     // A landing this close to the scoop below is neat, and earns a bonus (src/data/scoopShift.ts).
     neatTolerance: 3.5,
     toppleWobble: 35,
