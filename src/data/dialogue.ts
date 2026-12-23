@@ -153,7 +153,7 @@ export const SIDE_GAME_SCRIPTS: Record<SideGameId, SideGameScript> = {
 // When the player has already had the day's try at a once-a-day game.
 export const PLAYED_TODAY = {
     mahaiwe: 'One show a day, or the crowd gets spoiled. Come back tomorrow!',
-    hedgeTrim: "That's enough trimming for today. Come back tomorrow!"
+    hedgeTrim: 'Whaddya want? The bush is still trimmed. Come back tomorrow!'
 };
 
 // What the player reads about the end of the day. {lost} is filled in by the Overworld.
