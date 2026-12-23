@@ -60,9 +60,9 @@ describe('buildDowntownMap', () => {
         expect(placed).toEqual([
             ['door', 'mahaiwe', 5, 12, 3, 1],
             ['door', 'soco', 17, 12, 1, 1],
-            ['door', 'bizen', 18, 5, 1, 1],
+            ['door', 'bizen', 18, 4, 1, 1],
             ['door', 'cocos', 30, 12, 1, 1],
-            ['door', 'baba', 31, 5, 1, 1],
+            ['door', 'baba', 31, 4, 1, 1],
             ['door', 'home', 35, 12, 2, 1],
             ['door', 'steam', 38, 12, 2, 1],
             ['door', 'gbeats', 44, 12, 1, 1],

@@ -186,8 +186,8 @@ function layGround(map: MapBuilder): void {
 
     // Castle Street lane, forecourts, and the park path down to the river
     map.fill('ground', 11, 0, 2, 13, 'paver');
-    map.fill('ground', 14, 6, 8, 1, 'paver');
-    map.fill('ground', 26, 6, 8, 1, 'paver');
+    map.fill('ground', 14, 5, 8, 1, 'paver');
+    map.fill('ground', 26, 5, 8, 1, 'paver');
     map.fill('ground', 24, 17, 1, 3, 'paver');
 
     // Bridge Street, down to a bridge over the river
@@ -246,16 +246,16 @@ function layBuildings(map: MapBuilder): void {
     // Bizen, the sushi bar, in the Japanese style: black timber and red posts, a curved eave that overhangs both
     // sides, shoji windows, a red noren over the door and a paper lantern.
     const bizen: Building = {
-        col: 15, row: 1, width: 6, height: 5, roof: 'roofBizen', wall: 'wallBizen', wallEdges: ['wallBizenWest', 'wallBizenEast']
+        col: 15, row: 0, width: 6, height: 5, roof: 'roofBizen', wall: 'wallBizen', wallEdges: ['wallBizenWest', 'wallBizenEast']
     };
     addBuilding(map, bizen);
-    addDecorRun(map, 14, 3, ['eaveBizenWest', 'eaveBizen', 'eaveBizen', 'eaveBizen', 'eaveBizen', 'eaveBizen', 'eaveBizen', 'eaveBizenEast']);
-    addTall(map, 16, 5, 'shojiBizenLeftTall');
-    addTall(map, 17, 5, 'shojiBizenRightTall');
-    addTall(map, 18, 5, 'doorBizenTall');
-    map.set('decor', 19, 4, 'lanternBizen');
-    addStopDoor(map, 'bizen', 'npc-sushichef', 18, 5);
-    addNameplate(map, 'bizen', 'bizen', bizen, 2);
+    addDecorRun(map, 14, 2, ['eaveBizenWest', 'eaveBizen', 'eaveBizen', 'eaveBizen', 'eaveBizen', 'eaveBizen', 'eaveBizen', 'eaveBizenEast']);
+    addTall(map, 16, 4, 'shojiBizenLeftTall');
+    addTall(map, 17, 4, 'shojiBizenRightTall');
+    addTall(map, 18, 4, 'doorBizenTall');
+    map.set('decor', 19, 3, 'lanternBizen');
+    addStopDoor(map, 'bizen', 'npc-sushichef', 18, 4);
+    addNameplate(map, 'bizen', 'bizen', bizen, 1);
 
     // Coco's, the candy shop: pink with white trim, on the corner of Main and Railroad.
     const cocos: Building = {
@@ -272,15 +272,15 @@ function layBuildings(map: MapBuilder): void {
     addNameplate(map, 'cocos', 'pink', cocos, 8);
 
     // Baba Louie's stands behind Coco's and backs onto the north edge of the map, where the fence stops for it.
-    const baba: Building = { col: 27, row: 0, width: 7, height: 6, roof: 'roofRed', wall: 'wallBrick' };
+    // A row of grass separates its sidewalk from Coco's roof, so it is one row shorter than Coco's: no upstairs windows.
+    const baba: Building = { col: 27, row: 0, width: 7, height: 5, roof: 'roofRed', wall: 'wallBrick' };
     addBuilding(map, baba);
-    addDecorRow(map, 1, [28, 32], 'windowLit');
-    addDecorRow(map, 3, [27, 28, 29, 30, 31, 32, 33], 'awningRed');
-    ['shopBabaLeftTall', 'shopBabaMiddleTall', 'shopBabaRightTall'].forEach((name, index) => addTall(map, 27 + index, 5, name));
-    addTall(map, 31, 5, 'doorTealTall');
-    map.set('decor', 33, 5, 'planter');
-    addStopDoor(map, 'baba', 'npc-pizzaiolo', 31, 5);
-    addNameplate(map, 'baba', 'ink', baba, 2);
+    addDecorRow(map, 2, [27, 28, 29, 30, 31, 32, 33], 'awningRed');
+    ['shopBabaLeftTall', 'shopBabaMiddleTall', 'shopBabaRightTall'].forEach((name, index) => addTall(map, 27 + index, 4, name));
+    addTall(map, 31, 4, 'doorTealTall');
+    map.set('decor', 33, 4, 'planter');
+    addStopDoor(map, 'baba', 'npc-pizzaiolo', 31, 4);
+    addNameplate(map, 'baba', 'ink', baba, 1);
 
     // Steam, the noodle bar, between Coco's and GB Eats: a narrow grey building with heavy orange accents.
     // The noodle cook stands in the right door.
@@ -326,9 +326,9 @@ function layBuildings(map: MapBuilder): void {
 }
 
 // A fence closes the north edge of the map, with gaps where Castle Street and Railroad Street leave town
-// and where Baba Louie's backs onto the edge.
+// and where Bizen and Baba Louie's back onto the edge.
 function layFence(map: MapBuilder): void {
-    const openCols = [11, 12, 22, 23, 24, 25, 27, 28, 29, 30, 31, 32, 33];
+    const openCols = [11, 12, 15, 16, 17, 18, 19, 20, 22, 23, 24, 25, 27, 28, 29, 30, 31, 32, 33];
 
     for (let col = 0; col < MAP_WIDTH; col++) {
         if (!openCols.includes(col)) {
