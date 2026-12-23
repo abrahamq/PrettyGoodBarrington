@@ -14,6 +14,7 @@ import { advanceClock, tintAt, type ClockState } from '../logic/clock.ts';
 import {
     DIRECTIONS, directionBetween, findPath, isWalkable, neighbor, sameTile, type Direction, type Tile
 } from '../logic/grid.ts';
+import { isJobId, markHired, shopTalk } from '../logic/unlocks.ts';
 import { MAP_KEY } from '../map/files.ts';
 import { interactableAt, readMap, zoneLabelAt, type Interactable, type MapInfo, type TiledMap } from '../map/tiled.ts';
 import { TILESET_NAME } from '../map/tileset.ts';
@@ -354,21 +355,32 @@ export class Overworld extends Scene {
             return;
         }
 
-        this.offerGame(script, this.save.bestScores[stopId] !== undefined, () => this.startMinigame(stopId));
+        const talk = shopTalk(this.save.jobs, stopId, this.save.bestScores[stopId] !== undefined);
+        if (!talk.open) {
+            this.ui.showDialogue({ speaker: script.speaker, paragraphs: talk.paragraphs.map(fillNames) });
+            return;
+        }
+        if (talk.hiring && isJobId(stopId)) {
+            this.save.jobs = markHired(this.save.jobs, stopId);
+            saveGame(this.save);
+        }
+
+        this.offerGame(script, talk.paragraphs, () => this.startMinigame(stopId));
     }
 
     // "again" once the player has a best score there.
     private talkToSideGame(sideGameId: SideGameId): void {
-        this.offerGame(SIDE_GAME_SCRIPTS[sideGameId], this.save.sideBests[sideGameId] !== undefined, () => {
+        const script = SIDE_GAME_SCRIPTS[sideGameId];
+        const lines = this.save.sideBests[sideGameId] !== undefined ? script.again : script.intro;
+
+        this.offerGame(script, lines, () => {
             this.leave();
             startShift(this, SIDE_GAMES[sideGameId].scene);
             this.scene.start(SIDE_GAMES[sideGameId].scene);
         });
     }
 
-    private offerGame(script: Omit<SideGameScript, 'endings'>, playedBefore: boolean, start: () => void): void {
-        const lines = playedBefore ? script.again : script.intro;
-
+    private offerGame(script: Omit<SideGameScript, 'endings'>, lines: string[], start: () => void): void {
         this.ui.showDialogue({
             speaker: script.speaker,
             paragraphs: lines.map(fillNames),

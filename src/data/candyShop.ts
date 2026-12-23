@@ -62,6 +62,8 @@ export const CANDY_SHOP = {
     okFraction: 0.5,
 
     perfectsToLevelUp: 5,
+    // A shift with at least this many perfect bags is a good shift, which counts toward opening the next shop.
+    perfectsForGoodShift: 5,
     upsetsInARowToLevelDown: 2,
 
     // The round's timings.

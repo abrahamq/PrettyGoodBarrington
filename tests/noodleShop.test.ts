@@ -241,6 +241,7 @@ describe('scoring', () => {
         }
         expect(state.level).toBe(2);
         expect(state.events).toContainEqual({ kind: 'levelUp', level: 2 });
+        expect([state.perfects, state.perfectBowls], 'the shift still counts all 3').toEqual([0, 3]);
     });
 
     it('does not count a messy perfect bowl toward the level', () => {

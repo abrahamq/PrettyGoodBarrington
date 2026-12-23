@@ -120,6 +120,8 @@ export interface NoodleShopState {
     falling: Falling[];
     serveInMs: number | null;
     served: number;
+    // Perfect bowls this shift; unlike `perfects`, a level up does not reset it.
+    perfectBowls: number;
     payCents: number;
     tipCents: number;
     events: NoodleEvent[];
@@ -167,6 +169,7 @@ export function newNoodleShop(seed: number, day: DayKind = 'weekday', level = 1,
         falling: [],
         serveInMs: null,
         served: 0,
+        perfectBowls: 0,
         payCents: 0,
         tipCents: 0,
         events: []
@@ -329,9 +332,10 @@ function serve(state: NoodleShopState, timeUp: boolean): NoodleShopState {
 
     const result = scoreBowl(ticket, state.bowl, timeUp);
     const events: NoodleEvent[] = [...state.events, { kind: 'served', result }];
-    let { level, perfects } = state;
+    let { level, perfects, perfectBowls } = state;
     if (result.right === 3 && state.bowl.pour !== 'messy') {
         perfects++;
+        perfectBowls++;
         if (perfects >= NOODLE_SHOP.perfectsToLevelUp && level < NOODLE_SHOP.topLevel) {
             level++;
             perfects = 0;
@@ -344,6 +348,7 @@ function serve(state: NoodleShopState, timeUp: boolean): NoodleShopState {
         ticket: { ...ticket, leaving: { kind: 'served', ms: 0 } },
         level,
         perfects,
+        perfectBowls,
         served: state.served + 1,
         payCents: state.payCents + result.payCents + result.tipCents,
         tipCents: state.tipCents + result.tipCents,

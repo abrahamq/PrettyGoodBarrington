@@ -1,5 +1,6 @@
 // Checks saving, loading, and resetting the player's progress.
 import { describe, expect, it } from 'vitest';
+import { addShift, everyJob, markHired, noJobs } from '../src/logic/unlocks.ts';
 import { SAVE_KEY, hasSave, loadSave, newSave, resetSave, writeSave } from '../src/state/save.ts';
 import { SETTINGS_KEY } from '../src/state/settings.ts';
 import { memoryStore } from './helpers/memoryStore.ts';
@@ -21,6 +22,7 @@ describe('newSave', () => {
             noodlePerfects: 0,
             breakfastLevel: 1,
             breakfastTips: 0,
+            jobs: { worked: {}, hired: [] },
             lastPosition: null
         });
     });
@@ -43,6 +45,20 @@ describe('writeSave and loadSave', () => {
 
         store.data.set(SAVE_KEY, JSON.stringify({ ...newSave(), scoopGood: 9, noodleLevel: 9, noodlePerfects: 9 }));
         expect(loadSave(store)).toMatchObject({ scoopGood: 2, noodleLevel: 6, noodlePerfects: 2 });
+    });
+
+    it('keeps the shifts worked, opens every shop for a save from before shops could be locked, and drops broken values', () => {
+        const store = memoryStore();
+        const saved = { ...newSave(), jobs: markHired(addShift(noJobs(), 'soco', true), 'cocos') };
+        writeSave(saved, store);
+        expect(loadSave(store)).toEqual(saved);
+
+        const { jobs: _jobs, ...oldSave } = newSave();
+        store.data.set(SAVE_KEY, JSON.stringify(oldSave));
+        expect(loadSave(store)?.jobs).toEqual(everyJob());
+
+        store.data.set(SAVE_KEY, JSON.stringify({ ...newSave(), jobs: { worked: { soco: 3, bank: { shifts: 1, good: 1 } }, hired: ['bank'] } }));
+        expect(loadSave(store)?.jobs).toEqual(noJobs());
     });
 
     it('has no save in empty storage', () => {
@@ -154,7 +170,7 @@ describe('writeSave and loadSave', () => {
         const store = memoryStore();
         store.data.set(SAVE_KEY, JSON.stringify({
             version: 1, character: 'grandpa', tips: 'lots', dayMinutes: null, lastPosition: 'here', bestScores: { soco: 'high' },
-            sideBests: { hedgeTrim: 'great', croquet: 50 }
+            sideBests: { hedgeTrim: 'great', croquet: 50 }, jobs: 'all'
         }));
 
         const save = loadSave(store);

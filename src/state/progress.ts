@@ -8,6 +8,7 @@ import { breakfastLevel, savedTipsInARow } from '../logic/breakfast.ts';
 import { playerLevel, savedPerfects } from '../logic/candyShop.ts';
 import { noodlePlayerLevel, savedPerfectBowls } from '../logic/noodleShop.ts';
 import { savedGoodCones, scoopPlayerLevel } from '../logic/scoopShift.ts';
+import { addShift, isJobId } from '../logic/unlocks.ts';
 import type { Progress } from '../net/leaderboardClient.ts';
 import type { SaveData } from './save.ts';
 import { isRecord } from './storage.ts';
@@ -16,6 +17,8 @@ export interface MinigameResult {
     stopId: StopId;
     passed: boolean;
     score: number;
+    // Scoop Stack only: true for a shift played to the end, not a quit. With `passed`, it counts as a good shift.
+    finished?: boolean;
     // Scoop Stack only: the player's level at the end of the shift, and the good cones so far toward the next one,
     // kept for the next visit.
     scoopLevel?: number;
@@ -35,7 +38,8 @@ export function applyResult(save: SaveData, result: MinigameResult): SaveData {
         scoopLevel: result.scoopLevel === undefined ? save.scoopLevel : scoopPlayerLevel(result.scoopLevel),
         scoopGood: result.scoopGood === undefined ? save.scoopGood : savedGoodCones(result.scoopGood),
         breakfastLevel: result.breakfastLevel === undefined ? save.breakfastLevel : breakfastLevel(result.breakfastLevel),
-        breakfastTips: result.breakfastTips === undefined ? save.breakfastTips : savedTipsInARow(result.breakfastTips)
+        breakfastTips: result.breakfastTips === undefined ? save.breakfastTips : savedTipsInARow(result.breakfastTips),
+        jobs: result.finished && isJobId(result.stopId) ? addShift(save.jobs, result.stopId, result.passed) : save.jobs
     };
 }
 
@@ -60,7 +64,7 @@ export function isSideGameResult(value: unknown): value is SideGameResult {
         && typeof value.score === 'number';
 }
 
-// Coco's Candy Shop hands back { level, perfects, payCents, finished }. The level and the perfect bags toward
+// Coco's Candy Shop hands back { level, perfects, payCents, finished, good }. The level and the perfect bags toward
 // the next one are kept for the next visit; the pay is here for the candy maker's line.
 export interface CandyShopResult {
     level: number;
@@ -68,10 +72,17 @@ export interface CandyShopResult {
     payCents: number;
     // False when the player quit before the end of the shift.
     finished: boolean;
+    // Whether the shift was good enough to count toward opening the next shop.
+    good: boolean;
 }
 
 export function applyCandyShopResult(save: SaveData, result: CandyShopResult): SaveData {
-    return { ...save, candyLevel: playerLevel(result.level), candyPerfects: savedPerfects(result.perfects) };
+    return {
+        ...save,
+        candyLevel: playerLevel(result.level),
+        candyPerfects: savedPerfects(result.perfects),
+        jobs: result.finished ? addShift(save.jobs, 'cocos', result.good) : save.jobs
+    };
 }
 
 export function isCandyShopResult(value: unknown): value is CandyShopResult {
@@ -79,10 +90,11 @@ export function isCandyShopResult(value: unknown): value is CandyShopResult {
         && typeof value.level === 'number'
         && typeof value.perfects === 'number'
         && typeof value.payCents === 'number'
-        && typeof value.finished === 'boolean';
+        && typeof value.finished === 'boolean'
+        && typeof value.good === 'boolean';
 }
 
-// Steam hands back { level, perfects, payCents, finished }. The level and the perfect bowls toward the next one are
+// Steam hands back { level, perfects, payCents, finished, good }. The level and the perfect bowls toward the next one are
 // kept for the next visit; the pay is here for the noodle cook's line.
 export interface NoodleShopResult {
     level: number;
@@ -90,10 +102,17 @@ export interface NoodleShopResult {
     payCents: number;
     // False when the player quit before the end of the shift.
     finished: boolean;
+    // Whether the shift was good enough to count toward opening the next shop.
+    good: boolean;
 }
 
 export function applyNoodleShopResult(save: SaveData, result: NoodleShopResult): SaveData {
-    return { ...save, noodleLevel: noodlePlayerLevel(result.level), noodlePerfects: savedPerfectBowls(result.perfects) };
+    return {
+        ...save,
+        noodleLevel: noodlePlayerLevel(result.level),
+        noodlePerfects: savedPerfectBowls(result.perfects),
+        jobs: result.finished ? addShift(save.jobs, 'steam', result.good) : save.jobs
+    };
 }
 
 export function isNoodleShopResult(value: unknown): value is NoodleShopResult {
@@ -118,6 +137,7 @@ export function isMinigameResult(value: unknown): value is MinigameResult {
         && typeof value.passed === 'boolean'
         && typeof value.score === 'number'
         && (value.scoopLevel === undefined || typeof value.scoopLevel === 'number')
+        && (value.finished === undefined || typeof value.finished === 'boolean')
         && (value.scoopGood === undefined || typeof value.scoopGood === 'number')
         && (value.breakfastLevel === undefined || typeof value.breakfastLevel === 'number')
         && (value.breakfastTips === undefined || typeof value.breakfastTips === 'number');
