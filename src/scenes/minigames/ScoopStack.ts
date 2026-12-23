@@ -23,6 +23,7 @@ import { PALETTE, colorNumber, type ColorName } from '../../palette.ts';
 import type { MinigameResult } from '../../state/progress.ts';
 import { bankPay } from '../../state/session.ts';
 import { Button } from '../../ui/Button.ts';
+import { addGameClock } from '../../ui/GameClock.ts';
 import { showBanner } from '../../ui/Banner.ts';
 import { Panel } from '../../ui/Panel.ts';
 import { addPixelText, centeredX, pixelTextWidth } from '../../ui/text.ts';
@@ -357,6 +358,7 @@ export class ScoopStack extends Scene {
         const board = FLAVOR_BOARD;
 
         addPixelText(this, centeredX('FLAVORS', board.titleCenterX), board.titleY, 'FLAVORS', 'gold');
+        addGameClock(this, board.titleCenterX - 44, board.clockY, 'gold');
         for (const flavor of SCOOP_STACK.flavors) {
             // Drawn from the font's own pixels, white on the chalkboard, so the names stay sharp on every screen.
             addBoardText(this, board.nameX, board.rowY[flavor], FLAVOR_NAMES[flavor], 'white');
