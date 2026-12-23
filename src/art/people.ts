@@ -386,6 +386,12 @@ export const NPC_ART = {
         { color: 'ink', path: APRON },
         { color: 'whiteCream', path: 'M3 2h10v1h-10z M7 12h3v1h-3z' }
     ]),
+    // Bizen's sushi chef: an old man with grey hair and a grey mustache, in a white coat, a red apron and a red headband.
+    'npc-sushichef': person({ hair: 'hairGray', skin: 'skinFair', neck: 'skinLight', shirt: 'whiteCream', pants: 'ink' }, [
+        { color: 'bizenRed', path: APRON },
+        { color: 'bizenRed', path: 'M3 2h10v1h-10z' },
+        { color: 'hairGray', path: 'M6 7h4v1h-4z' }
+    ]),
     'npc-ranger': person({ hair: 'hairBrown', skin: 'skinTan', neck: 'singerScarf', shirt: 'paverJoint', pants: 'leafDark' }, [
         { color: 'bark', path: 'M5 0h6v3h-6z M1 3h14v1h-14z' },
         { color: 'mulchDark', path: 'M5 2h6v1h-6z' },

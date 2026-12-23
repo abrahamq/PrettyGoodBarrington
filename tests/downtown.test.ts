@@ -59,10 +59,10 @@ describe('buildDowntownMap', () => {
 
         expect(placed).toEqual([
             ['door', 'mahaiwe', 5, 12, 3, 1],
-            ['door', 'baba', 18, 12, 1, 1],
-            ['door', 'soco', 18, 5, 1, 1],
+            ['door', 'soco', 17, 12, 1, 1],
+            ['door', 'bizen', 18, 5, 1, 1],
             ['door', 'cocos', 30, 12, 1, 1],
-            ['door', 'triplex', 29, 5, 3, 1],
+            ['door', 'baba', 31, 5, 1, 1],
             ['door', 'steam', 38, 12, 1, 1],
             ['door', 'gbeats', 44, 12, 1, 1],
             ['door', 'coop', 55, 19, 1, 1],
@@ -141,6 +141,6 @@ describe('buildDowntownMap', () => {
     it('puts a name board on every building stop', () => {
         const boards = info.nameplates.map((plate) => plate.stopId);
 
-        expect(boards.sort()).toEqual(['baba', 'cocos', 'coop', 'gbeats', 'mahaiwe', 'soco', 'steam', 'triplex']);
+        expect(boards.sort()).toEqual(['baba', 'bizen', 'cocos', 'coop', 'gbeats', 'mahaiwe', 'soco', 'steam']);
     });
 });

@@ -331,6 +331,22 @@ const STEAM_WINDOW_PICTURE = tallShopWindow(32, 'cocoa', [
 // The window frame is orange, like the rest of Steam's trim.
 const STEAM_WINDOW = STEAM_WINDOW_PICTURE.map((layer, index) => (index === 0 ? { ...layer, color: 'steamOrangeDark' as ColorName } : layer));
 
+// Bizen's front: paper shoji windows in a red frame, and a dark doorway hung with a red noren curtain.
+const BIZEN_SHOJI: Layer[] = [
+    { color: 'bizenRed', path: rectPath(1, TALL_TOP + 2, 30, 23) },
+    { color: 'shoji', path: rectPath(3, TALL_TOP + 4, 26, 19) },
+    { color: 'shojiGrid', path: `${rectPath(9, TALL_TOP + 4, 1, 19)} ${rectPath(16, TALL_TOP + 4, 1, 19)} ${rectPath(22, TALL_TOP + 4, 1, 19)} ${rectPath(3, 17, 26, 1)} ${rectPath(3, 23, 26, 1)}` }
+];
+
+const BIZEN_DOOR: Layer[] = [
+    { color: 'bizenRed', path: rectPath(1, TALL_TOP, 14, 32 - TALL_TOP) },
+    { color: 'bizenNight', path: rectPath(2, TALL_TOP + 1, 12, 31 - TALL_TOP) },
+    { color: 'bizenRed', path: rectPath(2, TALL_TOP + 2, 12, 9) },
+    { color: 'bizenNight', path: `${rectPath(6, TALL_TOP + 5, 1, 6)} ${rectPath(10, TALL_TOP + 5, 1, 6)}` },
+    { color: 'whiteCream', path: `${rectPath(7, TALL_TOP + 4, 3, 1)} ${rectPath(8, TALL_TOP + 3, 1, 3)}` },
+    { color: 'ink', path: rectPath(1, TALL_TOP + 1, 14, 1) }
+];
+
 function upperAndLower(picture: Layer[], col = 0): [TileArt, TileArt] {
     return [{ blocks: false, layers: piece(picture, col, 0) }, { blocks: false, layers: piece(picture, col, 1) }];
 }
@@ -639,7 +655,49 @@ export const TILE_ART = {
     scallopOrangeWestEnd: { blocks: false, layers: [{ color: 'steamOrange', path: 'M8 6h8v2h-8z M8 8h4v1h-4z M9 9h2v1h-2z M12 8h4v1h-4z M13 9h2v1h-2z' }] },
     scallopOrangeEastEnd: { blocks: false, layers: [{ color: 'steamOrange', path: 'M0 6h8v2h-8z M0 8h4v1h-4z M1 9h2v1h-2z M4 8h4v1h-4z M5 9h2v1h-2z' }] },
     ...tallTiles('shopSteamLeftTall', STEAM_WINDOW, 0),
-    ...tallTiles('shopSteamRightTall', STEAM_WINDOW, 1)
+    ...tallTiles('shopSteamRightTall', STEAM_WINDOW, 1),
+
+    // Bizen, the sushi bar: black walls with red posts, a dark tiled roof with red edges, a curved eave that
+    // turns up at both ends, shoji windows, a noren curtain over the door and a red paper lantern.
+    roofBizen: roof('bizenTile', 'bizenBlack', 'bizenRed'),
+    wallBizen: wall('bizenBlack'),
+    wallBizenWest: wall('bizenBlack', { color: 'bizenRed', path: 'M0 0h2v16h-2z' }),
+    wallBizenEast: wall('bizenBlack', { color: 'bizenRed', path: 'M14 0h2v16h-2z' }),
+    eaveBizen: {
+        blocks: false,
+        layers: [
+            { color: 'bizenTile', path: 'M0 4h16v5h-16z' },
+            { color: 'bizenRed', path: 'M0 9h16v1h-16z' },
+            { color: 'ink', path: 'M1 10h2v1h-2z M5 10h2v1h-2z M9 10h2v1h-2z M13 10h2v1h-2z' }
+        ]
+    },
+    eaveBizenWest: {
+        blocks: false,
+        layers: [
+            { color: 'bizenTile', path: 'M3 4h13v5h-13z M1 2h3v4h-3z M0 1h2v2h-2z' },
+            { color: 'bizenRed', path: 'M3 9h13v1h-13z M1 6h2v1h-2z M2 7h1v2h-1z' },
+            { color: 'ink', path: 'M5 10h2v1h-2z M9 10h2v1h-2z M13 10h2v1h-2z' }
+        ]
+    },
+    eaveBizenEast: {
+        blocks: false,
+        layers: [
+            { color: 'bizenTile', path: 'M0 4h13v5h-13z M12 2h3v4h-3z M14 1h2v2h-2z' },
+            { color: 'bizenRed', path: 'M0 9h13v1h-13z M13 6h2v1h-2z M13 7h1v2h-1z' },
+            { color: 'ink', path: 'M1 10h2v1h-2z M5 10h2v1h-2z M9 10h2v1h-2z' }
+        ]
+    },
+    lanternBizen: {
+        blocks: false,
+        layers: [
+            { color: 'ink', path: 'M7 0h1v5h-1z M6 5h4v1h-4z M6 14h4v1h-4z' },
+            { color: 'bizenRed', path: 'M6 6h4v1h-4z M5 7h6v6h-6z M6 13h4v1h-4z' },
+            { color: 'bizenRedDark', path: 'M5 9h6v1h-6z M5 11h6v1h-6z' }
+        ]
+    },
+    ...tallTiles('shojiBizenLeftTall', BIZEN_SHOJI, 0),
+    ...tallTiles('shojiBizenRightTall', BIZEN_SHOJI, 1),
+    ...tallTiles('doorBizenTall', BIZEN_DOOR)
 } satisfies Record<string, TileArt>;
 
 export type TileName = keyof typeof TILE_ART;

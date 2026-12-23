@@ -51,7 +51,8 @@ const BOARDS: Record<string, { fill: ColorName; text: ColorName }> = {
     cream: { fill: 'whiteCream', text: 'brick' },
     pink: { fill: 'candyPinkDeep', text: 'whiteCream' },
     white: { fill: 'shingleBlack', text: 'white' },
-    steam: { fill: 'white', text: 'steamOrange' }
+    steam: { fill: 'white', text: 'steamOrange' },
+    bizen: { fill: 'bizenBlack', text: 'bizenRed' }
 };
 
 export class Overworld extends Scene {

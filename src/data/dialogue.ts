@@ -65,7 +65,7 @@ export const STOP_SCRIPTS: Record<StopId, StopScript> = {
         lose: ['The crowd wanted more. Come back for an encore!']
     },
     baba: { kind: 'stub', speaker: 'PIZZA MAKER', text: ['Our dough toss contest is still rising. Come back soon!'] },
-    triplex: { kind: 'stub', speaker: 'PROJECTIONIST', text: ["Popcorn Panic isn't showing yet. Check back soon!"] },
+    bizen: { kind: 'stub', speaker: 'SUSHI CHEF', text: ["{bizen}'s sushi counter isn't open yet. Come back soon!"] },
     coop: { kind: 'stub', speaker: 'GROCER', text: ["We're still stocking this aisle. Come back soon!"] },
     // After a full shift the candy maker says `win`, with {pay} filled in; quitting gets no line.
     cocos: {
