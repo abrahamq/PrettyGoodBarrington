@@ -26,3 +26,4 @@ Choices for `src/scenes/minigames/CandyShop.ts` that `docs/PLAN.md` does not cov
 
 1. **A shift lasts 1 minute instead of 2,** at Meghan's request, so it takes 1 game hour (see "Time passes in a minigame" in `DECISIONS.md`). The customer at the counter is still served when time runs out.
 2. **The time turns red for the last 15 seconds,** not 30, which would be half the shift.
+3. **Leveling up can span shifts.** It still takes 5 perfect bags, at Meghan's request, but the count is now saved (`candyPerfects`), so 3 perfect bags in one shift and 2 in the next level the player up. Before, the count went back to 0 at the end of a shift. An old save starts at 0. Two upset customers in a row still level the player down, and that count starts over each shift.

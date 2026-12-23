@@ -249,3 +249,9 @@ You asked for this ahead of the plan (Phase 14 came after rent). The parts of Ph
 3. **A quit counts too.** The player was at work until the quit. A quit after 10 real seconds adds 10 game minutes.
 4. **One shift adds 8 game hours at most** (`MAX_SHIFT_GAME_MINUTES`, reached after 8 real minutes). A phone that sleeps in the middle of a minigame must not skip days.
 5. **The clock moves when the player comes back to the street, not during the minigame.** The save does not change while the minigame runs. If the page closes in the middle of a minigame, that shift adds no time.
+
+## A level belongs to the character (2026-12-23)
+
+1. **Level progress carries over between shifts and days in every game with levels,** at Meghan's request: a level is a trait of the character. The save keeps the level and the progress toward the next one: Coco's `candyLevel` and `candyPerfects`, SoCo's `scoopLevel` and `scoopGood`, Steam's `noodleLevel` and `noodlePerfects`. Before, the progress went back to 0 after each shift, and Steam started at level 1 every time.
+2. **Bad streaks do not carry over.** Two upset customers or ruined cones in a row still move the player down a level, but that count starts over each shift.
+3. **A quit keeps the progress,** as it already kept the level. A new game starts at level 1. An old save keeps its levels and starts with no progress, and at level 1 at Steam.

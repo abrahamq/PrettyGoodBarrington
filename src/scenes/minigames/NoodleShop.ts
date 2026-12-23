@@ -68,6 +68,12 @@ function dollars(cents: number): string {
     return `$${(cents / 100).toFixed(2)}`;
 }
 
+interface NoodleShopData {
+    // The player's saved level (1-6), and the perfect bowls so far toward the next one.
+    level?: number;
+    progress?: number;
+}
+
 export class NoodleShop extends Scene {
     private state!: NoodleShopState;
     private mode: Mode = 'title';
@@ -109,8 +115,8 @@ export class NoodleShop extends Scene {
         super('NoodleShop');
     }
 
-    create(): void {
-        this.state = newNoodleShop(Date.now() | 0);
+    create(data: NoodleShopData): void {
+        this.state = newNoodleShop(Date.now() | 0, 'weekday', data?.level ?? 1, data?.progress ?? 0);
         this.mode = 'title';
         this.holdingPointer = false;
         this.holdingKey = false;
@@ -246,7 +252,7 @@ export class NoodleShop extends Scene {
     }
 
     private start(): void {
-        this.state = newNoodleShop(Date.now() | 0);
+        this.state = newNoodleShop(Date.now() | 0, 'weekday', this.state.level, this.state.perfects);
         this.mode = 'play';
         this.overlay.removeAll(true);
         this.spills = [];
@@ -257,7 +263,8 @@ export class NoodleShop extends Scene {
         if (this.mode === 'play') {
             bankPay(this, this.state.payCents);
         }
-        const result: NoodleShopResult = { payCents: this.state.payCents, finished };
+        const { level, perfects, payCents } = this.state;
+        const result: NoodleShopResult = { level, perfects, payCents, finished };
         this.scene.start('Overworld', { noodleShopResult: result });
     }
 
