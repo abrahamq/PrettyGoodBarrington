@@ -1933,9 +1933,9 @@
           "visible": true,
           "properties": [
             {
-              "name": "dialogueId",
+              "name": "home",
               "type": "string",
-              "value": "home"
+              "value": "true"
             }
           ]
         },

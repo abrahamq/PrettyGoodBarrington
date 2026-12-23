@@ -5,6 +5,7 @@
 import { isSideGameId, type SideGameId } from '../data/sideGames.ts';
 import { STOPS, type StopId } from '../data/stops.ts';
 import { playerLevel, savedPerfects } from '../logic/candyShop.ts';
+import { nextMorning, passOutCost } from '../logic/day.ts';
 import { noodlePlayerLevel, savedPerfectBowls } from '../logic/noodleShop.ts';
 import { savedGoodCones, scoopPlayerLevel } from '../logic/scoopShift.ts';
 import { addShift, isJobId } from '../logic/unlocks.ts';
@@ -114,7 +115,18 @@ export function isNoodleShopResult(value: unknown): value is NoodleShopResult {
 }
 
 export function addPay(save: SaveData, cents: number): SaveData {
-    return cents > 0 ? { ...save, tips: save.tips + cents } : save;
+    return cents > 0 ? { ...save, tips: save.tips + cents, dayPay: save.dayPay + cents } : save;
+}
+
+export function sleepUntilMorning(save: SaveData): SaveData {
+    return { ...save, dayMinutes: nextMorning(save.dayMinutes), dayPay: 0 };
+}
+
+// Passing out on the street costs a share of the day's pay; the player still wakes up in the morning.
+export function passOut(save: SaveData): { save: SaveData; lostCents: number } {
+    const lostCents = Math.min(save.tips, passOutCost(save.dayPay));
+
+    return { save: sleepUntilMorning({ ...save, tips: save.tips - lostCents }), lostCents };
 }
 
 export function leaderboardProgress(save: SaveData): Progress {

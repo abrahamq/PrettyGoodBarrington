@@ -13,6 +13,7 @@ import type { BreakfastSpriteName } from '../../art/breakfast.ts';
 import { playKitchenSound } from '../../audio/kitchenSounds.ts';
 import { BREAKFAST, KITCHEN } from '../../data/breakfast.ts';
 import type { StopId } from '../../data/stops.ts';
+import { shiftGameMinutes } from '../../data/shiftTimes.ts';
 import {
     drop, dropTargets, eggStage, flashOn, friesStage, meatStage, matchTicket, newBreakfast, newYorkerChanceFor, pickUp, shiftPay, sizzleFrame, smokeFor, start, tap, taxiMarks, timeLeft, update,
     type BreakfastEvent, type BreakfastState, type Held, type Meat, type Plate, type PlateResult, type Target, type Ticket
@@ -20,6 +21,7 @@ import {
 import { dropBox, dropCandidates, pickTarget, pressCandidates, type Box } from '../../logic/breakfastTargets.ts';
 import { weekdayName } from '../../logic/clock.ts';
 import { formatDollars } from '../../logic/money.ts';
+import { fitsBeforeBed } from '../../logic/day.ts';
 import { colorNumber, type ColorName } from '../../palette.ts';
 import { bankPay, currentSave, endShift, startShift } from '../../state/session.ts';
 import type { MinigameResult } from '../../state/progress.ts';
@@ -90,6 +92,7 @@ export class BreakfastRush extends Scene {
     private moved = false;
     private pickedThisPress = false;
     private pendingTap: Target | null = null;
+    private canPlayAgain = false;
 
     constructor() {
         super('BreakfastRush');
@@ -155,7 +158,11 @@ export class BreakfastRush extends Scene {
         if (QUIT_KEYS.includes(event.code)) {
             this.quit();
         } else if (this.ended && ACT_KEYS.includes(event.code)) {
-            this.playAgain();
+            if (this.canPlayAgain) {
+                this.playAgain();
+            } else {
+                this.finish();
+            }
         }
     };
 
@@ -504,6 +511,12 @@ export class BreakfastRush extends Scene {
             addPixelText(this, right - value.length * 8, y + 36 + i * 14, value, color).setDepth(DEPTH.end);
         });
 
+        // Late in the evening there is no time for another shift.
+        this.canPlayAgain = fitsBeforeBed(currentSave(this).dayMinutes + shiftGameMinutes(this.scene.key), shiftGameMinutes(this.scene.key));
+        if (!this.canPlayAgain) {
+            new Button(this, 240 - 40, y + height - 36, 80, 24, '[A] DONE', 'primary', () => this.finish()).setDepth(DEPTH.end);
+            return;
+        }
         new Button(this, x + 14, y + height - 36, 128, 24, '[A] PLAY AGAIN', 'primary', () => this.playAgain()).setDepth(DEPTH.end);
         new Button(this, x + width - 14 - 72, y + height - 36, 72, 24, '[B] DONE', 'secondary', () => this.finish()).setDepth(DEPTH.end);
     }

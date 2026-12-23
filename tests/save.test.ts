@@ -14,6 +14,8 @@ describe('newSave', () => {
             sideBests: {},
             tips: 0,
             dayMinutes: 840,
+            dayPay: 0,
+            toldSleepy: false,
             candyLevel: 1,
             candyPerfects: 0,
             scoopLevel: 1,
@@ -73,6 +75,8 @@ describe('writeSave and loadSave', () => {
         save.sideBests.hedgeTrim = 1234;
         save.tips = 12;
         save.dayMinutes = 900;
+        save.dayPay = 7;
+        save.toldSleepy = true;
         save.lastPosition = { x: 48, y: 96 };
         save.character = 'fifteen';
 

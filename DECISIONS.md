@@ -243,6 +243,16 @@ You asked for this ahead of the plan (Phase 14 came after rent). The parts of Ph
 2. **Bad streaks do not carry over.** Two upset customers or ruined cones in a row still move the player down a level, but that count starts over each shift.
 3. **A quit keeps the progress,** as it already kept the level. A new game starts at level 1. An old save keeps its levels and starts with no progress, and at level 1 at Steam.
 
+## Bedtime (2026-12-23, decided with Meghan)
+
+The times and the share of the pay are in `src/data/day.ts`; the rules are in `src/logic/day.ts`.
+
+1. **The green door ends the day,** at any hour, after a GO TO BED question. The player steps in, the window upstairs lights up, someone crosses it, and it goes dark. A tap or a key skips it. The next day starts at 9:00 AM in front of the door.
+2. **From 10:00 PM a "zzz..." bubble shows over the player.** On the first night only, a message tells them to go home.
+3. **At 11:00 PM on the street the player passes out.** They lose 25% of what they earned since they woke up, and wake up at home at 9:00 AM like any other day.
+4. **A minigame can only start if it ends by 10:30 PM,** so a shift never makes the player pass out. The shopkeeper, the usher or Jack turns them away, and Breakfast Rush drops PLAY AGAIN. It goes by the time the HUD shows: a 2-hour shift can start for as long as the clock says 8:30.
+5. **No end-of-day screen yet.** It goes between the dark window and the morning.
+
 ## The player's apartment (2026-12-23, decided with Meghan)
 
 1. **Home is upstairs in Steam's building.** The green door on the left leads to it, and its window is the top left one. There is no room inside.

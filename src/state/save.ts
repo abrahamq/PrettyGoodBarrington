@@ -27,6 +27,10 @@ export interface SaveData {
     // The player's money, in cents: the pay from every finished shift. The name is from Order Up!, which paid tips.
     tips: number;
     dayMinutes: number;
+    // What the player earned since they woke up, in cents. Passing out costs a share of it.
+    dayPay: number;
+    // Whether the player has seen the message about getting sleepy, which shows on the first night only.
+    toldSleepy: boolean;
     // The player's level at Coco's Candy Shop (1-6), kept between visits.
     candyLevel: number;
     // Perfect bags so far toward the next level at Coco's (0-4), kept between visits.
@@ -52,6 +56,8 @@ export function newSave(character: CharacterId = DEFAULT_CHARACTER): SaveData {
         sideBests: {},
         tips: 0,
         dayMinutes: START_DAY_MINUTES,
+        dayPay: 0,
+        toldSleepy: false,
         candyLevel: 1,
         candyPerfects: 0,
         scoopLevel: 1,
@@ -115,6 +121,12 @@ function readVersion1(stored: Record<string, unknown>): SaveData {
     if (typeof stored.dayMinutes === 'number') {
         save.dayMinutes = stored.dayMinutes;
     }
+
+    if (typeof stored.dayPay === 'number') {
+        save.dayPay = stored.dayPay;
+    }
+
+    save.toldSleepy = stored.toldSleepy === true;
 
     if (typeof stored.candyLevel === 'number') {
         save.candyLevel = playerLevel(stored.candyLevel);

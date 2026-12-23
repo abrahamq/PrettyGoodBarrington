@@ -54,7 +54,7 @@ describe('buildDowntownMap', () => {
 
     it('keeps every door, NPC, and sign on its tile', () => {
         const placed = info.interactables.map((item) => [
-            item.kind, item.stopId ?? item.dialogueId ?? item.sideGameId, item.col, item.row, item.width, item.height
+            item.kind, item.stopId ?? item.dialogueId ?? item.sideGameId ?? (item.home ? 'home' : ''), item.col, item.row, item.width, item.height
         ]);
 
         expect(placed).toEqual([
@@ -106,7 +106,7 @@ describe('buildDowntownMap', () => {
     });
 
     it('centers the two doors under the noodle bar, the same distance from the building\'s edges', () => {
-        const home = info.interactables.find((item) => item.dialogueId === 'home');
+        const home = info.interactables.find((item) => item.home);
         const steam = info.interactables.find((item) => item.stopId === 'steam');
         const [left, right] = [35 * 16, 40 * 16];
 

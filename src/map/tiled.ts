@@ -99,6 +99,8 @@ export interface Interactable {
     stopId?: StopId;
     sideGameId?: SideGameId;
     dialogueId?: string;
+    // The door to the player's apartment.
+    home?: boolean;
     npc?: string;
     facing?: string;
 }
@@ -222,6 +224,9 @@ function toInteractable(object: TiledObject, tileSize: number): Interactable {
     const sideGameId = propertyOf(object, 'sideGameId');
     if (isSideGameId(sideGameId)) {
         item.sideGameId = sideGameId;
+    }
+    if (propertyOf(object, 'home') === 'true') {
+        item.home = true;
     }
     for (const key of ['dialogueId', 'npc', 'facing'] as const) {
         const value = propertyOf(object, key);
