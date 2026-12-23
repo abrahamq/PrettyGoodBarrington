@@ -63,11 +63,6 @@ export function isOpen(jobs: Jobs, stopId: StopId): boolean {
     return index === 0 || (jobs.worked[JOB_ORDER[index - 1]]?.good ?? 0) >= GOOD_SHIFTS_TO_OPEN_NEXT;
 }
 
-// The open shops that have not said their "hired" line yet; an arrow on the street points at them.
-export function newlyOpen(jobs: Jobs): JobId[] {
-    return JOB_ORDER.slice(1).filter((job) => isOpen(jobs, job) && !jobs.hired.includes(job));
-}
-
 // What the shopkeeper of a playable stop says. `playedBefore` picks between how to play and "want another shift?".
 export function shopTalk(jobs: Jobs, stopId: StopId, playedBefore: boolean): ShopTalk {
     const script = STOP_SCRIPTS[stopId];

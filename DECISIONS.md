@@ -263,7 +263,7 @@ The times and the share of the pay are in `src/data/day.ts`; the rules are in `s
 
 1. **SoCo is the first job.** Two good shifts at SoCo open Coco's, two at Coco's open Steam, and two at Steam open GB Eats. They need not be in a row. The Mahaiwe and Jack's bush are open from the start. The order is in `src/data/unlocks.ts` and the rules are in `src/logic/unlocks.ts`.
 2. **A good shift** is 6 good cones at SoCo (the game's own pass mark), 5 perfect bags at Coco's, or 3 perfect bowls at Steam, counted over the whole shift. Quitting never counts.
-3. **Shopkeepers react to where the player has worked.** Their "no" changes after the first finished shift at a new shop. When a shop opens, an arrow bounces over its door; its shopkeeper says a "hired" line once, then how to play, and uses the normal lines after that.
+3. **Shopkeepers react to where the player has worked.** Their "no" changes after the first finished shift at a new shop. When a shop opens, its shopkeeper says a "hired" line once, then how to play, and uses the normal lines after that. Nothing on the street says that a shop has opened: finding who will hire you is part of the game.
 4. **How to play repeats until a shift is finished there,** so saying NOT NOW does not lose the instructions. Coco's and Steam used to say it on every visit.
 5. **A save from before this keeps every shop open.** Only a new game starts with locked shops.
 
