@@ -291,24 +291,24 @@ describe('matchTicket', () => {
         expect(matchTicket(at([ticket({ born: 4, newYorker: true }), ticket({ born: 1 }), ticket({ born: 8 })]), junk)?.ticket).toBe(1);
     });
 
-    it('has nowhere to send a plate while every ticket is stamped or leaving', () => {
+    it('has nowhere to send a plate while every ticket is stamped', () => {
         let state = { ...running(), plates: [perfectPlate, EMPTY_PLATE, EMPTY_PLATE] };
         const stamp = { result: 'noPay' as const, cents: 0, until: 99 };
-        state = { ...state, stamps: [stamp, stamp, null], tickets: [state.tickets[0], state.tickets[1], { ...state.tickets[2], leaving: 0 }] };
+        state = { ...state, stamps: [stamp, stamp, stamp] };
         expect(matchTicket(state, perfectPlate)).toBeNull();
         expect(canDrop(pickUp(state, t({ kind: 'plate', index: 0 })), t({ kind: 'pass' }))).toBe(false);
     });
 });
 
 describe('New Yorkers', () => {
-    it('ticks the taxi tape from 10 marks down to 0 over 35 s', () => {
+    it('ticks the taxi tape from 10 marks down to 0 over 40 s', () => {
         const ny = ticket({ newYorker: true });
-        expect([0, 17.5, 34.9, 35].map((time) => taxiMarks(ny, time))).toEqual([10, 5, 1, 0]);
+        expect([0, 20, 39.9, 40].map((time) => taxiMarks(ny, time))).toEqual([10, 5, 1, 0]);
         expect(taxiMarks(ticket(), 10)).toBe(0);
     });
 
-    it('flashes for 5 s at 35 s, then walks out as an unpaid plate and a new order arrives', () => {
-        let state = wait(running(), 35.05);
+    it('flashes for 5 s at 40 s, then walks out as an unpaid plate and a new order arrives', () => {
+        let state = wait(running(), 40.05);
         expect(state.tickets[2].leaving).not.toBeNull();
         expect(flashOn(state.tickets[2], state.time)).toBe(true);
         state = wait(state, 4.7);
@@ -316,6 +316,17 @@ describe('New Yorkers', () => {
         state = wait(state, 0.3);
         expect(state.unpaid).toBe(1);
         expect(state.tickets[2].number).toBe(BREAKFAST.firstTicketNumber);
+    });
+
+    it('can still be served while the ticket flashes, for full pay, and then stays', () => {
+        let state = wait(running(), 43);
+        expect(state.tickets[2].leaving).not.toBeNull();
+        state = { ...state, plates: [{ egg: 'hard', meat: { kind: 'bacon', stage: 'crispy' }, bread: { kind: 'wheat', level: 'toasted' }, fries: 'golden' }, EMPTY_PLATE, EMPTY_PLATE] };
+        state = drop(pickUp(state, t({ kind: 'plate', index: 0 })), t({ kind: 'pass' }));
+        expect(state.events).toEqual([{ kind: 'served', plate: 0, ticket: 2, result: 'perfect', cents: 900 }]);
+        expect(flashOn(state.tickets[2], state.time)).toBe(false);
+        state = wait(state, 3);
+        expect([state.served, state.unpaid]).toEqual([1, 0]);
     });
 
     it('uses 1 in 10 on Monday to Thursday and 1 in 3 on Friday to Sunday', () => {

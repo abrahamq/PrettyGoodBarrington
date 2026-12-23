@@ -58,10 +58,15 @@ Plan: the Claude Doc "Breakfast Rush: build plan".
 4. **It can't go wrong.** Only the circled thing answers, ready food waits, the kitchen stands still behind a pop-up, and there is no time limit. The practice pays nothing and does not count as a served plate.
 5. **The first bacon burns the moment the egg is picked up** (Meghan), which teaches the trash. The toast smokes and the egg is ready as soon as the potatoes are in, so there is no wait there. Practice food cooks 2.5 times as fast as in a shift.
 6. **Shown until the player has a best score at GB Eats** (at least one plate served in a real shift), so the save needs no new field. SKIP or S leaves it, and PLAY AGAIN never shows it.
-7. **Then a New Yorker, alone** (Meghan). Their ticket joins on the right while the first is stamped, and slides left when it leaves. A pop-up says they are impatient but tip well and will walk out. The player cooks the order with no circles, at full speed, against the 35-second tape. Served or not, the real shift follows.
+7. **Then a New Yorker, alone** (Meghan). Their ticket joins on the right while the first is stamped, and slides left when it leaves. A pop-up says they are impatient but tip well and will walk out. The player cooks the order with no circles, at full speed, against the 40-second tape. Served or not, the real shift follows.
 8. **Fixed on the way.** The title panel is 61 px tall again, so it no longer covers the potatoes. A slice popped up early keeps the seconds it has toasted; before, it went back to 0 (or to 8 once toasted) when pushed down again.
 
 ## Breakfast Rush: the ticket rail (2026-12-23, issue #55)
 
 1. **The leftmost ticket has always waited longest** (Meghan). When one leaves, the others slide left and the new order comes in from the right edge. Before, a new order took the place of the one that left.
 2. **Regulars still have no patience meter** and never walk out; only New Yorkers do.
+
+## Breakfast Rush: New Yorker patience (2026-12-23)
+
+1. **40 seconds, up from 35** (Meghan). An over hard egg takes 30 of them, so that order is meant to be the hard one.
+2. **A flashing ticket can still be served,** for the full pay, during its 5 seconds of red. Before, it took no plate.

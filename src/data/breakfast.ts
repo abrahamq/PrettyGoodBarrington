@@ -22,7 +22,7 @@ export const BREAKFAST = {
 
     // New Yorkers (TO GO tickets): the same odds as Coco's Candy Shop, by in-game weekday.
     newYorkerChance: { quiet: 0.1, busy: 1 / 3 },
-    newYorkerPatienceSec: 35,
+    newYorkerPatienceSec: 40,
     taxiMarks: 10,
     walkOutFlashSec: 5,
     flashStepSec: 0.25,

@@ -10,7 +10,7 @@
 // of home fries. Dragging a plate into the serve pass gives it to the ticket it matches best (see matchTicket) and
 // pays $3 times a multiplier (New Yorkers pay double). After its stamp shows, the ticket leaves, the
 // tickets to its right move left, and the next order joins on the right, so the leftmost has always waited longest. New Yorker tickets walk out
-// after 35 s. The shift lasts 3 minutes and starts on the first press. Numbers are in src/data/breakfast.ts.
+// after 40 s and a 5 s warning flash, in which they can still be served. The shift lasts 3 minutes and starts on the first press. Numbers are in src/data/breakfast.ts.
 import { BREAKFAST } from '../data/breakfast.ts';
 import { random } from './random.ts';
 
@@ -46,7 +46,7 @@ export interface Ticket {
     where: string;
     newYorker: boolean;
     born: number;
-    // When a New Yorker ran out of patience; the ticket flashes red, then the customer walks out.
+    // When a New Yorker ran out of patience; the ticket flashes red, the last chance to serve it, then the customer walks out.
     leaving: number | null;
     egg: OrderEgg;
     meat: Meat;
@@ -307,9 +307,9 @@ export function plateIsEmpty(plate: Plate): boolean {
     return !plate.egg && !plate.meat && !plate.bread && !plate.fries;
 }
 
-// A ticket that shows a stamp, or whose New Yorker is leaving, can't take a plate.
+// A ticket that shows a stamp can't take a plate. One that is flashing red still can.
 export function ticketIsOpen(state: BreakfastState, index: number): boolean {
-    return state.stamps[index] === null && state.tickets[index].leaving === null;
+    return state.stamps[index] === null;
 }
 
 const RESULT_RANK: Record<PlateResult, number> = { perfect: 3, small: 2, noTip: 1, noPay: 0 };
@@ -593,6 +593,8 @@ function serve(state: BreakfastState, plateIndex: number): BreakfastState {
     return {
         ...state,
         plates: setAt(state.plates, plateIndex, EMPTY_PLATE),
+        // Served in time: the red flash stops.
+        tickets: setAt(state.tickets, index, { ...ticket, leaving: null }),
         stamps: setAt(state.stamps, index, { result, cents, until: state.time + BREAKFAST.stampSec }),
         served: state.served + (paid ? 1 : 0),
         unpaid: state.unpaid + (paid ? 0 : 1),

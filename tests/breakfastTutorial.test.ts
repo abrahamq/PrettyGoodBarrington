@@ -117,7 +117,7 @@ describe('practice order', () => {
         expect(served.stamps[0]?.result).toBe('perfect');
         expect(nextStep(wait(served, 2, learned), learned).kind).toBe('over');
         // Not served: the walk-out also leads to the shift.
-        const late = wait(state, 36, learned);
+        const late = wait(state, 41, learned);
         expect(late.tickets[0].leaving).not.toBeNull();
         expect(nextStep(wait(late, 5, learned), learned).kind).toBe('over');
     });
