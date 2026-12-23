@@ -49,3 +49,10 @@ Plan: the Claude Doc "Breakfast Rush: build plan".
 3. **Bigger toast hit areas.** Each loaf's box is its whole share of the bread shelf, edge to edge, from y 74 down to the toaster (46x44, was 44x24). Each toaster slot owns a 30-pixel column from y 118 to 190: with the slice up, the top half takes the slice and the bottom half pushes the lever; with the slice down, the whole column pops it. Bread drops onto an empty slot anywhere in its column.
 4. **A trash can, not a chute.** The black chute is gone. A 38x52 steel trash can sits between the third plate and QUIT, and its hit box is that whole stretch of counter (318, 200, 78x70).
 5. **Griddle shelf order.** Left to right: sausage tray, bacon pack, egg carton, so the meat sits over the meat rows and the eggs over the egg spots. Their hit boxes moved with them.
+
+## Breakfast Rush: how to play (2026-12-23, issue #42)
+
+1. **A HOW TO PLAY box covers the kitchen when the player walks in.** The grill cook's one line names the food but not the controls, and no other minigame had an intro box to copy. The box has ten short lines (`BREAKFAST_HOW_TO` in `src/data/breakfast.ts`): the goal, the taps and drags, tips, TO GO tickets, the shift length, and the quit key.
+2. **Any tap, the [A] START button, or Space, Enter, Z, or A closes it.** [B] QUIT still works under it. The shift clock already starts on the first press, so the closing tap does not start it; the next press does.
+3. **PLAY AGAIN skips the box.** The player read it a shift ago.
+4. **The text says the keyboard only quits,** because keyboard cooking is not built yet. The shift length in the text comes from `BREAKFAST.roundSec`.

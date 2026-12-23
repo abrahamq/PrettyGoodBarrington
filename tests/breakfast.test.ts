@@ -1,7 +1,7 @@
 // Checks the Breakfast Rush rules: cook stages, picking up and dropping, the toaster, plates, scoring and pay,
 // New Yorker walk-outs, the shift clock, and hit testing.
 import { describe, expect, it } from 'vitest';
-import { BREAKFAST } from '../src/data/breakfast.ts';
+import { BREAKFAST, BREAKFAST_HOW_TO, HOW_TO_BOX, HOW_TO_MAX_CHARS } from '../src/data/breakfast.ts';
 import {
     EMPTY_PLATE, canDrop, drop, matchTicket, eggStage, flashOn, friesStage, meatStage, newBreakfast, newYorkerChanceFor, payFor, pickUp,
     putBack, scorePlate, shiftPay, sizzleFrame, slotLevel, smokeFor, start, tap, taxiMarks, toastLevel, update,
@@ -442,5 +442,28 @@ describe('a good player', () => {
         // One plate at a time takes up to 32 s (an over-hard egg), so this slow, careful player serves about 6.
         expect(state.served).toBeGreaterThanOrEqual(4);
         expect(shiftPay(state)).toBeGreaterThan(1500);
+    });
+});
+
+describe('how to play', () => {
+    it('fits each line in the box', () => {
+        for (const line of BREAKFAST_HOW_TO) {
+            expect(line.length, line).toBeLessThanOrEqual(HOW_TO_MAX_CHARS);
+        }
+    });
+
+    it('fits the box on the screen, above the QUIT button', () => {
+        expect(HOW_TO_BOX.width).toBeLessThanOrEqual(480);
+        expect(Math.round((270 - HOW_TO_BOX.height) / 2) + HOW_TO_BOX.height).toBeLessThanOrEqual(236);
+    });
+
+    it('names the real shift length', () => {
+        expect(BREAKFAST_HOW_TO.join(' ')).toContain(`${BREAKFAST.roundSec / 60} MINUTES`);
+    });
+
+    it('keeps the shift clock stopped until the first press', () => {
+        const waiting = wait(newBreakfast(1), 5);
+        expect(waiting.time).toBe(0);
+        expect(wait(start(waiting), 5).time).toBe(5);
     });
 });

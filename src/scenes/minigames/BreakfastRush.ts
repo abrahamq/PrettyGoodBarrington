@@ -6,12 +6,14 @@
 // down; drag a finished plate into the serve pass along the bottom. It goes to the ticket it matches best, which
 // lights up gold while the plate is held.
 // Keyboard: Escape, Backspace, X, or B quits. On the end box, Space, Enter, Z, or A plays again.
+// A HOW TO PLAY box covers the kitchen when the player walks in; any tap, or Space, Enter, Z, or A, closes it.
+// The shift clock starts on the first press after that. PLAY AGAIN skips the box.
 // The shift's pay joins the player's money when the end box opens, or at a quit before that.
 import { Scene, type GameObjects, type Input } from 'phaser';
 import { breakfastTexture, TEXTURES } from '../../art/textures.ts';
 import type { BreakfastSpriteName } from '../../art/breakfast.ts';
 import { playKitchenSound } from '../../audio/kitchenSounds.ts';
-import { BREAKFAST, KITCHEN } from '../../data/breakfast.ts';
+import { BREAKFAST, BREAKFAST_HOW_TO, HOW_TO_BOX, KITCHEN } from '../../data/breakfast.ts';
 import type { StopId } from '../../data/stops.ts';
 import {
     drop, dropTargets, eggStage, flashOn, friesStage, meatStage, matchTicket, newBreakfast, newYorkerChanceFor, pickUp, shiftPay, sizzleFrame, smokeFor, start, tap, taxiMarks, timeLeft, update,
@@ -32,6 +34,7 @@ import { addPixelText, centeredX } from '../../ui/text.ts';
 
 interface BreakfastData {
     stopId?: StopId;
+    skipHowTo?: boolean;
 }
 
 const MAX_FRAME_MS = 100;
@@ -46,6 +49,7 @@ const DEPTH = { food: 1, basket: 2, smoke: 3, plate: 4, plateFood: 5, ticket: 10
 const TITLE = { x: 8, y: 7, width: 145, height: 70 };
 const TICKET = { x: 165, y: 11, width: 94, height: 64, gap: 6, drop: [0, 2, 1] };
 const TAPE_CELLS = 20;
+const START_WIDTH = 104;
 const STAMPS: Record<PlateResult, { word: string; color: ColorName }> = {
     perfect: { word: 'PERFECT!', color: 'teal' },
     small: { word: 'TIP', color: 'stageFrame' },
@@ -82,6 +86,7 @@ export class BreakfastRush extends Scene {
     private payText!: GameObjects.Text;
     private servedText!: GameObjects.Text;
     private timeBar!: ProgressBar;
+    private closeHowTo: (() => void) | null = null;
 
     // The pointer being followed, and what its press did.
     private pointerId: number | null = null;
@@ -117,6 +122,7 @@ export class BreakfastRush extends Scene {
 
         this.setUpInput();
         this.render();
+        this.closeHowTo = data?.skipHowTo ? null : this.showHowTo();
     }
 
     update(_time: number, deltaMs: number): void {
@@ -154,6 +160,8 @@ export class BreakfastRush extends Scene {
         }
         if (QUIT_KEYS.includes(event.code)) {
             this.quit();
+        } else if (this.closeHowTo && ACT_KEYS.includes(event.code)) {
+            this.dismissHowTo();
         } else if (this.ended && ACT_KEYS.includes(event.code)) {
             this.playAgain();
         }
@@ -162,6 +170,10 @@ export class BreakfastRush extends Scene {
     // Only one finger at a time; a press on a button (QUIT) is the button's.
     private readonly handlePointerDown = (pointer: Input.Pointer, tappedObjects: GameObjects.GameObject[]): void => {
         if (this.ended || tappedObjects.length > 0 || this.pointerId !== null) {
+            return;
+        }
+        if (this.closeHowTo) {
+            this.dismissHowTo();
             return;
         }
         this.pointerId = pointer.id;
@@ -477,6 +489,35 @@ export class BreakfastRush extends Scene {
         addGameClock(this, x + 7, y + 7, 'ink').setDepth(DEPTH.hud);
     }
 
+    private showHowTo(): () => void {
+        const { width, height, margin, lineHeight } = HOW_TO_BOX;
+        const x = (480 - width) / 2;
+        const y = Math.round((270 - height) / 2);
+
+        const veil = this.add.rectangle(0, 0, 480, 270, colorNumber('ink'), 0.6).setOrigin(0).setDepth(DEPTH.end);
+        const panel = new Panel(this, x, y, width, height, { shadow: true }).setDepth(DEPTH.end);
+        const texts = [
+            addPixelText(this, centeredX('HOW TO PLAY', 240, 16), y + 12, 'HOW TO PLAY', 'red', 16),
+            ...BREAKFAST_HOW_TO.map((line, i) => addPixelText(this, x + margin, y + 40 + i * lineHeight, line, 'ink'))
+        ];
+        texts.forEach((text) => text.setDepth(DEPTH.end));
+        const startButton = new Button(
+            this, 240 - START_WIDTH / 2, y + height - 36, START_WIDTH, 24, '[A] START', 'primary', () => this.dismissHowTo()
+        ).setDepth(DEPTH.end);
+
+        return () => {
+            veil.destroy();
+            panel.destroy();
+            texts.forEach((text) => text.destroy());
+            startButton.destroy();
+        };
+    }
+
+    private dismissHowTo(): void {
+        this.closeHowTo?.();
+        this.closeHowTo = null;
+    }
+
     // Ending
 
     private showEndBox(): void {
@@ -509,7 +550,7 @@ export class BreakfastRush extends Scene {
     }
 
     private playAgain(): void {
-        this.scene.restart({ stopId: this.stopId });
+        this.scene.restart({ stopId: this.stopId, skipHowTo: true });
     }
 
     private quit(): void {
