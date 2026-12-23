@@ -54,8 +54,8 @@ const FLAVOR_KEYS: Record<string, Flavor> = Object.fromEntries(
     SCOOP_STACK.flavors.flatMap((flavor, i) => [[`Digit${i + 1}`, flavor], [`Numpad${i + 1}`, flavor]])
 );
 // A row of the flavor board, around its swatch: the chalk box, and the bigger area that takes a tap.
-const ROW_BOX = { x: -4, y: -3, width: 128, height: 14 };
-const ROW_TAP = { x: 340, y: -3, width: 132, height: 14 };
+const ROW_BOX = { x: -4, y: -3, width: 124, height: 14 };
+const ROW_TAP = { x: 348, y: -3, width: 124, height: 14 };
 
 const DEPTH = { guide: 1, cone: 2, stack: 3, hud: 10, moving: 20 };
 
@@ -373,11 +373,10 @@ export class ScoopStack extends Scene {
             const y = board.rowY[flavor];
             // Drawn from the font's own pixels, white on the chalkboard, so the names stay sharp on every screen.
             const name = addBoardText(this, board.nameX, y, FLAVOR_NAMES[flavor], 'white');
-            // A locked flavor shows its swatch dimmed and the level that unlocks it, in chalk grey.
-            const unlockLevel = SCOOP_SHIFT.flavorUnlocks[flavor];
-            const locked = unlockLevel === undefined ? [] : [
-                this.add.rectangle(board.swatchX, y, 10, 8, colorNumber('flavorBoard'), 0.7).setOrigin(0),
-                addBoardText(this, board.nameX, y, `LEVEL ${unlockLevel}`, 'flavorBoardLine')
+            // A locked flavor's row is blank chalkboard, swatch covered and no name, with no hint of what is coming:
+            // new flavors just appear. The board keeps its full height at every level.
+            const locked = SCOOP_SHIFT.flavorUnlocks[flavor] === undefined ? [] : [
+                this.add.rectangle(board.swatchX, y, 10, 8, colorNumber('flavorBoard')).setOrigin(0)
             ];
             this.boardRows.push({ flavor, name, locked });
             this.add.zone(ROW_TAP.x, board.rowY[flavor] + ROW_TAP.y, ROW_TAP.width, ROW_TAP.height)
