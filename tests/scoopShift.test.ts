@@ -194,23 +194,23 @@ describe('a shift', () => {
         expect(finishCone(start, 'won').progress).toEqual({ level: 3, good: 0, ruinedInARow: 0 });
     });
 
-    it('ends after 2 minutes, even mid-cone, and the unfinished cone pays nothing', () => {
-        const shift = tickShiftClock(tickShiftClock(newScoopShift(1, LOCAL), 119_000), 1_000);
+    it('ends after 1 minute, even mid-cone, and the unfinished cone pays nothing', () => {
+        const shift = tickShiftClock(tickShiftClock(newScoopShift(1, LOCAL), 59_000), 1_000);
 
-        expect(SCOOP_SHIFT.shiftMs).toBe(120_000);
+        expect(SCOOP_SHIFT.shiftMs).toBe(60_000);
         expect(shift.phase).toBe('done');
         expect(shiftTimeLeftMs(shift)).toBe(0);
         expect([shift.served, shift.payCents]).toEqual([0, 0]);
     });
 
-    it('passes with 6 or more good cones', () => {
+    it('passes with 3 or more good cones', () => {
         let shift = newScoopShift(1, LOCAL);
         for (let i = 0; i < 8; i++) {
-            shift = nextCustomer(finishCone(shift, i < 6 ? 'won' : 'lost'));
+            shift = nextCustomer(finishCone(shift, i < 3 ? 'won' : 'lost'));
         }
         const done = tickShiftClock(shift, SCOOP_SHIFT.shiftMs);
 
         expect(passedShift(done)).toBe(true);
-        expect(passedShift({ ...done, counts: { good: 5, ruined: 3 } })).toBe(false);
+        expect(passedShift({ ...done, counts: { good: 2, ruined: 6 } })).toBe(false);
     });
 });

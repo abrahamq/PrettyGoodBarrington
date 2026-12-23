@@ -34,3 +34,7 @@ Choices for `src/scenes/minigames/ScoopStack.ts` that `docs/PLAN.md` does not co
 6. **Score.** 100 points per matching scoop across the shift; the old time bonus went with the 30-second clock.
 
 Update 2026-12-23: the good cones toward the next level now carry over between shifts. See "A level belongs to the character" in `DECISIONS.md`.
+
+## One-minute shifts (2026-12-23)
+
+Meghan asked for Scoop Stack shifts to last 1 minute instead of 2, like Coco's. Passing the shift now takes 3 good cones instead of 6, half as many for half the time. She also asked for slightly bigger hit boxes: a scoop now stays on if it lands within 13.5 px of the scoop below, up from 12.25 (about 10% more forgiving). The neat bonus window (3.5 px) and the topple and sway numbers are unchanged. A shift now takes 1 game hour on the day clock instead of 2 (`src/data/shiftTimes.ts`).
