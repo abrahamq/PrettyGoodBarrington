@@ -433,7 +433,7 @@ export class Overworld extends Scene {
         this.leave();
         startShift(this, sceneKey);
         // Coco's and Scoop Stack start at the player's saved level there; the other games ignore it.
-        // So does Steam, and all three also get the progress toward the next level.
+        // So do Steam and GB Eats, and all four also get the progress toward the next level.
         this.scene.start(sceneKey, { stopId, ...this.savedLevel(stopId) });
     }
 
@@ -446,6 +446,8 @@ export class Overworld extends Scene {
                 return { level: this.save.candyLevel, progress: this.save.candyPerfects };
             case 'steam':
                 return { level: this.save.noodleLevel, progress: this.save.noodlePerfects };
+            case 'gbeats':
+                return { level: this.save.breakfastLevel, progress: this.save.breakfastTips };
             default:
                 return {};
         }

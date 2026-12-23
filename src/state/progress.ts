@@ -4,6 +4,7 @@
 // session.ts), so a PLAY AGAIN keeps it.
 import { isSideGameId, type SideGameId } from '../data/sideGames.ts';
 import { STOPS, type StopId } from '../data/stops.ts';
+import { breakfastLevel, savedTipsInARow } from '../logic/breakfast.ts';
 import { playerLevel, savedPerfects } from '../logic/candyShop.ts';
 import { noodlePlayerLevel, savedPerfectBowls } from '../logic/noodleShop.ts';
 import { savedGoodCones, scoopPlayerLevel } from '../logic/scoopShift.ts';
@@ -22,6 +23,9 @@ export interface MinigameResult {
     // kept for the next visit.
     scoopLevel?: number;
     scoopGood?: number;
+    // Breakfast Rush only: the same, with the tipped plates in a row so far.
+    breakfastLevel?: number;
+    breakfastTips?: number;
 }
 
 export function applyResult(save: SaveData, result: MinigameResult): SaveData {
@@ -33,6 +37,8 @@ export function applyResult(save: SaveData, result: MinigameResult): SaveData {
         bestScores,
         scoopLevel: result.scoopLevel === undefined ? save.scoopLevel : scoopPlayerLevel(result.scoopLevel),
         scoopGood: result.scoopGood === undefined ? save.scoopGood : savedGoodCones(result.scoopGood),
+        breakfastLevel: result.breakfastLevel === undefined ? save.breakfastLevel : breakfastLevel(result.breakfastLevel),
+        breakfastTips: result.breakfastTips === undefined ? save.breakfastTips : savedTipsInARow(result.breakfastTips),
         jobs: result.finished && isJobId(result.stopId) ? addShift(save.jobs, result.stopId, result.passed) : save.jobs
     };
 }
@@ -132,5 +138,7 @@ export function isMinigameResult(value: unknown): value is MinigameResult {
         && typeof value.score === 'number'
         && (value.scoopLevel === undefined || typeof value.scoopLevel === 'number')
         && (value.finished === undefined || typeof value.finished === 'boolean')
-        && (value.scoopGood === undefined || typeof value.scoopGood === 'number');
+        && (value.scoopGood === undefined || typeof value.scoopGood === 'number')
+        && (value.breakfastLevel === undefined || typeof value.breakfastLevel === 'number')
+        && (value.breakfastTips === undefined || typeof value.breakfastTips === 'number');
 }
