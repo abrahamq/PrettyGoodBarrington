@@ -16,7 +16,6 @@ All sizes are in game pixels. The game draws at 480x270 and scales up with neare
 | `ui-panel` | 7x7 | 9-slice with 3px corners. From the outside in: 1px ink, 1px parchment, 1px wood, then cream. The 1x1 center stretches. | `src/ui/Panel.ts` |
 | `ui-cursor` | 6x7 | Right-pointing gold menu arrow on a transparent background. | `src/ui/Menu.ts` |
 | `ui-pick-arrow` | 7x4 | Down-pointing gold arrow over the chosen boy. | Character Select |
-| `ui-stamp` | 10x10 | Red stamp icon for the HUD stamp count. | UI scene |
 | `ui-stick-base`, `ui-stick-knob` | 72x72, 28x28 | The joystick: a dark ring with a 2px cream rim, and a cream knob with a 2px dark rim. | `src/ui/TouchControls.ts` |
 | `ui-more` | 9x5 | Small down arrow: "tap for more" in the dialogue box. | `src/ui/DialogueBox.ts` |
 | `tiles` | 128x192 | The overworld tileset: 16x16 tiles, 8 per row, 94 tiles, in the order of `TILE_ART` in `src/map/tileset.ts`. Must match `public/maps/tiles.png`. | Overworld |

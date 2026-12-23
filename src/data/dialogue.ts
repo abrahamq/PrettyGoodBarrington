@@ -119,6 +119,20 @@ export const SIDE_GAME_SCRIPTS: Record<SideGameId, SideGameScript> = {
     }
 };
 
+// {rent}, {left} and {weeks} are filled in by the Overworld.
+export const RENT_SCRIPT = {
+    speaker: 'LANDLORD',
+    welcome: [
+        'Welcome to Main Street! Your room costs {rent} a week. I take it from your money every Sunday at midnight.',
+        'Work shifts at the shops to earn it. No rent, no room!'
+    ],
+    paid: ['Rent day! I took {rent}. You have {left} left. See you next Sunday.'],
+    evicted: [
+        'Rent is {rent} and you have {left}. No rent, no room. You are EVICTED! Weeks paid: {weeks}.',
+        'You start over with $0. Your best scores stay.'
+    ]
+};
+
 export const LINES: Record<string, Line> = {
     local: { speaker: 'LOCAL', text: ['I walk up Railroad Street every day. The ice cream is worth the trip.'] },
     dog: { speaker: 'DOG', text: ['Woof! It looks like it wants you to go earn some money.'] },
