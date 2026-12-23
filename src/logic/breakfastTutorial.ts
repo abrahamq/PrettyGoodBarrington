@@ -1,8 +1,9 @@
 // The Breakfast Rush practice order, played before the first real shift. No Phaser here.
 // One ticket hangs on the rail and the player cooks it for real, one step at a time. nextStep() reads the kitchen
 // and says what comes next, so the lesson can't get out of step with what the player did. Each kind of food starts
-// with a pop-up of how it looks from raw to burnt, then is cooked and plated before the next one starts. Food waits when
-// it is ready, except the first strip of bacon: it burns on purpose, to teach the trash can.
+// with a pop-up of how it looks from raw to burnt.
+// Everything goes on the heat first, then onto the plate. The first bacon burns while the toast and egg are plated, to
+// teach the trash can; all other food waits when it is ready.
 import {
     eggStage, friesStage, meatStage, newBreakfast, slotLevel, update,
     type BreakfastState, type Target
@@ -27,9 +28,10 @@ export type TutorialStep =
 const HOLD = { toast: 11, egg: 13, bacon: 11, fries: 13, loop: 2 };
 // The practice has no time limit, so the clock is wound back before the shift's end can come.
 const REWIND_SEC = 60;
-// Practice food cooks this much faster than in a shift, and the bacon that burns on purpose this much faster again.
+// Practice food cooks this much faster than in a shift.
 const SPEED = 2.5;
-const BURN_SPEED = 4;
+// The toast stops here until all the food is on, so the player is watching when its smoke comes.
+const TOAST_PAUSE_SEC = 3;
 
 export function newTutorial(): BreakfastState {
     const state = newBreakfast(1, 0);
@@ -52,16 +54,22 @@ export function nextStep(state: BreakfastState, learned: ReadonlySet<Learned>): 
     const plated: Record<Lesson, boolean> = {
         toast: plate.bread !== null, egg: plate.egg !== null, meat: plate.meat !== null, fries: plate.fries !== null
     };
-    const lesson = LESSONS.find((each) => !plated[each]);
-    if (!lesson) {
-        return { kind: 'do', lesson: 'serve', from: PLATE, to: { kind: 'pass' }, text: ['ORDER UP! DRAG THE', 'PLATE DOWN TO SERVE'] };
+
+    // First everything goes on the heat. Bacon that went in the trash starts over here.
+    for (const lesson of LESSONS) {
+        if (!plated[lesson] && !cookingStep(state, lesson, learned)) {
+            const again = lesson === 'meat' && learned.has('trash');
+            return learned.has(lesson)
+                ? { kind: 'do', lesson, ...START[lesson], ...(again ? { text: ['TAP THE BACON', 'TO TRY AGAIN'] } : {}) }
+                : { kind: 'card', lesson };
+        }
     }
-    if (!learned.has(lesson)) {
-        return { kind: 'card', lesson };
-    }
-    const again = lesson === 'meat' && learned.has('trash');
-    return cookingStep(state, lesson, learned)
-        ?? { kind: 'do', lesson, ...START[lesson], ...(again ? { text: ['TAP THE BACON', 'TO TRY AGAIN'] } : {}) };
+
+    // Then onto the plate, one at a time. The new bacon needs a moment, so the home fries go before it.
+    const order: Lesson[] = learned.has('trash') ? ['toast', 'egg', 'fries', 'meat'] : ['toast', 'egg', 'meat', 'fries'];
+    const next = order.find((lesson) => !plated[lesson]);
+    return (next && cookingStep(state, next, learned))
+        ?? { kind: 'do', lesson: 'serve', from: PLATE, to: { kind: 'pass' }, text: ['ORDER UP! DRAG THE', 'PLATE DOWN TO SERVE'] };
 }
 
 // The step for food that is already cooking or in the hand, or null when it hasn't been started.
@@ -103,7 +111,7 @@ function cookingStep(state: BreakfastState, lesson: Lesson, learned: ReadonlySet
             if (!learned.has('trash')) {
                 return stage && stage !== 'burnt'
                     ? { kind: 'wait', lesson, watch: from, text: ['DON\'T WAIT TOO LONG...', 'FOOD CAN BURN!'] }
-                    : { kind: 'do', lesson, from, to: { kind: 'trash' }, text: ['BURNT! DRAG IT', 'TO THE TRASH'] };
+                    : { kind: 'do', lesson, from, to: { kind: 'trash' }, text: ['OH NO, BACON BURNT!', 'DRAG IT TO THE TRASH'] };
             }
             return stage === 'raw'
                 ? { kind: 'wait', lesson, watch: from, text: ['WAIT FOR THE SIZZLE'] }
@@ -148,11 +156,13 @@ export function allowed(candidates: Candidate[], target: Target | null): Candida
     });
 }
 
-// Runs the kitchen clock, holding ready food at its best, or burning the bacon until the trash has been learned.
+// Runs the kitchen clock, holding ready food at its best. The first bacon is let go once the toast is plated.
 export function updateTutorial(before: BreakfastState, deltaMs: number, learned: ReadonlySet<Learned>): BreakfastState {
     const served = before.served + before.unpaid > 0;
     const cookMs = served ? deltaMs : deltaMs * SPEED;
-    const burning = !learned.has('trash');
+    const firstBacon = !learned.has('trash');
+    const burning = firstBacon && before.plates[0].bread !== null;
+    const allOn = LESSONS.every((lesson) => learned.has(lesson)) && before.baskets.some((basket) => basket !== null);
     let state = update(before, cookMs);
     if (state.time >= REWIND_SEC) {
         state = rewind(state, REWIND_SEC);
@@ -164,12 +174,15 @@ export function updateTutorial(before: BreakfastState, deltaMs: number, learned:
     return {
         ...state,
         eggs: state.eggs.map((egg) => egg && hold(egg, HOLD.egg)),
-        meats: state.meats.map((meat) => meat && (burning
-            ? { ...meat, born: meat.born - (cookMs / 1000) * (BURN_SPEED - 1) }
-            : hold(meat, HOLD.bacon))),
+        meats: state.meats.map((meat) => meat && (burning ? meat : hold(meat, HOLD.bacon))),
         baskets: state.baskets.map((basket) => basket && hold(basket, HOLD.fries)),
-        slots: state.slots.map((slot) => (slot?.down ? hold(slot, HOLD.toast) : slot)),
-        held: held && 'born' in held && !(burning && held.cat === 'meat') ? hold(held, held.cat === 'meat' ? HOLD.bacon : HOLD.egg) : held
+        slots: state.slots.map((slot) => {
+            if (!slot?.down) {
+                return slot;
+            }
+            return allOn ? hold(slot, HOLD.toast) : { ...slot, born: Math.max(slot.born, state.time - TOAST_PAUSE_SEC) };
+        }),
+        held: held && 'born' in held && !(firstBacon && held.cat === 'meat') ? hold(held, held.cat === 'meat' ? HOLD.bacon : HOLD.egg) : held
     };
 }
 

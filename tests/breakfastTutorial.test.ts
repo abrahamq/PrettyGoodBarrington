@@ -51,19 +51,21 @@ describe('practice order', () => {
         expect(newTutorial().tickets).toHaveLength(1);
     });
 
-    it('cooks and plates one food at a time, and burns the first bacon to teach the trash', () => {
+    it('puts everything on the heat, then plates it, with the burnt bacon in between', () => {
         expect(play(0).log).toEqual([
-            'card toast', 'loaf > slot', 'lever', 'slot > plate',
-            'card egg', 'carton', 'egg > plate',
-            'card meat', 'baconPack', 'meat > trash', 'baconPack', 'meat > plate',
-            'card fries', 'potatoes > basket', 'basket > plate',
+            'card toast', 'loaf > slot', 'card egg', 'carton', 'card meat', 'baconPack', 'card fries', 'potatoes > basket',
+            'lever', 'slot > plate', 'egg > plate',
+            'meat > trash', 'baconPack', 'basket > plate', 'meat > plate',
             'plate > pass'
         ]);
     });
 
-    it('says to wait for the smoke while the toast is down', () => {
-        const seen = new Set<Learned>(['toast']);
-        const state = drop(pickUp(newTutorial(), { kind: 'loaf', bread: 'white' }), { kind: 'slot', index: 0 });
+    it.each([1, 60])('says to wait for the smoke once everything is on, even after %i seconds a move', (slow) => {
+        const seen = new Set<Learned>(['toast', 'egg', 'meat', 'fries']);
+        let state = drop(pickUp(newTutorial(), { kind: 'loaf', bread: 'white' }), { kind: 'slot', index: 0 });
+        state = pickUp(wait(state, slow, seen), { kind: 'carton' });
+        state = pickUp(wait(state, slow, seen), { kind: 'baconPack' });
+        state = drop(pickUp(wait(state, slow, seen), { kind: 'potatoes' }), { kind: 'basket', index: 0 });
         expect(nextStep(state, seen)).toMatchObject({ kind: 'wait', text: ['WAIT FOR WHITE SMOKE'] });
         expect(nextStep(wait(state, 4, seen), seen)).toMatchObject({ kind: 'do', from: { kind: 'lever' } });
     });
