@@ -10,7 +10,7 @@
 // more scoop). Every customer waits 6 s per scoop ordered, an NY visitor only 4 s; running out ruins the cone.
 // A cone still being stacked when the shift clock runs out pays nothing and doesn't count either way.
 // Money is counted in cents. The scene adds a finished shift's pay to the player's money (bankPay in session.ts).
-import { NEW_YORKER_CHANCE, type DayKind } from '../data/newYorkers.ts';
+import { newYorkerChance, type DayKind } from '../data/newYorkers.ts';
 import { SCOOP_SHIFT, type ScoopLevel } from '../data/scoopShift.ts';
 import {
     SCOOP_STACK, newScoopStack, randomOrder, scoreFor, type Flavor, type LossReason, type ScoopStackState
@@ -89,9 +89,9 @@ export function patienceMs(customerLevel: number, nyVisitor: boolean): number {
     return scoopLevelInfo(customerLevel).scoops * perScoop;
 }
 
-// The next customer and their cone: an NY visitor by the day's odds, ordering one level above the player.
+// The next customer and their cone: an NY visitor by the odds of the day and level, ordering one level above the player.
 export function newScoopCustomer(progress: ScoopProgress, random: () => number = Math.random, day: DayKind = 'weekday'): [ScoopCustomer, ScoopStackState] {
-    const nyVisitor = random() < NEW_YORKER_CHANCE[day];
+    const nyVisitor = random() < newYorkerChance(day, progress.level === SCOOP_SHIFT.topPlayerLevel);
     const level = nyVisitor ? progress.level + 1 : progress.level;
     // Orders use the flavors the player has unlocked; an NY visitor wants one more scoop, not a new flavor.
     const flavors = unlockedFlavors(progress.level);

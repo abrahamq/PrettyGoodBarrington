@@ -11,7 +11,7 @@
 // pays $3 times a multiplier (New Yorkers pay double). After its stamp shows, the ticket leaves, the
 // tickets to its right move left, and the next order joins on the right, so the leftmost has always waited longest. New Yorkers, and
 // from level 4 everyone, walk out when their patience is up, after a 5 s warning flash in which they can still be served. The shift lasts 3 minutes and starts on the first press. Numbers are in src/data/breakfast.ts.
-import { NEW_YORKER_CHANCE, type DayKind } from '../data/newYorkers.ts';
+import { newYorkerChance, type DayKind } from '../data/newYorkers.ts';
 import { BREAKFAST } from '../data/breakfast.ts';
 import { random } from './random.ts';
 
@@ -128,7 +128,7 @@ export interface BreakfastState {
     unpaid: number;
     payCents: number;
     nextNumber: number;
-    // The player's level (1-4), and the tipped plates in a row so far toward the next one. Both carry over between
+    // The player's level (1-5), and the tipped plates in a row so far toward the next one. Both carry over between
     // shifts. A plate without a tip or a walk-out ends the row; a level is never lost.
     level: number;
     tipsInARow: number;
@@ -663,7 +663,7 @@ function addOrder(state: BreakfastState): BreakfastState {
     const [meatRoll, seed4] = random(seed3);
     const [breadRoll, seed5] = random(seed4);
     const [levelRoll, seed6] = random(seed5);
-    const newYorker = newYorkerRoll < NEW_YORKER_CHANCE[state.day];
+    const newYorker = newYorkerRoll < newYorkerChance(state.day, state.level === BREAKFAST.levels.length);
 
     const ticket: Ticket = {
         number: state.nextNumber,

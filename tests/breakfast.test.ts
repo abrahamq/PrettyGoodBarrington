@@ -339,7 +339,7 @@ describe('New Yorkers', () => {
     });
 
     it('makes about that share of New Yorkers, always TO GO, and never orders raw eggs or burnt bread', () => {
-        let state = start(newBreakfast(42, { level: 4, day: 'weekend' }));
+        let state = start(newBreakfast(42, { level: 5, day: 'weekend' }));
         const seen: Ticket[] = [];
         for (let i = 0; i < 2000; i++) {
             state = { ...state, plates: [{ ...EMPTY_PLATE, egg: 'easy' }, EMPTY_PLATE, EMPTY_PLATE], over: false, time: 0 };
@@ -474,7 +474,7 @@ describe('a slice popped up early', () => {
 
 describe('the ticket rail', () => {
     it('keeps the longest wait on the left for a whole shift', () => {
-        let state = start(newBreakfast(3, { level: 4, day: 'weekend' }));
+        let state = start(newBreakfast(3, { level: 5, day: 'weekend' }));
         for (let i = 0; i < 1790; i++) {
             state = update(state, 100);
             if (i % 70 === 0) {
@@ -546,7 +546,7 @@ describe('levels', () => {
             const seen = Array.from({ length: 80 }, (_unused, seed) => newBreakfast(seed, { level, day: 'weekend' }).tickets).flat();
             return [false, true].map((ny) => [...new Set(seen.filter((each) => each.newYorker === ny).map((each) => each.patienceSec))]);
         };
-        expect([1, 2, 3, 4].map(patience)).toEqual([[[null], [40]], [[null], [40]], [[null], [40]], [[45], [35]]]);
+        expect([1, 2, 3, 4, 5].map(patience)).toEqual([[[null], [40]], [[null], [40]], [[null], [40]], [[45], [35]], [[45], [35]]]);
     });
 
     it('has a regular flash at 45 s and walk out at 50 s from level 4', () => {
@@ -566,9 +566,9 @@ describe('levels', () => {
         expect(state.tickets.at(-1)?.patienceSec).not.toBeNull();
     });
 
-    it('stops at level 4, and reads a broken saved level safely', () => {
-        expect(serveAll(start(newBreakfast(1, { level: 4 })), ['perfect', 'perfect', 'perfect', 'perfect']).level).toBe(4);
-        expect(newBreakfast(1, { level: 99, tipsInARow: 9 })).toMatchObject({ level: 4, tipsInARow: 2 });
+    it('stops at level 5, and reads a broken saved level safely', () => {
+        expect(serveAll(start(newBreakfast(1, { level: 5 })), ['perfect', 'perfect', 'perfect', 'perfect']).level).toBe(5);
+        expect(newBreakfast(1, { level: 99, tipsInARow: 9 })).toMatchObject({ level: 5, tipsInARow: 2 });
         expect(newBreakfast(1, { level: Number.NaN })).toMatchObject({ level: 1 });
     });
 });

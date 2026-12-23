@@ -260,7 +260,7 @@ describe('customers and the shift', () => {
         }
     });
 
-    it('sends about 1 in 10 New Yorkers on a weekday and 1 in 3 on a weekend', () => {
+    it('sends about 1 in 10 New Yorkers on a weekday and 1 in 5 on a weekend', () => {
         const share = (day: 'weekday' | 'weekend') => {
             let ny = 0;
             let seed = 7;
@@ -272,7 +272,7 @@ describe('customers and the shift', () => {
             return ny / 3000;
         };
         expect(share('weekday')).toBeCloseTo(0.1, 1);
-        expect(share('weekend')).toBeCloseTo(1 / 3, 1);
+        expect(share('weekend')).toBeCloseTo(1 / 5, 1);
     });
 
     it('gives every customer the same patience, weekday or weekend', () => {

@@ -46,7 +46,7 @@ interface Slide {
 interface BreakfastData {
     stopId?: StopId;
     skipTutorial?: boolean;
-    // The player's saved level (1-4), and the tipped plates in a row so far toward the next one.
+    // The player's saved level (1-5), and the tipped plates in a row so far toward the next one.
     level?: number;
     progress?: number;
 }

@@ -1,8 +1,10 @@
-// Checks that every shop gets the same share of New Yorkers: 1 in 10 Monday to Thursday, 1 in 3 Friday to Sunday.
+// Checks that every shop gets the same share of New Yorkers: 1 in 10 Monday to Thursday, and 1 in 5 Friday to
+// Sunday, or 1 in 3 at the shop's top level.
 import { describe, expect, it } from 'vitest';
 import { BREAKFAST } from '../src/data/breakfast.ts';
 import { CANDY_SHOP } from '../src/data/candyShop.ts';
 import type { DayKind } from '../src/data/newYorkers.ts';
+import { NOODLE_SHOP } from '../src/data/noodleShop.ts';
 import { SCOOP_SHIFT } from '../src/data/scoopShift.ts';
 import { newBreakfast } from '../src/logic/breakfast.ts';
 import { advanceShift, newScoopShift, settleCone } from '../src/logic/scoopShift.ts';
@@ -22,33 +24,50 @@ function rolls(): () => number {
     };
 }
 
-// Each shop's share of New Yorkers. SoCo's and Coco's count the customers after the first, so the day must last all shift.
-const SHOPS: Record<string, (day: DayKind) => boolean[]> = {
-    soco: (day) => {
-        const roll = rolls();
-        let shift = newScoopShift(1, roll, 0, day);
-        return Array.from({ length: ROUNDS }, () => {
-            shift = advanceShift(settleCone({ ...shift, cone: { ...shift.cone, status: 'won' } }), SCOOP_SHIFT.resultMs, roll);
-            return shift.customer.nyVisitor;
-        });
+type Customers = (day: DayKind, level: number) => boolean[];
+
+// Which customers are New Yorkers at each shop, with its top level. SoCo and Coco's skip the first customer, so the
+// day must last all shift, and hold the level still.
+const SHOPS: Record<string, { top: number; customers: Customers }> = {
+    soco: {
+        top: SCOOP_SHIFT.topPlayerLevel,
+        customers: (day, level) => {
+            const roll = rolls();
+            const first = newScoopShift(level, roll, 0, day);
+            let shift = first;
+            return Array.from({ length: ROUNDS }, () => {
+                shift = settleCone({ ...shift, cone: { ...shift.cone, status: 'won' } });
+                shift = advanceShift({ ...shift, progress: first.progress }, SCOOP_SHIFT.resultMs, roll);
+                return shift.customer.nyVisitor;
+            });
+        }
     },
-    cocos: (day) => {
-        let shift = newCandyShop(1, 7, 0, day);
-        return Array.from({ length: ROUNDS }, () => {
-            shift = updateCandyShop({ ...shift, elapsedMs: 0, phase: 'result', phaseMs: CANDY_SHOP.resultMs }, 1);
-            return shift.customer.nyVisitor;
-        });
+    cocos: {
+        top: CANDY_SHOP.topPlayerLevel,
+        customers: (day, level) => {
+            let shift = newCandyShop(level, 7, 0, day);
+            return Array.from({ length: ROUNDS }, () => {
+                shift = updateCandyShop({ ...shift, elapsedMs: 0, phase: 'result', phaseMs: CANDY_SHOP.resultMs }, 1);
+                return shift.customer.nyVisitor;
+            });
+        }
     },
-    steam: (day) => {
-        let seed = 7;
-        return Array.from({ length: ROUNDS }, (_unused, i) => {
-            const [ticket, next] = newTicket(i, day, seed);
-            seed = next;
-            return ticket.nyVisitor;
-        });
+    steam: {
+        top: NOODLE_SHOP.topLevel,
+        customers: (day, level) => {
+            let seed = 7;
+            return Array.from({ length: ROUNDS }, (_unused, i) => {
+                const [ticket, next] = newTicket(i, day, seed, level);
+                seed = next;
+                return ticket.nyVisitor;
+            });
+        }
     },
-    ...Object.fromEntries(BREAKFAST.levels.map((_unused, i) => [`gbeats level ${i + 1}`, (day: DayKind) =>
-        Array.from({ length: ROUNDS / 2 }, (_same, seed) => newBreakfast(seed * 7919, { level: i + 1, day }).tickets.map((ticket) => ticket.newYorker)).flat()]))
+    gbeats: {
+        top: BREAKFAST.levels.length,
+        customers: (day, level) => Array.from({ length: ROUNDS / 2 }, (_unused, seed) =>
+            newBreakfast(seed * 7919, { level, day }).tickets.map((ticket) => ticket.newYorker)).flat()
+    }
 };
 
 describe('New Yorkers', () => {
@@ -58,15 +77,22 @@ describe('New Yorkers', () => {
         expect(week).toEqual(['weekday', 'weekday', 'weekday', 'weekday', 'weekend', 'weekend', 'weekend']);
     });
 
-    for (const [shop, customers] of Object.entries(SHOPS)) {
-        it(`are 1 in 10 on weekdays and 1 in 3 on weekends at ${shop}`, () => {
-            const share = (day: DayKind) => {
-                const seen = customers(day);
-                return seen.filter(Boolean).length / seen.length;
-            };
+    for (const [shop, { top, customers }] of Object.entries(SHOPS)) {
+        const share = (day: DayKind, level: number): number => {
+            const seen = customers(day, level);
+            return seen.filter(Boolean).length / seen.length;
+        };
 
-            expect(Math.abs(share('weekday') - 1 / 10)).toBeLessThan(0.02);
-            expect(Math.abs(share('weekend') - 1 / 3)).toBeLessThan(0.03);
+        it(`are 1 in 10 on weekdays at every level at ${shop}`, () => {
+            for (let level = 1; level <= top; level++) {
+                expect(Math.abs(share('weekday', level) - 1 / 10), `level ${level}`).toBeLessThan(0.02);
+            }
+        });
+
+        it(`are 1 in 5 on weekends, and 1 in 3 at the top level, at ${shop}`, () => {
+            for (let level = 1; level <= top; level++) {
+                expect(Math.abs(share('weekend', level) - (level === top ? 1 / 3 : 1 / 5)), `level ${level}`).toBeLessThan(0.03);
+            }
         });
     }
 });

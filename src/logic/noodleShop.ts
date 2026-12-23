@@ -13,7 +13,7 @@
 // while you're still pulling, they leave. The shift is a fixed 2 minutes.
 //
 // Money is counted in cents. The scene adds a finished shift's pay to the player's money (bankPay in session.ts).
-import { NEW_YORKER_CHANCE, type DayKind } from '../data/newYorkers.ts';
+import { newYorkerChance, type DayKind } from '../data/newYorkers.ts';
 import {
     INGREDIENTS, MEATS, NOODLE_SHOP, TOPPINGS, type IngredientId, type MeatId, type ToppingId
 } from '../data/noodleShop.ts';
@@ -176,9 +176,9 @@ export function newNoodleShop(seed: number, day: DayKind = 'weekday', level = 1,
     };
 }
 
-// The next customer's ticket: a meat and two different toppings. New Yorkers are 1 in 10 on a weekday
-// and 1 in 3 on a weekend.
-export function newTicket(id: number, day: DayKind, seed: number): [Ticket, number] {
+// The next customer's ticket: a meat and two different toppings. The day and the player's level set the
+// odds of a New Yorker (src/data/newYorkers.ts).
+export function newTicket(id: number, day: DayKind, seed: number, level = 1): [Ticket, number] {
     let next = seed;
     let meatIndex: number;
     [meatIndex, next] = randomIndex(next, MEATS.length);
@@ -191,7 +191,7 @@ export function newTicket(id: number, day: DayKind, seed: number): [Ticket, numb
         id,
         meat: MEATS[meatIndex],
         toppings: [toppings[0], toppings[1]],
-        nyVisitor: roll < NEW_YORKER_CHANCE[day],
+        nyVisitor: roll < newYorkerChance(day, level === NOODLE_SHOP.topLevel),
         patienceMs: NOODLE_SHOP.patienceMs,
         patienceLeftMs: NOODLE_SHOP.patienceMs,
         leaving: null,
@@ -609,7 +609,7 @@ function updateTicket(state: NoodleShopState, deltaMs: number): NoodleShopState 
         if (nextTicketMs > 0) {
             return { ...state, nextTicketMs };
         }
-        const [made, seed] = newTicket(state.nextTicketId, state.day, state.seed);
+        const [made, seed] = newTicket(state.nextTicketId, state.day, state.seed, state.level);
         return {
             ...state,
             seed,

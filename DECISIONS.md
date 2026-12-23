@@ -325,5 +325,5 @@ The numbers are in `src/data/housing.ts`, the rules in `src/logic/rent.ts`, and 
 
 ## The same New Yorker odds in every shop (2026-12-23, decided with Meghan)
 
-1. **1 in 10 customers Monday to Thursday, 1 in 3 Friday to Sunday,** at SoCo, Coco's, Steam and GB Eats, at every level. The numbers are in `src/data/newYorkers.ts`, and `dayKind` (`src/logic/day.ts`) reads the day from the save. Before, SoCo, Coco's and Steam always used 1 in 10, and GB Eats used 1 in 5 on weekends until level 5.
-2. **GB Eats now has 4 levels.** Level 5 only added more New Yorkers, so it had nothing left to change.
+1. **1 in 10 customers Monday to Thursday; Friday to Sunday, 1 in 3 at a shop's top level and 1 in 5 below it.** This holds at SoCo (top level 5), Coco's (6), Steam (6) and GB Eats (5). Meghan set the 1 in 10 and the 1 in 3; the 1 in 5 comes from her first GB Eats plan. The numbers are in `src/data/newYorkers.ts`, and `dayKind` (`src/logic/day.ts`) reads the day from the save.
+2. **Before,** SoCo, Coco's and Steam always used 1 in 10, and level 5 at GB Eats also raised weekdays to 1 in 5.

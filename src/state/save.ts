@@ -56,7 +56,7 @@ export interface SaveData {
     // The player's level at Steam (1-6), and the perfect bowls so far toward the next one (0-2), kept between visits.
     noodleLevel: number;
     noodlePerfects: number;
-    // The player's level at GB Eats (1-4), and the tipped plates in a row toward the next one (0-2), kept between visits.
+    // The player's level at GB Eats (1-5), and the tipped plates in a row toward the next one (0-2), kept between visits.
     breakfastLevel: number;
     breakfastTips: number;
     // The shifts worked at each shop, which open the next ones, and the shops that have hired the player.

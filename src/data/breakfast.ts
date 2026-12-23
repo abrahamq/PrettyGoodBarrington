@@ -38,6 +38,11 @@ export const BREAKFAST = {
         {
             tickets: 3, eggs: ['easy', 'medium', 'hard'], breads: ['white', 'wheat', 'pumpernickel'],
             patience: { regular: 45, newYorker: 35 }, news: ['EVERYONE IS IN', 'A HURRY NOW']
+        },
+        // The top level only brings more New Yorkers on the weekend (src/data/newYorkers.ts).
+        {
+            tickets: 3, eggs: ['easy', 'medium', 'hard'], breads: ['white', 'wheat', 'pumpernickel'],
+            patience: { regular: 45, newYorker: 35 }, news: ['MORE NEW YORKERS', 'ON WEEKENDS']
         }
     ],
     // Tipped plates in a row to reach the next level.

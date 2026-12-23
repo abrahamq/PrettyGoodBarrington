@@ -13,7 +13,7 @@
 // customers in a row move it down. An NY visitor orders one level above the player.
 // Money is counted in cents. The scene adds a finished shift's pay to the player's money (bankPay in session.ts).
 import { CANDIES, CANDY_SHOP, type CandyId, type CandyLevel } from '../data/candyShop.ts';
-import { NEW_YORKER_CHANCE, type DayKind } from '../data/newYorkers.ts';
+import { newYorkerChance, type DayKind } from '../data/newYorkers.ts';
 import { random, randomIndex, shuffle } from './random.ts';
 
 export type Outcome = 'upset' | 'ok' | 'perfect';
@@ -113,10 +113,10 @@ export function makeOrder(level: number, seed: number): [CandyId[], number] {
     return [groups.flatMap((kind) => new Array<CandyId>(counts.get(kind) ?? 0).fill(kind)), next];
 }
 
-// The next customer: an NY visitor by the day's odds, ordering one level above the player.
+// The next customer: an NY visitor by the odds of the day and level, ordering one level above the player.
 export function newCustomer(progress: LevelProgress, seed: number, day: DayKind = 'weekday'): [Customer, number] {
     const [roll, afterRoll] = random(seed);
-    const nyVisitor = roll < NEW_YORKER_CHANCE[day];
+    const nyVisitor = roll < newYorkerChance(day, progress.level === CANDY_SHOP.topPlayerLevel);
     const level = nyVisitor ? progress.level + 1 : progress.level;
     const [order, next] = makeOrder(level, afterRoll);
 
