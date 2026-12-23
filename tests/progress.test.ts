@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { addShift, noJobs } from '../src/logic/unlocks.ts';
 import {
     addPay, applyCandyShopResult, applyNoodleShopResult, applyResult, applySideGameResult, isCandyShopResult, isMinigameResult, isSideGameResult,
-    leaderboardProgress
+    leaderboardProgress, payRent, startOverAfterEviction
 } from '../src/state/progress.ts';
 import { newSave } from '../src/state/save.ts';
 
@@ -58,6 +58,67 @@ describe('applyResult', () => {
         applyResult(save, { stopId: 'soco', passed: true, score: 5 });
 
         expect(save.bestScores).toEqual({});
+    });
+});
+
+describe('payRent', () => {
+    const sundayNight = 9 * 1440;
+
+    it('changes nothing while rent is not due', () => {
+        const save = { ...newSave(), tips: 50_000 };
+
+        expect(payRent(save)).toEqual({ outcome: 'notDue', save });
+    });
+
+    it('takes $500 from the money at the end of Sunday and counts the week', () => {
+        const save = { ...newSave(), tips: 53_000, dayMinutes: sundayNight };
+
+        expect(payRent(save)).toEqual({
+            outcome: 'paid',
+            save: { ...save, tips: 3_000, rentDueMinutes: sundayNight + 7 * 1440, weeksPaid: 1 }
+        });
+    });
+
+    it('evicts a player without the rent, and leaves the save as it was', () => {
+        const save = { ...newSave(), tips: 49_900, dayMinutes: sundayNight + 30 };
+
+        expect(payRent(save)).toEqual({ outcome: 'evicted', save });
+    });
+});
+
+describe('startOverAfterEviction', () => {
+    it('starts a new run with no money, and keeps the character, the best scores, the levels and the jobs', () => {
+        const save = {
+            ...newSave('fifteen'),
+            bestScores: { soco: 9 },
+            sideBests: { hedgeTrim: 1200 },
+            tips: 4_500,
+            dayMinutes: 9 * 1440 + 5,
+            rentDueMinutes: 9 * 1440,
+            weeksPaid: 1,
+            letterRead: true,
+            jobs: addShift(noJobs(), 'soco', true),
+            candyLevel: 4,
+            candyPerfects: 2,
+            scoopLevel: 3,
+            scoopGood: 1,
+            noodleLevel: 2,
+            noodlePerfects: 1,
+            lastPosition: { x: 5, y: 7 }
+        };
+
+        expect(startOverAfterEviction(save)).toEqual({
+            ...newSave('fifteen'),
+            bestScores: { soco: 9 },
+            sideBests: { hedgeTrim: 1200 },
+            jobs: addShift(noJobs(), 'soco', true),
+            candyLevel: 4,
+            candyPerfects: 2,
+            scoopLevel: 3,
+            scoopGood: 1,
+            noodleLevel: 2,
+            noodlePerfects: 1
+        });
     });
 });
 

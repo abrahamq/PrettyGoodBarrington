@@ -1,12 +1,13 @@
 // Overworld scene: downtown Great Barrington. It draws the Tiled map, moves the player one tile at a time
 // (arrow keys or WASD, the on-screen joystick, or tap-to-walk along a path), and handles talking to shopkeepers,
-// NPCs, and signs. It also runs the clock and its time-of-day tint, and starts minigames, including side games
+// NPCs, and signs. It also runs the clock and its time-of-day tint, collects the rent, and starts minigames, including side games
 // like Jack's Trim the GB.
 // The HUD and the dialogue box live in the UI scene, which runs on top of this one.
 import { Scene, type GameObjects, type Input, type Tilemaps } from 'phaser';
 import { JACK, PLAYER_FRAMES_PER_ROW, PLAYER_ROWS, playerTextureKey, walkAnimationKey } from '../art/people.ts';
 import { TEXTURES } from '../art/textures.ts';
-import { LINES, SIDE_GAME_SCRIPTS, STOP_SCRIPTS, fillNames, type SideGameScript } from '../data/dialogue.ts';
+import { LINES, RENT_SCRIPT, SIDE_GAME_SCRIPTS, STOP_SCRIPTS, fillNames, type SideGameScript } from '../data/dialogue.ts';
+import { HOUSING } from '../data/housing.ts';
 import { SIDE_GAMES, type SideGameId } from '../data/sideGames.ts';
 import { stopById, type StopId } from '../data/stops.ts';
 import { GAME_HEIGHT, GAME_WIDTH, TILE_SIZE } from '../layout.ts';
@@ -15,15 +16,19 @@ import {
     DIRECTIONS, directionBetween, findPath, isWalkable, neighbor, sameTile, type Direction, type Tile
 } from '../logic/grid.ts';
 import { isJobId, markHired, shopTalk } from '../logic/unlocks.ts';
+import { formatDollars } from '../logic/money.ts';
+import { isRentDue, shortDollars } from '../logic/rent.ts';
 import { MAP_KEY } from '../map/files.ts';
 import { interactableAt, readMap, zoneLabelAt, type Interactable, type MapInfo, type TiledMap } from '../map/tiled.ts';
 import { TILESET_NAME } from '../map/tileset.ts';
 import { colorHex, colorNumber, type ColorName } from '../palette.ts';
 import {
     applyCandyShopResult, applyNoodleShopResult, applyResult, applySideGameResult, isCandyShopResult, isMinigameResult, isNoodleShopResult,
-    isSideGameResult, type CandyShopResult, type MinigameResult, type NoodleShopResult, type SideGameResult
+    isSideGameResult, payRent, startOverAfterEviction,
+    type CandyShopResult, type MinigameResult, type NoodleShopResult, type SideGameResult
 } from '../state/progress.ts';
 import type { SaveData } from '../state/save.ts';
+import { loadAccount } from '../state/account.ts';
 import { saveGame } from '../state/saveSync.ts';
 import { currentSave, endShift, startSession, startShift } from '../state/session.ts';
 import { addPixelText } from '../ui/text.ts';
@@ -138,14 +143,25 @@ export class Overworld extends Scene {
             if (noodleShopResult) {
                 this.showShopPayLine('steam', noodleShopResult);
             }
+            if (!this.save.letterRead && !this.ui.isBusy()) {
+                this.showLetter();
+            }
         });
     }
 
     update(_time: number, deltaMs: number): void {
+        if (this.ui.isLetterOpen()) {
+            return;
+        }
+
         this.tickClock(deltaMs);
         this.sortPlayer();
 
         if (this.moving || this.ui.isBusy()) {
+            return;
+        }
+
+        if (this.collectRent()) {
             return;
         }
 
@@ -465,6 +481,60 @@ export class Overworld extends Scene {
         this.input.keyboard?.off('keydown', this.handleKey);
         this.input.off('pointerdown', this.handleTap);
         this.scene.stop('UI');
+    }
+
+    // Rent
+
+    // The clock stands still until the player has read it.
+    private showLetter(): void {
+        const username = loadAccount()?.username ?? '';
+        // Usernames are in capitals; a letter is not.
+        const name = username && ` ${username.replace(/\w+/g, (word) => word[0] + word.slice(1).toLowerCase())}`;
+        const lines = RENT_SCRIPT.letter.map((line) =>
+            line.replace('{name}', name).replace('{rent}', shortDollars(HOUSING.weeklyRentCents)));
+
+        this.ui.showLetter(lines, () => {
+            this.save.letterRead = true;
+            saveGame(this.save);
+        });
+    }
+
+    private collectRent(): boolean {
+        if (!isRentDue(this.save.dayMinutes, this.save.rentDueMinutes)) {
+            return false;
+        }
+
+        this.path = [];
+        this.target = undefined;
+        this.standStill();
+
+        const { outcome, save } = payRent(this.save);
+        if (outcome === 'evicted') {
+            this.showRentLine(RENT_SCRIPT.evicted, () => this.startOver());
+            return true;
+        }
+
+        this.save = save;
+        startSession(this, save);
+        saveGame(save);
+        this.showRentLine(RENT_SCRIPT.paid);
+        return true;
+    }
+
+    private showRentLine(lines: string[], onClose?: () => void): void {
+        const fill = (line: string) => line
+            .replace('{rent}', shortDollars(HOUSING.weeklyRentCents))
+            .replace('{left}', formatDollars(this.save.tips));
+
+        this.ui.showDialogue({ speaker: '', paragraphs: lines.map(fill), onClose });
+    }
+
+    private startOver(): void {
+        this.save = startOverAfterEviction(this.save);
+        startSession(this, this.save);
+        this.clock = { dayMinutes: this.save.dayMinutes, carryMs: 0 };
+        this.leave();
+        this.scene.start('Overworld');
     }
 
     // Clock and street name

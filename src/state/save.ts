@@ -4,8 +4,10 @@ import { DEFAULT_CHARACTER, isCharacterId, type CharacterId } from '../data/char
 import { SIDE_GAME_IDS, type SideGameId } from '../data/sideGames.ts';
 import { STOPS, type StopId } from '../data/stops.ts';
 import { breakfastLevel, savedTipsInARow } from '../logic/breakfast.ts';
+import { HOUSING } from '../data/housing.ts';
 import { playerLevel, savedPerfects } from '../logic/candyShop.ts';
 import { noodlePlayerLevel, savedPerfectBowls } from '../logic/noodleShop.ts';
+import { firstRentDue } from '../logic/rent.ts';
 import { savedGoodCones, scoopPlayerLevel } from '../logic/scoopShift.ts';
 import { everyJob, isJobId, noJobs, type Jobs } from '../logic/unlocks.ts';
 import { browserStore, isRecord, readJson, removeKey, writeJson, type KeyValueStore } from './storage.ts';
@@ -29,6 +31,10 @@ export interface SaveData {
     // The player's money, in cents: the pay from every finished shift. The name is from Order Up!, which paid tips.
     tips: number;
     dayMinutes: number;
+    rentDueMinutes: number;
+    weeksPaid: number;
+    // Whether the player has read the landlord's letter about the rent.
+    letterRead: boolean;
     // The player's level at Coco's Candy Shop (1-6), kept between visits.
     candyLevel: number;
     // Perfect bags so far toward the next level at Coco's (0-4), kept between visits.
@@ -57,6 +63,9 @@ export function newSave(character: CharacterId = DEFAULT_CHARACTER): SaveData {
         sideBests: {},
         tips: 0,
         dayMinutes: START_DAY_MINUTES,
+        rentDueMinutes: firstRentDue(START_DAY_MINUTES, HOUSING),
+        weeksPaid: 0,
+        letterRead: false,
         candyLevel: 1,
         candyPerfects: 0,
         scoopLevel: 1,
@@ -122,6 +131,16 @@ function readVersion1(stored: Record<string, unknown>): SaveData {
     if (typeof stored.dayMinutes === 'number') {
         save.dayMinutes = stored.dayMinutes;
     }
+
+    save.rentDueMinutes = typeof stored.rentDueMinutes === 'number'
+        ? stored.rentDueMinutes
+        : firstRentDue(save.dayMinutes, HOUSING);
+
+    if (typeof stored.weeksPaid === 'number' && Number.isInteger(stored.weeksPaid) && stored.weeksPaid >= 0) {
+        save.weeksPaid = stored.weeksPaid;
+    }
+
+    save.letterRead = stored.letterRead === true;
 
     if (typeof stored.candyLevel === 'number') {
         save.candyLevel = playerLevel(stored.candyLevel);

@@ -150,6 +150,30 @@ export const SIDE_GAME_SCRIPTS: Record<SideGameId, SideGameScript> = {
     }
 };
 
+// Rent. The landlord writes a letter and never appears; the rest are messages that nobody says.
+// {name}, {rent} and {left} are filled in by the Overworld.
+export const RENT_SCRIPT = {
+    // One string for each line of the letter.
+    letter: [
+        'Happy Monday{name}.',
+        '',
+        'Your rent is going up! Starting this',
+        'week, it is {rent} due every Sunday',
+        "night. Don't worry, I heard the shops",
+        'on Main Street are hiring. With all',
+        'those tourists coming in from New',
+        'York, you should have no problem',
+        'making that money.',
+        '',
+        '-Your Landlord'
+    ],
+    paid: ['You paid your rent: {rent}. You have {left} left. The next rent is due on Sunday night.'],
+    evicted: [
+        'Rent is {rent}, and you have {left}. You have been EVICTED!',
+        'You start over on Monday with $0. You keep your levels and your jobs.'
+    ]
+};
+
 export const LINES: Record<string, Line> = {
     home: { speaker: 'HOME', text: ['Your apartment is up these stairs, right above {steam}.'] },
     local: { speaker: 'LOCAL', text: ['I walk up Railroad Street every day. The ice cream is worth the trip.'] },
