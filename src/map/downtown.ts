@@ -9,6 +9,7 @@ import { MAP_HEDGE_POLE_X } from '../art/hedge.ts';
 import { JACK } from '../art/people.ts';
 import { stopById, type StopId } from '../data/stops.ts';
 import { TILE_SIZE } from '../layout.ts';
+import { HOME_WINDOW } from './files.ts';
 import type { TiledMap, TiledObject, TiledObjectLayer, TiledTileLayer } from './tiled.ts';
 import { HEDGE_COLUMNS, HEDGE_ROWS, hedgeTileName, tileGid, tilesetForMap, type TileName } from './tileset.ts';
 
@@ -282,7 +283,7 @@ function layBuildings(map: MapBuilder): void {
         col: 35, row: 7, width: 5, height: 6, roof: 'roofSteam', wall: 'wallSteam', wallEdges: ['wallSteamTrimWest', 'wallSteamTrimEast']
     };
     addBuilding(map, steam);
-    map.set('decor', 36, 8, 'windowHome');
+    map.set('decor', HOME_WINDOW.col, HOME_WINDOW.row, 'windowHome');
     map.set('decor', 38, 8, 'windowLitOrange');
     addDecorRun(map, 35, 10, ['scallopOrangeWestEnd', 'scallopOrange', 'scallopOrange', 'scallopOrange', 'scallopOrangeEastEnd']);
     const front = ['doorHomeFrontLeft', 'doorHomeFrontRight', 'shopSteamFront', 'doorSteamFrontLeft', 'doorSteamFrontRight'] as const;
@@ -290,7 +291,7 @@ function layBuildings(map: MapBuilder): void {
     // Each door spans parts of two tiles, so it opens from either one. Its area is centered on the drawn door.
     const doorArea = (centerX: number) => ({ x: steam.col * TILE_SIZE + centerX - 14, y: 12 * TILE_SIZE, width: 28, height: TILE_SIZE });
     // The player's apartment is upstairs: the green door leads to it, and its window is the top left one.
-    map.addObject('interactables', 'door', 'home', doorArea(14), { dialogueId: 'home' });
+    map.addObject('interactables', 'door', 'home', doorArea(14), { home: 'true' });
     map.addObject('interactables', 'door', 'steam', doorArea(66), { stopId: 'steam', npc: 'npc-noodlecook' });
     addNameplate(map, 'steam', 'steam', steam, 9);
 

@@ -2,6 +2,7 @@
 // Each save has a version number, so a later phase can upgrade old saves instead of losing them.
 import { DEFAULT_CHARACTER, isCharacterId, type CharacterId } from '../data/characters.ts';
 import { SIDE_GAME_IDS, type SideGameId } from '../data/sideGames.ts';
+import { isMinigameKey, type MinigameKey } from '../data/shiftTimes.ts';
 import { STOPS, type StopId } from '../data/stops.ts';
 import { breakfastLevel, savedTipsInARow } from '../logic/breakfast.ts';
 import { HOUSING } from '../data/housing.ts';
@@ -22,6 +23,11 @@ export interface Position {
     y: number;
 }
 
+export interface DayWork {
+    shifts: number;
+    payCents: number;
+}
+
 export interface SaveData {
     version: typeof SAVE_VERSION;
     character: CharacterId;
@@ -35,6 +41,10 @@ export interface SaveData {
     weeksPaid: number;
     // Whether the player has read the landlord's letter about the rent.
     letterRead: boolean;
+    // The shifts since the player woke up, and their pay in cents, by minigame. The end-of-day screen shows them.
+    today: Partial<Record<MinigameKey, DayWork>>;
+    // Whether the player has seen the message about getting sleepy, which shows on the first night only.
+    toldSleepy: boolean;
     // The player's level at Coco's Candy Shop (1-6), kept between visits.
     candyLevel: number;
     // Perfect bags so far toward the next level at Coco's (0-4), kept between visits.
@@ -66,6 +76,8 @@ export function newSave(character: CharacterId = DEFAULT_CHARACTER): SaveData {
         rentDueMinutes: firstRentDue(START_DAY_MINUTES, HOUSING),
         weeksPaid: 0,
         letterRead: false,
+        today: {},
+        toldSleepy: false,
         candyLevel: 1,
         candyPerfects: 0,
         scoopLevel: 1,
@@ -141,6 +153,14 @@ function readVersion1(stored: Record<string, unknown>): SaveData {
     }
 
     save.letterRead = stored.letterRead === true;
+
+    for (const [key, work] of Object.entries(isRecord(stored.today) ? stored.today : {})) {
+        if (isMinigameKey(key) && isRecord(work) && typeof work.shifts === 'number' && typeof work.payCents === 'number') {
+            save.today[key] = { shifts: work.shifts, payCents: work.payCents };
+        }
+    }
+
+    save.toldSleepy = stored.toldSleepy === true;
 
     if (typeof stored.candyLevel === 'number') {
         save.candyLevel = playerLevel(stored.candyLevel);

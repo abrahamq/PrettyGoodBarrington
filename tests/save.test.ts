@@ -17,6 +17,8 @@ describe('newSave', () => {
             rentDueMinutes: 9 * 1440,
             weeksPaid: 0,
             letterRead: false,
+            today: {},
+            toldSleepy: false,
             candyLevel: 1,
             candyPerfects: 0,
             scoopLevel: 1,
@@ -78,6 +80,8 @@ describe('writeSave and loadSave', () => {
         save.sideBests.hedgeTrim = 1234;
         save.tips = 12;
         save.dayMinutes = 900;
+        save.today = { CandyShop: { shifts: 1, payCents: 700 } };
+        save.toldSleepy = true;
         save.lastPosition = { x: 48, y: 96 };
         save.character = 'fifteen';
 

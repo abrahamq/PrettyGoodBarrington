@@ -44,6 +44,14 @@ export const SCENERY = {
     nightTint: '#1c1850',
     // The dark screen that opens a day.
     nightCard: '#14102a',
+    // The icons on the end-of-day screen.
+    vanillaScoop: '#fff3cf',
+    vanillaScoopShade: '#ecd59c',
+    bowlSteam: '#b3a7b5',
+    dayLollipopPink: '#e8447e',
+    eggWhiteShade: '#e4dcd0',
+    dayYolkShine: '#ffd98a',
+    yolkShade: '#d9822a',
     // The landlord's letter: inside the envelope, its flap, and the folds in the paper.
     envelopeInside: '#c2ab7f',
     envelopeFlap: '#d6bf8c',

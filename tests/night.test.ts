@@ -1,0 +1,74 @@
+// Checks the end of a day: what the end-of-day screen shows, and the save the player wakes up with.
+import { describe, expect, it } from 'vitest';
+import { addShift, noJobs } from '../src/logic/unlocks.ts';
+import { endDay } from '../src/state/night.ts';
+import { addPay, countShift } from '../src/state/progress.ts';
+import { newSave, type SaveData } from '../src/state/save.ts';
+
+const RENT = 50_000;
+const at = (day: number, hours: number) => day * 1440 + hours * 60;
+const [MONDAY, SATURDAY, SUNDAY] = [2, 7, 8];
+
+function dayWith(day: number, money: number): SaveData {
+    let save: SaveData = { ...newSave(), letterRead: true, tips: money, dayMinutes: at(day, 22) };
+    save = countShift(addPay(save, 'ScoopStack', 1000), 'ScoopStack');
+    save = countShift(addPay(save, 'ScoopStack', 1500), 'ScoopStack');
+
+    return countShift(save, 'HedgeTrim');
+}
+
+describe('endDay', () => {
+    it('lists each business with its shifts and pay, and locks the ones that are not open', () => {
+        const { report } = endDay(dayWith(MONDAY, 700), false, RENT);
+
+        expect(report.weekday).toBe('MONDAY');
+        expect(report.shops.map((line) => [line.name, line.shifts, line.payCents, line.locked])).toEqual([
+            ['SOCO', 2, 2500, false], ["COCO'S", 0, 0, true], ['STEAM', 0, 0, true], ['GB EATS', 0, 0, true]
+        ]);
+        expect(report.extras.map((line) => [line.name, line.shifts])).toEqual([['GB BUSH', 1], ['MAHAIWE', 0]]);
+        expect([report.openingCents, report.lostCents, report.closingCents]).toEqual([700, 0, 3200]);
+    });
+
+    it('shows a shop as open on the night it opens', () => {
+        const jobs = addShift(addShift(noJobs(), 'soco', true), 'soco', true);
+
+        expect(endDay({ ...dayWith(MONDAY, 0), jobs }, false, RENT).report.shops[1].locked).toBe(false);
+    });
+
+    it('counts the days to Sunday', () => {
+        expect(endDay(dayWith(MONDAY, 0), false, RENT).report.rent).toEqual({ kind: 'later', days: 6 });
+        expect(endDay(dayWith(SATURDAY, 0), false, RENT).report.rent).toEqual({ kind: 'later', days: 1 });
+    });
+
+    it('wakes the player up the next morning with an empty day', () => {
+        expect(endDay(dayWith(MONDAY, 700), false, RENT).save).toMatchObject({ dayMinutes: at(MONDAY + 1, 9), tips: 3200, today: {} });
+    });
+
+    it('takes a quarter of the day\'s pay when the player passed out', () => {
+        const { report, save } = endDay(dayWith(MONDAY, 700), true, RENT);
+
+        expect([report.lostCents, report.closingCents, save.tips]).toEqual([625, 2575, 2575]);
+    });
+
+    it('takes the rent on Sunday night, and counts to the next Sunday after that', () => {
+        const { report, save } = endDay(dayWith(SUNDAY, 60_000), false, RENT);
+
+        expect(report).toMatchObject({ rent: { kind: 'paid' }, rentCents: RENT, closingCents: 62_500 });
+        expect(save).toMatchObject({ tips: 12_500, weeksPaid: 1, dayMinutes: at(9, 9) });
+        expect(endDay({ ...save, dayMinutes: at(9, 22) }, false, RENT).report.rent).toEqual({ kind: 'later', days: 6 });
+    });
+
+    it('evicts a player who is short on Sunday night, and passing out can be what makes them short', () => {
+        expect(endDay(dayWith(SUNDAY, 40_000), false, RENT).report.rent.kind).toBe('evicted');
+        expect(endDay(dayWith(SUNDAY, 47_500), false, RENT).report.rent.kind).toBe('paid');
+
+        const { report, save } = endDay({ ...dayWith(SUNDAY, 47_500), candyLevel: 3 }, true, RENT);
+        expect(report.rent.kind).toBe('evicted');
+        expect(save).toMatchObject({ tips: 0, today: {}, letterRead: false, lastPosition: null, dayMinutes: at(MONDAY, 9), candyLevel: 3 });
+    });
+
+    it('still belongs to the day before when it is past midnight', () => {
+        expect(endDay({ ...dayWith(MONDAY, 0), dayMinutes: at(MONDAY + 1, 1) }, true, RENT).report)
+            .toMatchObject({ weekday: 'MONDAY', rent: { kind: 'later', days: 6 } });
+    });
+});

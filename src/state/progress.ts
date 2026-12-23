@@ -3,16 +3,18 @@
 // Pay does not travel in a result: a minigame banks it when its shift ends or the player quits (bankPay in
 // session.ts), so a PLAY AGAIN keeps it.
 import { isSideGameId, type SideGameId } from '../data/sideGames.ts';
+import type { MinigameKey } from '../data/shiftTimes.ts';
 import { STOPS, type StopId } from '../data/stops.ts';
 import { breakfastLevel, savedTipsInARow } from '../logic/breakfast.ts';
 import { HOUSING } from '../data/housing.ts';
 import { playerLevel, savedPerfects } from '../logic/candyShop.ts';
+import { nextMorning, passOutCost } from '../logic/day.ts';
 import { noodlePlayerLevel, savedPerfectBowls } from '../logic/noodleShop.ts';
 import { settleRent, type RentSettlement } from '../logic/rent.ts';
 import { savedGoodCones, scoopPlayerLevel } from '../logic/scoopShift.ts';
 import { addShift, isJobId } from '../logic/unlocks.ts';
 import type { Progress } from '../net/leaderboardClient.ts';
-import { newSave, type SaveData } from './save.ts';
+import { newSave, type DayWork, type SaveData } from './save.ts';
 import { isRecord } from './storage.ts';
 
 export interface MinigameResult {
@@ -121,8 +123,35 @@ export function isNoodleShopResult(value: unknown): value is NoodleShopResult {
     return isCandyShopResult(value);
 }
 
-export function addPay(save: SaveData, cents: number): SaveData {
-    return cents > 0 ? { ...save, tips: save.tips + cents } : save;
+// A shift's pay goes to the player's money and to the minigame's line on the end-of-day screen.
+export function addPay(save: SaveData, minigame: MinigameKey, cents: number): SaveData {
+    return cents > 0 ? { ...save, tips: save.tips + cents, today: addWork(save, minigame, { shifts: 0, payCents: cents }) } : save;
+}
+
+// Counts one more shift today, whether it was finished or not.
+export function countShift(save: SaveData, minigame: MinigameKey): SaveData {
+    return { ...save, today: addWork(save, minigame, { shifts: 1, payCents: 0 }) };
+}
+
+function addWork(save: SaveData, minigame: MinigameKey, more: DayWork): SaveData['today'] {
+    const { shifts, payCents } = save.today[minigame] ?? { shifts: 0, payCents: 0 };
+
+    return { ...save.today, [minigame]: { shifts: shifts + more.shifts, payCents: payCents + more.payCents } };
+}
+
+export function dayPay(save: SaveData): number {
+    return Object.values(save.today).reduce((sum, work) => sum + work.payCents, 0);
+}
+
+export function sleepUntilMorning(save: SaveData): SaveData {
+    return { ...save, dayMinutes: nextMorning(save.dayMinutes), today: {} };
+}
+
+// Passing out on the street costs a share of the day's pay; the player still wakes up in the morning.
+export function passOut(save: SaveData): { save: SaveData; lostCents: number } {
+    const lostCents = Math.min(save.tips, passOutCost(dayPay(save)));
+
+    return { save: sleepUntilMorning({ ...save, tips: save.tips - lostCents }), lostCents };
 }
 
 export function payRent(save: SaveData): { outcome: RentSettlement['outcome']; save: SaveData } {
@@ -139,9 +168,9 @@ export function payRent(save: SaveData): { outcome: RentSettlement['outcome']; s
 
 // Back to the first Monday morning with no money. Everything the player has learned stays: levels, jobs, best scores.
 export function startOverAfterEviction(save: SaveData): SaveData {
-    const { tips, dayMinutes, rentDueMinutes, weeksPaid, letterRead, lastPosition } = newSave(save.character);
+    const { tips, dayMinutes, today, rentDueMinutes, weeksPaid, letterRead, lastPosition } = newSave(save.character);
 
-    return { ...save, tips, dayMinutes, rentDueMinutes, weeksPaid, letterRead, lastPosition };
+    return { ...save, tips, dayMinutes, today, rentDueMinutes, weeksPaid, letterRead, lastPosition };
 }
 
 export function leaderboardProgress(save: SaveData): Progress {

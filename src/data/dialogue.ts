@@ -150,8 +150,20 @@ export const SIDE_GAME_SCRIPTS: Record<SideGameId, SideGameScript> = {
     }
 };
 
-// Rent. The landlord writes a letter and never appears; the rest are messages that nobody says.
-// {name}, {rent} and {left} are filled in by the Overworld.
+// What the player reads about the end of the day. {lost} is filled in by the Overworld.
+export const BEDTIME = {
+    home: { speaker: 'HOME', text: ['Go to bed? You will sleep until 9:00 AM.'], accept: 'GO TO BED', decline: 'NOT YET' },
+    // No speaker: these are messages to the player.
+    sleepy: ['You are getting sleepy.', 'You should return to your apartment.'],
+    passedOut: ["You passed out on the street! You woke up at home, but you lost {lost} of yesterday's pay."],
+    passedOutFree: ['You passed out on the street! Somehow, you woke up at home.'],
+    tooLate: {
+        shop: ["It's too late to start a shift now. Come back tomorrow!"],
+        show: ["It's too late to start now. Come back tomorrow!"]
+    }
+};
+
+// Rent. The landlord writes a letter and never appears. {name} and {rent} are filled in by the Overworld.
 export const RENT_SCRIPT = {
     // One string for each line of the letter.
     letter: [
@@ -166,16 +178,10 @@ export const RENT_SCRIPT = {
         'making that money.',
         '',
         '-Your Landlord'
-    ],
-    paid: ['You paid your rent: {rent}. You have {left} left. The next rent is due on Sunday night.'],
-    evicted: [
-        'Rent is {rent}, and you have {left}. You have been EVICTED!',
-        'You start over on Monday with $0. You keep your levels and your jobs.'
     ]
 };
 
 export const LINES: Record<string, Line> = {
-    home: { speaker: 'HOME', text: ['Your apartment is up these stairs, right above {steam}.'] },
     local: { speaker: 'LOCAL', text: ['I walk up Railroad Street every day. The ice cream is worth the trip.'] },
     dog: { speaker: 'DOG', text: ['Woof! It looks like it wants you to go earn some money.'] },
     'sign-railroad': { speaker: 'SIGN', text: ['RAILROAD ST. Shops, a cinema, and ice cream to the north.'] },

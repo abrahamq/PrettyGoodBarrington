@@ -2,6 +2,8 @@
 // If a real image was already loaded under the same key, the real one wins and the placeholder is skipped.
 // Keys, sizes, and layouts are listed in public/assets/README.md.
 import type { GameObjects, Scene } from 'phaser';
+import type { DayIcon } from '../state/night.ts';
+import { DAY_ICONS } from './dayEnd.ts';
 import { TILESET_HEIGHT, TILESET_NAME, TILESET_WIDTH, drawTileset } from '../map/tileset.ts';
 import { drawLayers, graphicsTarget, type Layer } from './paint.ts';
 import {
@@ -47,6 +49,16 @@ export const TEXTURES = {
     noodleJug: 'steam-jug'
 } as const;
 
+// Each icon on the end-of-day screen, with a second frame if it moves.
+export const DAY_ICON_TEXTURES: Record<DayIcon, [string, string?]> = {
+    cone: ['day-cone'],
+    lollipop: ['day-lollipop'],
+    bowl: ['day-bowl', 'day-bowlSway'],
+    friedEgg: ['day-friedEgg'],
+    clippers: [TEXTURES.clippers],
+    note: ['day-note']
+};
+
 // Breakfast Rush sprites, one texture per prototype sprite: 'br-egg_easy', 'br-plate', and so on.
 export function breakfastTexture(name: BreakfastSpriteName): string {
     return `br-${name}`;
@@ -79,6 +91,9 @@ export function generatePlaceholderTextures(scene: Scene): void {
     makeTexture(scene, TEXTURES.titleBackground, 480, 270, (graphics) => drawLayers(graphicsTarget(graphics), TITLE_BACKGROUND));
     makeTexture(scene, TEXTURES.panel, 7, 7, paintPanel);
     makeTexture(scene, TEXTURES.cursor, 6, 7, (graphics) => paintArt(graphics, CURSOR));
+    for (const [name, { width, height, layers }] of Object.entries(DAY_ICONS)) {
+        makeTexture(scene, `day-${name}`, width, height, (graphics) => paintArt(graphics, layers));
+    }
     makeTexture(scene, TEXTURES.pickArrow, 7, 4, (graphics) => paintArt(graphics, PICK_ARROW));
     makeTexture(scene, TEXTURES.stickBase, STICK_BASE_SIZE, STICK_BASE_SIZE, (graphics) => paintArt(graphics, STICK_BASE));
     makeTexture(scene, TEXTURES.stickKnob, STICK_KNOB_SIZE, STICK_KNOB_SIZE, (graphics) => paintArt(graphics, STICK_KNOB));

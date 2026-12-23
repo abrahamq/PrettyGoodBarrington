@@ -2,8 +2,8 @@
 import { describe, expect, it } from 'vitest';
 import { addShift, noJobs } from '../src/logic/unlocks.ts';
 import {
-    addPay, applyCandyShopResult, applyNoodleShopResult, applyResult, applySideGameResult, isCandyShopResult, isMinigameResult, isSideGameResult,
-    leaderboardProgress, payRent, startOverAfterEviction
+    addPay, dayPay, applyCandyShopResult, applyNoodleShopResult, applyResult, applySideGameResult, isCandyShopResult, isMinigameResult, isSideGameResult,
+    leaderboardProgress, passOut, payRent, sleepUntilMorning, startOverAfterEviction
 } from '../src/state/progress.ts';
 import { newSave } from '../src/state/save.ts';
 
@@ -124,17 +124,34 @@ describe('startOverAfterEviction', () => {
 
 describe('addPay', () => {
     it('adds a shift\'s pay to the money', () => {
-        const save = addPay(addPay(newSave(), 1250), 400);
+        const save = addPay(addPay(newSave(), 'ScoopStack', 1250), 'CandyShop', 400);
 
         expect(save.tips).toBe(1650);
+        expect(dayPay(save)).toBe(1650);
     });
 
     it('does not change the save it was given, and ignores a shift with no pay', () => {
         const save = newSave();
 
-        expect(addPay(save, 300)).not.toBe(save);
+        expect(addPay(save, 'CandyShop', 300)).not.toBe(save);
         expect(save.tips).toBe(0);
-        expect(addPay(save, 0)).toBe(save);
+        expect(addPay(save, 'CandyShop', 0)).toBe(save);
+    });
+});
+
+describe('the end of the day', () => {
+    const late = { ...newSave(), dayMinutes: 23 * 60, tips: 5000, today: { ScoopStack: { shifts: 2, payCents: 2000 } } };
+
+    it('wakes the player up at 9:00 AM with all their money, and starts counting the day\'s pay again', () => {
+        expect(sleepUntilMorning(late)).toEqual({ ...late, dayMinutes: 33 * 60, today: {} });
+    });
+
+    it('takes a quarter of the day\'s pay when the player passes out', () => {
+        const { save, lostCents } = passOut(late);
+
+        expect(lostCents).toBe(500);
+        expect(save).toMatchObject({ tips: 4500, dayMinutes: 33 * 60, today: {} });
+        expect(passOut({ ...late, today: {} }).lostCents).toBe(0);
     });
 });
 

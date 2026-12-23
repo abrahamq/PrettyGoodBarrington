@@ -243,6 +243,17 @@ You asked for this ahead of the plan (Phase 14 came after rent). The parts of Ph
 2. **Bad streaks do not carry over.** Two upset customers or ruined cones in a row still move the player down a level, but that count starts over each shift.
 3. **A quit keeps the progress,** as it already kept the level. A new game starts at level 1. An old save keeps its levels and starts with no progress, and at level 1 at Steam.
 
+## Bedtime (2026-12-23, decided with Meghan)
+
+The times and the share of the pay are in `src/data/day.ts`; the rules are in `src/logic/day.ts`.
+
+1. **The green door ends the day,** at any hour, after a GO TO BED question. The player steps in, the window upstairs lights up, someone crosses it, and it goes dark. A tap or a key skips it. The next day starts at 9:00 AM: a dark card names the weekday, the door opens, and the player walks out. A tap or a key skips that too.
+2. **At 10:00 PM a "zzz..." bubble shows over the player.** It types itself out once and goes away. On the first night only, a message then tells them to go home.
+3. **At 11:00 PM on the street the player passes out.** They lose 25% of what they earned since they woke up, and wake up at home at 9:00 AM like any other day.
+4. **A minigame can only start if it ends by 10:30 PM,** so a shift never makes the player pass out. The shopkeeper, the usher or Jack turns them away, and Breakfast Rush drops PLAY AGAIN. It goes by the time the HUD shows: a 2-hour shift can start for as long as the clock says 8:30.
+5. **The end-of-day screen comes between the dark window and the morning** (`src/scenes/DayEnd.ts`, numbers from `src/state/night.ts`). It lists SoCo, Coco's, Steam and GB Eats, then the GB bush and the Mahaiwe, with the shifts and pay of each, then the days until rent and the total. A shop that has not hired the player says LOCKED. A quit counts as a shift, because it costs the same time. After passing out, the loss has its own line.
+6. **The save moves to the next morning before the screen shows,** so closing the page there loses nothing.
+
 ## The player's apartment (2026-12-23, decided with Meghan)
 
 1. **Home is upstairs in Steam's building.** The green door on the left leads to it, and its window is the top left one. There is no room inside.
@@ -291,12 +302,12 @@ You asked for this ahead of the plan (Phase 14 came after rent). The parts of Ph
 
 The numbers are in `src/data/housing.ts`, the rules in `src/logic/rent.ts`, and `src/state/progress.ts` applies them to the save.
 
-1. **Rent is $500 a week, due at the end of Sunday (midnight).** Meghan set the amount from her playtests: a full day of mixed shifts pays more than the $71 a day it takes.
+1. **Rent is $500 a week, due on Sunday night.** Meghan set the amount from her playtests: a full day of mixed shifts pays more than the $71 a day it takes.
 2. **The first rent is due at the end of the first week.** A new game starts on Monday at 9:00 AM.
 3. **The landlord never appears or speaks.** A new game opens with a card (MONDAY, 9:00 AM) and the player walking out of the green door (`src/scenes/morning.ts`). Then a letter arrives (`src/ui/RentLetter.ts`), with the player's username in the greeting. The clock waits until the player has read it. The game does not explain why a kid pays rent; that is the joke.
-4. **No rent on the HUD.** The end-of-day screen will count down to rent day.
-5. **The game takes the rent by itself,** adds 1 to `weeksPaid`, and says so in a message with no speaker. If the clock passes more than one due date at once, each week is paid in order.
+4. **No rent on the HUD.** The end-of-day screen counts down to rent day.
+5. **The end-of-day screen takes the rent on Sunday night,** and the game adds 1 to `weeksPaid`. If the clock passes more than one due date at once, each week is paid in order.
 6. **A player without the rent is evicted, right away.** They start over on Monday at 9:00 AM with $0 and get the letter again. Levels, unlocked shops and best scores stay. No money is taken at an eviction.
-7. **Rent is checked on the street only.** A minigame does not stop for rent.
+7. **Rent is checked at the end of the day only,** and a player always goes to bed or passes out before midnight.
 8. **Save version stays 1.** New fields: `rentDueMinutes`, `weeksPaid` and `letterRead`. A save from before rent also gets the letter, and at least 5 days before its first rent.
 9. **Not built:** the rise to $550 or the move to Housatonic after week 4, and the leaderboard's "weeks paid" column. The server keeps the highest amount sent, so rent does not lower a row.
