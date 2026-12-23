@@ -88,3 +88,7 @@ Meghan's plan. The numbers are in `BREAKFAST.levels` in `src/data/breakfast.ts`.
 3. **"Rye" in the plan is whole wheat,** which replaced rye in issue #28.
 4. **The first three tickets are no longer fixed.** They follow the level like the rest.
 5. **From level 4 regulars have a teal tape** in the same spot as the taxi tape. Like New Yorkers, they flash red for 5 more seconds, can still be served, and then walk out. A regular who was already waiting when level 4 came keeps no tape.
+
+## Breakfast Rush: pumpernickel crust (2026-12-23)
+
+1. **Pumpernickel has a 3-pixel dark crust,** and the other breads keep their 1-pixel outline (Meghan). Plain pumpernickel and toasted whole wheat were too close in color to tell apart. The slices, the toaster and the loaf on the shelf all have it; it is drawn in the mock, which stays the source.
