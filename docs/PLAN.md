@@ -481,7 +481,7 @@ Candies are 12×12 sprites. Sunrise gummies are sugared orange-slice gummies. Th
 **Scoring.**
 - **Fraction right.** For each candy type, take the smaller of the count in the bag and the count ordered. The sum, divided by the number ordered, is the fraction right. Order doesn't matter.
 - **Outcomes.** Under 50% right: the customer leaves upset and pays $0. 50–99%: they take it with tip ×1. 100%: perfect, tip ×1.5.
-- **Pay.** Each customer who leaves with candy pays $1 × the level of their order × the tip. A shift's pay is the sum. For example, a perfect bag at level 4 pays $6. Pay goes toward rent in the daily loop.
+- **Pay.** Each customer who leaves with candy pays $0.50 × the level of their order × the tip. A shift's pay is the sum. For example, a perfect bag at level 4 pays $3. Pay goes toward rent in the daily loop.
 - **End of shift.** Perfect, OK and Upset counts, the pay, and tomorrow's weekday and level, then [A] NEXT DAY.
 
 **HUD:** the title panel (COCO'S CANDY SHOP, Main St · weekday, level pips and dots, GUEST n/total, PAY), the bubble, the ×n bag count, and [B] EMPTY BAG.
@@ -570,7 +570,7 @@ The first step of the daily loop. See `docs/ARCHITECTURE.md` for how the code is
 | Scoop Stack | $2 per correct scoop, $5 for a win, $0.25 per second left on a win |
 | Curtain Call | $0.50 per Great, $0.25 per Good, $12 for a win |
 | Breakfast Rush | $7 per paid plate, plus the tips in Phase 4 |
-| Coco's Candy Shop | $1 × level × tip per customer (Phase 10) |
+| Coco's Candy Shop | $0.50 × level × tip per customer (Phase 10) |
 | Trim the GB | $10 at 90% aim or higher, $7 at 70%, $5 at 50%, $3 below that |
 
 - **Busy days (Friday–Sunday):** jobs pay 30% more (except Coco's, which has more customers instead), and wins, hits and plates come 15% less often. New Yorkers are 1 in 10 customers on quiet days and 1 in 3 on busy days; in Scoop Stack, Curtain Call and Trim the GB they add 50% to the pay.

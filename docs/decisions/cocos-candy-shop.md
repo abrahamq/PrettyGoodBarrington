@@ -26,3 +26,4 @@ Choices for `src/scenes/minigames/CandyShop.ts` that `docs/PLAN.md` does not cov
 
 1. **A shift lasts 1 minute instead of 2,** at Meghan's request. With the clock at 1 real second a game minute (issue #45), that is 1 game hour of work. The customer at the counter is still served when time runs out.
 2. **The time turns red for the last 15 seconds,** not 30, which would be half the shift.
+3. **A bag pays $0.50 × the level of its order,** down from $1, at Meghan's request. A perfect bag still pays 1.5 times that, so the tip is halved too: a perfect bag pays $0.75 at level 1 and $4.50 at level 6. In her playtest a 2-minute shift paid $50 to $60, about five times as much per minute as Scoop Stack.

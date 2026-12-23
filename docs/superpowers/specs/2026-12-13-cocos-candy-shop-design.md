@@ -92,9 +92,9 @@ Order does not matter. Because the bag cannot hold more than the order, extras n
 
 **Pay.** Each customer who leaves with candy pays
 
-$$\text{pay} = \$1 \times L \times m$$
+$$\text{pay} = \$0.50 \times L \times m$$
 
-where $L$ is the level of that customer's order (the player's level, or one higher for an NY visitor). A shift's pay is the sum over its customers. Examples: a perfect bag at level 4 pays $6, and an OK bag at level 2 pays $2. The end-of-shift screen shows Perfect, OK and Upset counts, the pay, and tomorrow's day and level.
+where $L$ is the level of that customer's order (the player's level, or one higher for an NY visitor). A shift's pay is the sum over its customers. Examples: a perfect bag at level 4 pays $3, and an OK bag at level 2 pays $1. The end-of-shift screen shows Perfect, OK and Upset counts, the pay, and tomorrow's day and level.
 
 All numbers are drafts to tune in playtesting.
 
