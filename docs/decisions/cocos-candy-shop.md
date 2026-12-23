@@ -27,3 +27,9 @@ Choices for `src/scenes/minigames/CandyShop.ts` that `docs/PLAN.md` does not cov
 1. **A shift lasts 1 minute instead of 2,** at Meghan's request. With the clock at 1 real second a game minute (issue #45), that is 1 game hour of work. The customer at the counter is still served when time runs out.
 2. **The time turns red for the last 15 seconds,** not 30, which would be half the shift.
 3. **A bag pays $0.50 × the level of its order,** down from $1, at Meghan's request. A perfect bag still pays 1.5 times that, so the tip is halved too: a perfect bag pays $0.75 at level 1 and $4.50 at level 6. In her playtest a 2-minute shift paid $50 to $60, about five times as much per minute as Scoop Stack.
+
+## Coco's Candy Shop: the shift ends at 0:00 (2026-12-23, issue #44)
+
+1. **The shift ends when the clock reaches 0:00.** Before, the customer at the counter was still served and a bag had no time limit, so the game sat at TIME 0:00 until the player filled the bag. The issue calls that broken. This replaces point 3 of the issue #38 entry and the last sentence of point 1 of the 1-minute entry.
+2. **A bag that is not full pays nothing and does not move the level,** the same rule as an unfinished cone at Scoop Stack. A bag that is already full is still scored, then the shift ends.
+3. **The shift length and the pay are not changed here.** The 1-minute shift and the $0.50 a level came from the entry above. A first version of this change had a 90-second shift.
