@@ -62,8 +62,8 @@ export const STOP_SCRIPTS: Record<StopId, StopScript> = {
         again: ['Up for an encore?'],
         accept: 'BREAK A LEG',
         decline: 'NOT TONIGHT',
-        win: ['Standing ovation! What a show.'],
-        lose: ['The crowd wanted more. Come back for an encore!']
+        win: ["Standing ovation! What a show. Here's your {pay}."],
+        lose: ['The crowd wanted more. Come back tomorrow for an encore!']
     },
     baba: { kind: 'stub', speaker: 'PIZZA MAKER', text: ['Our dough toss contest is still rising. Come back soon!'] },
     triplex: { kind: 'stub', speaker: 'PROJECTIONIST', text: ["Popcorn Panic isn't showing yet. Check back soon!"] },
@@ -144,10 +144,16 @@ export const SIDE_GAME_SCRIPTS: Record<SideGameId, SideGameScript> = {
         decline: 'NOT NOW',
         endings: {
             lost: 'Could be better... you only scored {score}.',
-            finished: 'Those look okay, you got {score} points.',
-            great: 'Not bad, you scored {score}.'
+            finished: "Those look okay, you got {score} points. Here's {pay}.",
+            great: "Not bad, you scored {score}. Here's {pay}."
         }
     }
+};
+
+// When the player has already had the day's try at a once-a-day game.
+export const PLAYED_TODAY = {
+    mahaiwe: 'One show a day, or the crowd gets spoiled. Come back tomorrow!',
+    hedgeTrim: "That's enough trimming for today. Come back tomorrow!"
 };
 
 // What the player reads about the end of the day. {lost} is filled in by the Overworld.

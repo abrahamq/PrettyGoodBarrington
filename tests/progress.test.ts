@@ -177,14 +177,14 @@ describe('isMinigameResult', () => {
 
 describe('applySideGameResult', () => {
     it('keeps the best score', () => {
-        const first = applySideGameResult(newSave(), { sideGameId: 'hedgeTrim', passed: true, score: 1200 });
-        const later = applySideGameResult(first, { sideGameId: 'hedgeTrim', passed: false, score: 300 });
+        const first = applySideGameResult(newSave(), { sideGameId: 'hedgeTrim', passed: true, score: 1200, payCents: 0 });
+        const later = applySideGameResult(first, { sideGameId: 'hedgeTrim', passed: false, score: 300, payCents: 0 });
 
         expect(later.sideBests.hedgeTrim).toBe(1200);
     });
 
     it('does not record a score of 0, so quitting leaves no score behind', () => {
-        const save = applySideGameResult(newSave(), { sideGameId: 'hedgeTrim', passed: false, score: 0 });
+        const save = applySideGameResult(newSave(), { sideGameId: 'hedgeTrim', passed: false, score: 0, payCents: 0 });
 
         expect(save.sideBests).toEqual({});
     });
@@ -192,7 +192,7 @@ describe('applySideGameResult', () => {
 
 describe('isSideGameResult', () => {
     it('accepts a well-formed result and rejects anything else', () => {
-        expect(isSideGameResult({ sideGameId: 'hedgeTrim', passed: true, score: 900 })).toBe(true);
+        expect(isSideGameResult({ sideGameId: 'hedgeTrim', passed: true, score: 900, payCents: 0 })).toBe(true);
         expect(isSideGameResult({ sideGameId: 'croquet', passed: true, score: 900 })).toBe(false);
         expect(isSideGameResult({ stopId: 'soco', passed: true, score: 5 })).toBe(false);
         expect(isSideGameResult(undefined)).toBe(false);

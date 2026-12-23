@@ -11,6 +11,7 @@ import { arrangeSong } from '../../audio/openingNight.ts';
 import { SongClock, performanceClockSource } from '../../audio/songClock.ts';
 import { SongPlayer, playOneShot } from '../../audio/synth.ts';
 import openingNight from '../../data/charts/openingNight.json';
+import { CURTAIN_CALL_PAY } from '../../data/extrasPay.ts';
 import type { StopId } from '../../data/stops.ts';
 import { CENTER_X, GAME_HEIGHT, GAME_WIDTH } from '../../layout.ts';
 import {
@@ -18,6 +19,7 @@ import {
 } from '../../logic/curtainCall.ts';
 import { colorNumber, type ColorName } from '../../palette.ts';
 import type { MinigameResult } from '../../state/progress.ts';
+import { bankPay } from '../../state/session.ts';
 import { loadSettings } from '../../state/settings.ts';
 import { showBanner } from '../../ui/Banner.ts';
 import { Button } from '../../ui/Button.ts';
@@ -281,6 +283,7 @@ export class CurtainCall extends Scene {
             playOneShot(audio.context, audio.destination, 'cheer', audio.context.currentTime);
         }
 
+        bankPay(this, passed ? CURTAIN_CALL_PAY : 0);
         this.time.delayedCall(END_DELAY_MS, () => this.finish({ stopId: this.stopId, passed, score: this.state.score }));
     }
 

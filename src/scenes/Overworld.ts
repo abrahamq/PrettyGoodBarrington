@@ -6,8 +6,9 @@
 import { Scene, type GameObjects, type Input, type Tilemaps } from 'phaser';
 import { JACK, idleFrame, playerTextureKey, walkAnimationKey } from '../art/people.ts';
 import { TEXTURES } from '../art/textures.ts';
-import { BEDTIME, LINES, RENT_SCRIPT, SIDE_GAME_SCRIPTS, STOP_SCRIPTS, fillNames, type SideGameScript } from '../data/dialogue.ts';
-import { shiftGameMinutes } from '../data/shiftTimes.ts';
+import { BEDTIME, LINES, PLAYED_TODAY, RENT_SCRIPT, SIDE_GAME_SCRIPTS, STOP_SCRIPTS, fillNames, type SideGameScript } from '../data/dialogue.ts';
+import { CURTAIN_CALL_PAY } from '../data/extrasPay.ts';
+import { isMinigameKey, isOnceADay, shiftGameMinutes } from '../data/shiftTimes.ts';
 import { HOUSING } from '../data/housing.ts';
 import { SIDE_GAMES, type SideGameId } from '../data/sideGames.ts';
 import { stopById, type StopId } from '../data/stops.ts';
@@ -26,7 +27,7 @@ import { TILESET_NAME } from '../map/tileset.ts';
 import { colorHex, colorNumber, type ColorName } from '../palette.ts';
 import {
     applyCandyShopResult, applyNoodleShopResult, applyResult, applySideGameResult, isCandyShopResult, isMinigameResult, isNoodleShopResult,
-    isSideGameResult, type CandyShopResult, type MinigameResult, type NoodleShopResult, type SideGameResult
+    isSideGameResult, playedToday, type CandyShopResult, type MinigameResult, type NoodleShopResult, type SideGameResult
 } from '../state/progress.ts';
 import type { SaveData } from '../state/save.ts';
 import { loadAccount } from '../state/account.ts';
@@ -403,6 +404,10 @@ export class Overworld extends Scene {
             return;
         }
         const sceneKey = stopById(stopId).minigame ?? '';
+        if (stopId === 'mahaiwe' && this.hadTodaysTry(sceneKey)) {
+            this.ui.showDialogue({ speaker: script.speaker, paragraphs: [PLAYED_TODAY.mahaiwe] });
+            return;
+        }
         if (!this.hasTimeFor(sceneKey)) {
             this.sayTooLate(script.speaker, isJobId(stopId));
             return;
@@ -428,6 +433,10 @@ export class Overworld extends Scene {
         const lines = this.save.sideBests[sideGameId] !== undefined ? script.again : script.intro;
 
         const sceneKey = SIDE_GAMES[sideGameId].scene;
+        if (this.hadTodaysTry(sceneKey)) {
+            this.ui.showDialogue({ speaker: script.speaker, paragraphs: [PLAYED_TODAY[sideGameId]] });
+            return;
+        }
         if (!this.hasTimeFor(sceneKey)) {
             this.sayTooLate(script.speaker, false);
             return;
@@ -459,7 +468,10 @@ export class Overworld extends Scene {
         const script = STOP_SCRIPTS[result.stopId];
 
         if (script.kind === 'playable') {
-            this.ui.showDialogue({ speaker: script.speaker, paragraphs: (result.passed ? script.win : script.lose).map(fillNames) });
+            // Only the Mahaiwe's line names its pay.
+            const pay = shortDollars(CURTAIN_CALL_PAY);
+            const lines = (result.passed ? script.win : script.lose).map((line) => fillNames(line).replace('{pay}', pay));
+            this.ui.showDialogue({ speaker: script.speaker, paragraphs: lines });
         }
     }
 
@@ -483,7 +495,7 @@ export class Overworld extends Scene {
         const great = result.passed && result.score >= SIDE_GAMES[result.sideGameId].greatScore;
         const ending = great ? script.endings.great : result.passed ? script.endings.finished : script.endings.lost;
 
-        this.ui.showDialogue({ speaker: script.speaker, paragraphs: [ending.replace('{score}', String(result.score))] });
+        this.ui.showDialogue({ speaker: script.speaker, paragraphs: [ending.replace('{score}', String(result.score)).replace('{pay}', shortDollars(result.payCents))] });
     }
 
     // Leaving the street
@@ -532,6 +544,10 @@ export class Overworld extends Scene {
     }
 
     // The end of the day
+
+    private hadTodaysTry(sceneKey: string): boolean {
+        return isMinigameKey(sceneKey) && isOnceADay(sceneKey) && playedToday(this.save, sceneKey);
+    }
 
     private hasTimeFor(sceneKey: string): boolean {
         return fitsBeforeBed(this.clock.dayMinutes, shiftGameMinutes(sceneKey));

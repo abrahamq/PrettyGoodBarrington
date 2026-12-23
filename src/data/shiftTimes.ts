@@ -11,6 +11,13 @@ const SHIFT_GAME_MINUTES = {
 
 export type MinigameKey = keyof typeof SHIFT_GAME_MINUTES;
 
+// These can be played one time a day. Starting one uses up the day's try, whether the player wins, loses or quits.
+const ONCE_A_DAY: readonly MinigameKey[] = ['CurtainCall', 'HedgeTrim'];
+
+export function isOnceADay(minigame: MinigameKey): boolean {
+    return ONCE_A_DAY.includes(minigame);
+}
+
 export function isMinigameKey(value: string): value is MinigameKey {
     return value in SHIFT_GAME_MINUTES;
 }
