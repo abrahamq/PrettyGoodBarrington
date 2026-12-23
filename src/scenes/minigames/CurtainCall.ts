@@ -23,7 +23,7 @@ import { bankPay } from '../../state/session.ts';
 import { loadSettings } from '../../state/settings.ts';
 import { showBanner } from '../../ui/Banner.ts';
 import { Button } from '../../ui/Button.ts';
-import { addGameClock } from '../../ui/GameClock.ts';
+import { addWeekday } from '../../ui/WeekdayLabel.ts';
 import { Panel } from '../../ui/Panel.ts';
 import { floatText } from '../../ui/Popup.ts';
 import { ProgressBar } from '../../ui/ProgressBar.ts';
@@ -250,7 +250,7 @@ export class CurtainCall extends Scene {
         this.scoreText = addPixelText(this, 0, SCORE.y + 20, '', 'ink').setDepth(DEPTH.hud);
         addPixelText(this, SCORE.x + PADDING, SCORE.y + 31, 'COMBO', 'ink').setDepth(DEPTH.hud);
         this.comboText = addPixelText(this, 0, SCORE.y + 31, '', 'red').setDepth(DEPTH.hud);
-        addGameClock(this, SCORE.x + PADDING, SCORE.y + 9, 'ink').setDepth(DEPTH.hud);
+        addWeekday(this, SCORE.x + PADDING, SCORE.y + 9, 'ink').setDepth(DEPTH.hud);
 
         new Panel(this, APPLAUSE.x, APPLAUSE.y, APPLAUSE.width, APPLAUSE.height, { shadow: true }).setDepth(DEPTH.hud);
         addPixelText(this, APPLAUSE.x + PADDING, APPLAUSE.y + 9, 'APPLAUSE', 'ink').setDepth(DEPTH.hud);

@@ -18,19 +18,18 @@ import { BREAKFAST, KITCHEN } from '../../data/breakfast.ts';
 import type { StopId } from '../../data/stops.ts';
 import { shiftGameMinutes } from '../../data/shiftTimes.ts';
 import {
-    drop, dropTargets, eggStage, flashOn, friesStage, meatStage, matchTicket, newBreakfast, isBusyDay, pickUp, shiftPay, sizzleFrame, smokeFor, start, tap, taxiMarks, timeLeft, update,
+    drop, dropTargets, eggStage, flashOn, friesStage, meatStage, matchTicket, newBreakfast, pickUp, shiftPay, sizzleFrame, smokeFor, start, tap, taxiMarks, timeLeft, update,
     type BreakfastEvent, type BreakfastState, type Held, type Meat, type Plate, type PlateResult, type Target, type Ticket
 } from '../../logic/breakfast.ts';
 import { dropBox, dropCandidates, pickTarget, pressCandidates, type Box, type Candidate } from '../../logic/breakfastTargets.ts';
 import { allowed, newTutorial, nextStep, updateTutorial, type Card, type Learned, type Lesson, type TutorialStep } from '../../logic/breakfastTutorial.ts';
-import { weekdayName } from '../../logic/clock.ts';
 import { formatDollars } from '../../logic/money.ts';
-import { fitsBeforeBed } from '../../logic/day.ts';
+import { dayKind, fitsBeforeBed } from '../../logic/day.ts';
 import { colorNumber, type ColorName } from '../../palette.ts';
 import { bankPay, currentSave, endShift, startShift } from '../../state/session.ts';
 import type { MinigameResult } from '../../state/progress.ts';
 import { Button } from '../../ui/Button.ts';
-import { addGameClock } from '../../ui/GameClock.ts';
+import { addWeekday } from '../../ui/WeekdayLabel.ts';
 import { Panel } from '../../ui/Panel.ts';
 import { floatText } from '../../ui/Popup.ts';
 import { ProgressBar } from '../../ui/ProgressBar.ts';
@@ -637,13 +636,13 @@ export class BreakfastRush extends Scene {
         this.levelText = addPixelText(this, x + width - 7 - 32, y + 48, '', 'ink').setDepth(DEPTH.hud);
         this.tipPips = Array.from({ length: BREAKFAST.tipsToLevelUp }, (_unused, i) =>
             this.add.rectangle(x + width - 7 - 32 + i * 10, y + 39, 7, 6, colorNumber('paver')).setOrigin(0).setDepth(DEPTH.hud));
-        addGameClock(this, x + 7, y + 7, 'ink').setDepth(DEPTH.hud);
+        addWeekday(this, x + 7, y + 7, 'ink').setDepth(DEPTH.hud);
     }
 
     // The practice order
 
     private newShift(): BreakfastState {
-        return newBreakfast(Date.now() >>> 0, { ...this.saved, busyDay: isBusyDay(weekdayName(currentSave(this).dayMinutes)) });
+        return newBreakfast(Date.now() >>> 0, { ...this.saved, day: dayKind(currentSave(this).dayMinutes) });
     }
 
     private step(): TutorialStep | null {

@@ -20,11 +20,12 @@ import {
     SCOOP_STACK, dropScoop, landingY, scoopOffsets, selectFlavor, stepFlavor, updateScoopStack, wantedFlavor,
     wobbleFraction, wobbleLevel, type Flavor, type LossReason, type ScoopStackState, type WobbleLevel
 } from '../../logic/scoopStack.ts';
+import { dayKind } from '../../logic/day.ts';
 import { PALETTE, colorNumber, type ColorName } from '../../palette.ts';
 import type { MinigameResult } from '../../state/progress.ts';
-import { bankPay } from '../../state/session.ts';
+import { bankPay, currentSave } from '../../state/session.ts';
 import { Button } from '../../ui/Button.ts';
-import { addGameClock } from '../../ui/GameClock.ts';
+import { addCenteredWeekday } from '../../ui/WeekdayLabel.ts';
 import { showBanner } from '../../ui/Banner.ts';
 import { Panel } from '../../ui/Panel.ts';
 import { addPixelText, centeredX, pixelTextWidth } from '../../ui/text.ts';
@@ -176,7 +177,7 @@ export class ScoopStack extends Scene {
 
     create(data: ScoopStackData): void {
         this.stopId = data?.stopId ?? 'soco';
-        this.shift = newScoopShift(data?.level ?? 1, Math.random, data?.progress ?? 0);
+        this.shift = newScoopShift(data?.level ?? 1, Math.random, data?.progress ?? 0, dayKind(currentSave(this).dayMinutes));
         this.ended = false;
         this.stackSprites = [];
         this.orderSprites = [];
@@ -372,7 +373,7 @@ export class ScoopStack extends Scene {
         const board = FLAVOR_BOARD;
 
         addPixelText(this, centeredX('FLAVORS', board.titleCenterX), board.titleY, 'FLAVORS', 'gold');
-        addGameClock(this, board.titleCenterX - 44, board.clockY, 'gold');
+        addCenteredWeekday(this, board.titleCenterX, board.weekdayY, 'gold');
         for (const flavor of SCOOP_STACK.flavors) {
             const y = board.rowY[flavor];
             // Drawn from the font's own pixels, white on the chalkboard, so the names stay sharp on every screen.

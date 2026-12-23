@@ -11,6 +11,7 @@
 // pays $3 times a multiplier (New Yorkers pay double). After its stamp shows, the ticket leaves, the
 // tickets to its right move left, and the next order joins on the right, so the leftmost has always waited longest. New Yorkers, and
 // from level 4 everyone, walk out when their patience is up, after a 5 s warning flash in which they can still be served. The shift lasts 3 minutes and starts on the first press. Numbers are in src/data/breakfast.ts.
+import { newYorkerChance, type DayKind } from '../data/newYorkers.ts';
 import { BREAKFAST } from '../data/breakfast.ts';
 import { random } from './random.ts';
 
@@ -131,8 +132,8 @@ export interface BreakfastState {
     // shifts. A plate without a tip or a walk-out ends the row; a level is never lost.
     level: number;
     tipsInARow: number;
-    // Friday to Sunday: more New Yorkers.
-    busyDay: boolean;
+    // More New Yorkers on the weekend.
+    day: DayKind;
     // False in the practice order: a ticket that leaves makes no new one.
     refill: boolean;
     seed: number;
@@ -147,11 +148,11 @@ export const EMPTY_PLATE: Plate = { egg: null, meat: null, bread: null, fries: n
 export interface ShiftOptions {
     level?: number;
     tipsInARow?: number;
-    busyDay?: boolean;
+    day?: DayKind;
 }
 
 // A new shift, with the level's tickets on the rail.
-export function newBreakfast(seed: number, { level = 1, tipsInARow = 0, busyDay = false }: ShiftOptions = {}): BreakfastState {
+export function newBreakfast(seed: number, { level = 1, tipsInARow = 0, day = 'weekday' }: ShiftOptions = {}): BreakfastState {
     return fillRail({
         time: 0,
         running: false,
@@ -171,7 +172,7 @@ export function newBreakfast(seed: number, { level = 1, tipsInARow = 0, busyDay 
         nextNumber: BREAKFAST.firstTicketNumber,
         level: breakfastLevel(level),
         tipsInARow: savedTipsInARow(tipsInARow),
-        busyDay,
+        day,
         refill: true,
         seed,
         events: []
@@ -189,16 +190,6 @@ export function savedTipsInARow(value: number): number {
 
 function rules(level: number): typeof BREAKFAST.levels[number] {
     return BREAKFAST.levels[level - 1];
-}
-
-// Friday to Sunday are busy days: more New Yorkers. `weekday` is the clock's short name ('MON', 'SAT', ...).
-export function isBusyDay(weekday: string): boolean {
-    return ['FRI', 'SAT', 'SUN'].includes(weekday);
-}
-
-export function newYorkerChance(level: number, busyDay: boolean): number {
-    const { quiet, busy } = rules(level).newYorkers;
-    return busyDay ? busy : quiet;
 }
 
 // Stages, from seconds of cooking
@@ -672,7 +663,7 @@ function addOrder(state: BreakfastState): BreakfastState {
     const [meatRoll, seed4] = random(seed3);
     const [breadRoll, seed5] = random(seed4);
     const [levelRoll, seed6] = random(seed5);
-    const newYorker = newYorkerRoll < newYorkerChance(state.level, state.busyDay);
+    const newYorker = newYorkerRoll < newYorkerChance(state.day, state.level === BREAKFAST.levels.length);
 
     const ticket: Ticket = {
         number: state.nextNumber,

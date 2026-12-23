@@ -3,8 +3,7 @@
 // Fill the bag: tap a jar; or move the cursor with the arrow keys and press A, Space, Enter, or Z. A tap while the
 // order shows hides it.
 // Quit: tap [B] QUIT, or press Escape, Backspace, X, or B.
-// There are no days yet (docs/decisions/cocos-candy-shop.md): every shift is a Monday shift, and the pay is shown
-// but not kept. The level the player ends on goes back to the Overworld, which saves it for the next visit.
+// The level the player ends on goes back to the Overworld, which saves it for the next visit.
 import { Scene, type GameObjects, type Input } from 'phaser';
 import {
     BAG_DROP, BAG_POSITION, BAG_WIDTH, CANDY_SIZE, COUNTER_TOP_Y, CUSTOMER_CROP_HEIGHT, JAR_AREAS, JAR_HEIGHT, JAR_WIDTH, jarAt,
@@ -19,11 +18,12 @@ import {
     bubbleOpacity, moveCursor, newCandyShop, tapJar, timeLeftMs, updateCandyShop, type CandyShopState, type Customer, type CursorMove,
     type Outcome
 } from '../../logic/candyShop.ts';
+import { dayKind } from '../../logic/day.ts';
 import { colorHex, colorNumber, type ColorName } from '../../palette.ts';
 import type { CandyShopResult } from '../../state/progress.ts';
-import { bankPay } from '../../state/session.ts';
+import { bankPay, currentSave } from '../../state/session.ts';
 import { Button } from '../../ui/Button.ts';
-import { addGameClock } from '../../ui/GameClock.ts';
+import { addWeekday } from '../../ui/WeekdayLabel.ts';
 import { Panel } from '../../ui/Panel.ts';
 import { addPixelText, centeredX, pixelTextWidth } from '../../ui/text.ts';
 
@@ -108,7 +108,7 @@ export class CandyShop extends Scene {
     }
 
     create(data: CandyShopData): void {
-        this.state = newCandyShop(data?.level ?? 1, Date.now() | 0, data?.progress ?? 0);
+        this.state = newCandyShop(data?.level ?? 1, Date.now() | 0, data?.progress ?? 0, dayKind(currentSave(this).dayMinutes));
         this.lookSeed = (Date.now() * 7) | 0;
         this.ended = false;
         this.shiftOver = false;
@@ -473,7 +473,7 @@ export class CandyShop extends Scene {
         new Panel(this, SHIFT.x, SHIFT.y, SHIFT.width, SHIFT.height, { shadow: true }).setDepth(DEPTH.hud);
         this.timeText = addPixelText(this, SHIFT.x + 7, SHIFT.y + 19, '', 'ink').setDepth(DEPTH.hud);
         this.payText = addPixelText(this, SHIFT.x + 7, SHIFT.y + 31, '', 'teal').setDepth(DEPTH.hud);
-        addGameClock(this, SHIFT.x + 7, SHIFT.y + 7, 'ink').setDepth(DEPTH.hud);
+        addWeekday(this, SHIFT.x + 7, SHIFT.y + 7, 'ink').setDepth(DEPTH.hud);
     }
 
     // Ending

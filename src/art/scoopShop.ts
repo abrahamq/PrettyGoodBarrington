@@ -39,7 +39,7 @@ const COUNTER_FRONT: Pattern = {
 // Where the scene writes on the flavor board, and where each flavor's 10x8 swatch sits (top-left).
 export const FLAVOR_BOARD = {
     titleCenterX: 410,
-    clockY: 24,
+    weekdayY: 24,
     titleY: 40,
     swatchX: 352,
     nameX: 366,

@@ -5,8 +5,7 @@
 //   pour: hold anywhere (or hold Space) to push the jug right; let go and it drifts left.
 //   top:  tap an ingredient in the row (or press 1-8) to drop it into the sliding bowl.
 // Quit: tap [B] QUIT, or press Escape, Backspace, X, or B.
-// Back on the street, the noodle cook names the pay after a full shift (NoodleShopResult). There are no days
-// yet, so every shift is a weekday, and the pay is shown but not kept.
+// Back on the street, the noodle cook names the pay after a full shift (NoodleShopResult).
 import { Scene, type GameObjects, type Input } from 'phaser';
 import { playKitchenSound } from '../../audio/kitchenSounds.ts';
 import { BOWL_ORIGIN, JUG_ORIGIN_X, JUG_SPOUT, SIGN, flower } from '../../art/noodleShop.ts';
@@ -18,11 +17,12 @@ import {
     dropIngredient, gradeName, isTight, newNoodleShop, slotAt, slotLeft, stretchOf, tapPull, updateNoodleShop,
     wantedItems, type NoodleEvent, type NoodleShopState, type Ticket
 } from '../../logic/noodleShop.ts';
+import { dayKind } from '../../logic/day.ts';
 import { colorHex, colorNumber, type ColorName } from '../../palette.ts';
 import type { NoodleShopResult } from '../../state/progress.ts';
-import { bankPay } from '../../state/session.ts';
+import { bankPay, currentSave } from '../../state/session.ts';
 import { Button } from '../../ui/Button.ts';
-import { addGameClock } from '../../ui/GameClock.ts';
+import { addCenteredWeekday } from '../../ui/WeekdayLabel.ts';
 import { addPixelText, centeredX } from '../../ui/text.ts';
 
 type Mode = 'title' | 'play' | 'end';
@@ -117,7 +117,7 @@ export class NoodleShop extends Scene {
     }
 
     create(data: NoodleShopData): void {
-        this.state = newNoodleShop(Date.now() | 0, 'weekday', data?.level ?? 1, data?.progress ?? 0);
+        this.state = newNoodleShop(Date.now() | 0, dayKind(currentSave(this).dayMinutes), data?.level ?? 1, data?.progress ?? 0);
         this.mode = 'title';
         this.holdingPointer = false;
         this.holdingKey = false;
@@ -253,7 +253,7 @@ export class NoodleShop extends Scene {
     }
 
     private start(): void {
-        this.state = newNoodleShop(Date.now() | 0, 'weekday', this.state.level, this.state.perfects);
+        this.state = newNoodleShop(Date.now() | 0, dayKind(currentSave(this).dayMinutes), this.state.level, this.state.perfects);
         this.mode = 'play';
         this.overlay.removeAll(true);
         this.spills = [];
@@ -355,7 +355,7 @@ export class NoodleShop extends Scene {
         addPixelText(this, centeredX('HAND-PULLED', SIGN.x + SIGN.width / 2), 40, 'HAND-PULLED', 'steamOrangeLight').setDepth(DEPTH.hud);
         this.clock = addPixelText(this, 0, 56, '2:00', 'whiteCream', 16).setDepth(DEPTH.hud);
         this.pay = addPixelText(this, 0, 78, '', 'steamOrange').setDepth(DEPTH.hud);
-        addGameClock(this, SIGN.x + (SIGN.width - 88) / 2, 10, 'whiteCream').setDepth(DEPTH.hud);
+        addCenteredWeekday(this, SIGN.x + SIGN.width / 2, 10, 'whiteCream').setDepth(DEPTH.hud);
 
         this.stepBoxes = this.add.graphics().setDepth(DEPTH.hud);
         STEPS.forEach((step, i) => {

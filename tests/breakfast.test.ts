@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { BREAKFAST } from '../src/data/breakfast.ts';
 import {
-    EMPTY_PLATE, canDrop, drop, matchTicket, eggStage, flashOn, friesStage, meatStage, isBusyDay, newBreakfast, newYorkerChance, payFor, pickUp,
+    EMPTY_PLATE, canDrop, drop, matchTicket, eggStage, flashOn, friesStage, meatStage, newBreakfast, payFor, pickUp,
     putBack, scorePlate, shiftPay, sizzleFrame, slotLevel, smokeFor, start, tap, taxiMarks, toastLevel, update,
     type BreakfastState, type Plate, type Target, type Ticket
 } from '../src/logic/breakfast.ts';
@@ -338,14 +338,8 @@ describe('New Yorkers', () => {
         expect([state.served, state.unpaid]).toEqual([1, 0]);
     });
 
-    it('are 1 in 10 on quiet days and 1 in 5 on busy ones, then 1 in 5 and 1 in 3 at level 5', () => {
-        expect(['MON', 'THU', 'FRI', 'SAT', 'SUN'].map(isBusyDay)).toEqual([false, false, true, true, true]);
-        expect([1, 2, 3, 4, 5].map((level) => newYorkerChance(level, false))).toEqual([0.1, 0.1, 0.1, 0.1, 0.2]);
-        expect([1, 2, 3, 4, 5].map((level) => newYorkerChance(level, true))).toEqual([0.2, 0.2, 0.2, 0.2, 1 / 3]);
-    });
-
     it('makes about that share of New Yorkers, always TO GO, and never orders raw eggs or burnt bread', () => {
-        let state = start(newBreakfast(42, { level: 5, busyDay: true }));
+        let state = start(newBreakfast(42, { level: 5, day: 'weekend' }));
         const seen: Ticket[] = [];
         for (let i = 0; i < 2000; i++) {
             state = { ...state, plates: [{ ...EMPTY_PLATE, egg: 'easy' }, EMPTY_PLATE, EMPTY_PLATE], over: false, time: 0 };
@@ -480,7 +474,7 @@ describe('a slice popped up early', () => {
 
 describe('the ticket rail', () => {
     it('keeps the longest wait on the left for a whole shift', () => {
-        let state = start(newBreakfast(3, { level: 5, busyDay: true }));
+        let state = start(newBreakfast(3, { level: 5, day: 'weekend' }));
         for (let i = 0; i < 1790; i++) {
             state = update(state, 100);
             if (i % 70 === 0) {
@@ -549,7 +543,7 @@ describe('levels', () => {
 
     it('gives regulars 45 s and New Yorkers 35 s from level 4, and before that only New Yorkers 40 s', () => {
         const patience = (level: number) => {
-            const seen = Array.from({ length: 80 }, (_unused, seed) => newBreakfast(seed, { level, busyDay: true }).tickets).flat();
+            const seen = Array.from({ length: 80 }, (_unused, seed) => newBreakfast(seed, { level, day: 'weekend' }).tickets).flat();
             return [false, true].map((ny) => [...new Set(seen.filter((each) => each.newYorker === ny).map((each) => each.patienceSec))]);
         };
         expect([1, 2, 3, 4, 5].map(patience)).toEqual([[[null], [40]], [[null], [40]], [[null], [40]], [[45], [35]], [[45], [35]]]);

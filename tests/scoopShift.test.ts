@@ -83,10 +83,6 @@ describe('customers', () => {
         expect(cone.timeLimitMs).toBe(8 * 4000);
     });
 
-    it('sends NY visitors 1 time in 10, as at Coco\'s', () => {
-        expect(SCOOP_SHIFT.nyVisitorChance).toBe(1 / 10);
-    });
-
     it('ticks the patience strip down as a customer waits', () => {
         const shift = newScoopShift(1, NY);
         const limit = shift.cone.timeLimitMs ?? 0;

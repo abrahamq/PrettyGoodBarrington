@@ -317,3 +317,13 @@ The numbers are in `src/data/housing.ts`, the rules in `src/logic/rent.ts`, and 
 7. **Rent is checked at the end of the day only,** and a player always goes to bed or passes out before midnight.
 8. **Save version stays 1.** New fields: `rentDueMinutes`, `weeksPaid` and `letterRead`. A save from before rent also gets the letter, and at least 5 days before its first rent.
 9. **Not built:** the rise to $550 or the move to Housatonic after week 4, and the leaderboard's "weeks paid" column. The server keeps the highest amount sent, so rent does not lower a row.
+
+## Weekday only in minigames, and the first Friday (2026-12-23, issue #71, decided with Meghan)
+
+1. **Minigames show the day of the week and no time.** `addWeekday` (`src/ui/WeekdayLabel.ts`) replaces `addGameClock`, in the same place in each panel. This replaces items 1 and 5 of "The game clock in every minigame". The street HUD keeps the time, and each shift keeps its own countdown.
+2. **On the first Friday, each shop owner talks about the New Yorkers first,** then says their usual lines (`FIRST_FRIDAY_LINES` in `src/data/dialogue.ts`). It lasts all day, at open, locked and "coming soon" shops. An eviction starts a new first week, so the lines come back.
+
+## The same New Yorker odds in every shop (2026-12-23, decided with Meghan)
+
+1. **1 in 10 customers Monday to Thursday; Friday to Sunday, 1 in 3 at a shop's top level and 1 in 5 below it.** This holds at SoCo (top level 5), Coco's (6), Steam (6) and GB Eats (5). Meghan set the 1 in 10 and the 1 in 3; the 1 in 5 comes from her first GB Eats plan. The numbers are in `src/data/newYorkers.ts`, and `dayKind` (`src/logic/day.ts`) reads the day from the save.
+2. **Before,** SoCo, Coco's and Steam always used 1 in 10, and level 5 at GB Eats also raised weekdays to 1 in 5.

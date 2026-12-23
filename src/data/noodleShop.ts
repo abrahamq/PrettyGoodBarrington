@@ -30,9 +30,8 @@ export const NOODLE_SHOP = {
     shiftMs: 120_000,
 
     // Customers. Every customer gets the same patience; weekday and weekend differ only in how many
-    // New Yorkers come in. There are no days yet, so the scene always plays a weekday.
+    // New Yorkers come in (src/data/newYorkers.ts).
     patienceMs: 56_000,
-    nyVisitorChance: { weekday: 1 / 10, weekend: 1 / 3 },
     firstTicketMs: 400,
     nextTicketMs: 1000,
     // How long a ticket takes to leave the rail.
