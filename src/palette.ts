@@ -52,10 +52,9 @@ export const SCENERY = {
     eggWhiteShade: '#e4dcd0',
     dayYolkShine: '#ffd98a',
     yolkShade: '#d9822a',
-    // The landlord's letter: inside the envelope, its flap, and the folds in the paper.
+    // The landlord's letter: inside the envelope, and its flap.
     envelopeInside: '#c2ab7f',
     envelopeFlap: '#d6bf8c',
-    paperFold: '#ece0c4',
 
     // Title backdrop, from docs/mocks/Main.dc.html
     duskZenith: '#3d4a8c',

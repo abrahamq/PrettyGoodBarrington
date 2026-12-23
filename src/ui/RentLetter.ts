@@ -168,14 +168,12 @@ export class RentLetter {
             .lineBetween(x + 1, y, MIDDLE, y + 62).lineBetween(MIDDLE, y + 62, x + width - 1, y);
     }
 
-    // The letter, with two fold lines and a stamp. Nothing is drawn below `bottom`, the envelope's edge.
+    // The letter, with a stamp. Nothing is drawn below `bottom`, the envelope's edge.
     private drawPaper(y: number, bottom: number): void {
         const { x, width, height } = PAPER;
         this.rect('ink', x + 2, y + 2, width, height, bottom);
         this.rect('ink', x, y, width, height, bottom);
         this.rect('whiteCream', x + 1, y + 1, width - 2, height - 2, bottom);
-        this.rect('paperFold', x + 1, y + 80, width - 2, 1, bottom);
-        this.rect('paperFold', x + 1, y + 159, width - 2, 1, bottom);
 
         this.rect('red', 340, y + 10, 20, 24, bottom);
         this.rect('gold', 342, y + 12, 16, 20, bottom);

@@ -177,11 +177,11 @@ export const RENT_SCRIPT = {
         '',
         'Your rent is going up! Starting this',
         'week, it is {rent} due every Sunday',
-        "night. Don't worry, I heard the shops",
-        'on Main Street are hiring. With all',
-        'those tourists coming in from New',
-        'York, you should have no problem',
-        'making that money.',
+        'night. I heard the ice cream shop on',
+        'Railroad St is hiring. With all those',
+        'tourists coming in from New York, you',
+        'should have no problem making that',
+        'money.',
         '',
         '-Your Landlord'
     ]
