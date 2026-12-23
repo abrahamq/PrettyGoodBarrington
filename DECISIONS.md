@@ -293,7 +293,7 @@ The numbers are in `src/data/housing.ts`, the rules in `src/logic/rent.ts`, and 
 
 1. **Rent is $500 a week, due at the end of Sunday (midnight).** Meghan set the amount from her playtests: a full day of mixed shifts pays more than the $71 a day it takes.
 2. **The first rent is due at the end of the first week.** A new game starts on Monday at 9:00 AM.
-3. **The landlord never appears or speaks.** A letter arrives when a new game starts (`src/ui/RentLetter.ts`), with the player's username in the greeting. The clock waits until the player has read it. The game does not explain why a kid pays rent; that is the joke.
+3. **The landlord never appears or speaks.** A new game opens with a card (MONDAY, 9:00 AM) and the player walking out of the green door (`src/scenes/morning.ts`). Then a letter arrives (`src/ui/RentLetter.ts`), with the player's username in the greeting. The clock waits until the player has read it. The game does not explain why a kid pays rent; that is the joke.
 4. **No rent on the HUD.** The end-of-day screen will count down to rent day.
 5. **The game takes the rent by itself,** adds 1 to `weeksPaid`, and says so in a message with no speaker. If the clock passes more than one due date at once, each week is paid in order.
 6. **A player without the rent is evicted, right away.** They start over on Monday at 9:00 AM with $0 and get the letter again. Levels, unlocked shops and best scores stay. No money is taken at an eviction.

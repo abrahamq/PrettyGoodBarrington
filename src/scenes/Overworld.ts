@@ -4,14 +4,14 @@
 // like Jack's Trim the GB.
 // The HUD and the dialogue box live in the UI scene, which runs on top of this one.
 import { Scene, type GameObjects, type Input, type Tilemaps } from 'phaser';
-import { JACK, PLAYER_FRAMES_PER_ROW, PLAYER_ROWS, playerTextureKey, walkAnimationKey } from '../art/people.ts';
+import { JACK, idleFrame, playerTextureKey, walkAnimationKey } from '../art/people.ts';
 import { TEXTURES } from '../art/textures.ts';
 import { LINES, RENT_SCRIPT, SIDE_GAME_SCRIPTS, STOP_SCRIPTS, fillNames, type SideGameScript } from '../data/dialogue.ts';
 import { HOUSING } from '../data/housing.ts';
 import { SIDE_GAMES, type SideGameId } from '../data/sideGames.ts';
 import { stopById, type StopId } from '../data/stops.ts';
 import { GAME_HEIGHT, GAME_WIDTH, TILE_SIZE } from '../layout.ts';
-import { advanceClock, tintAt, type ClockState } from '../logic/clock.ts';
+import { advanceClock, clockText, fullWeekdayName, tintAt, type ClockState } from '../logic/clock.ts';
 import {
     DIRECTIONS, directionBetween, findPath, isWalkable, neighbor, sameTile, type Direction, type Tile
 } from '../logic/grid.ts';
@@ -32,6 +32,7 @@ import { loadAccount } from '../state/account.ts';
 import { saveGame } from '../state/saveSync.ts';
 import { currentSave, endShift, startSession, startShift } from '../state/session.ts';
 import { addPixelText } from '../ui/text.ts';
+import { playMorning } from './morning.ts';
 import type { UI } from './UI.ts';
 
 interface OverworldData {
@@ -78,6 +79,8 @@ export class Overworld extends Scene {
     private tint!: GameObjects.Rectangle;
     private keys!: Record<Direction, Input.Keyboard.Key[]>;
     private zone = '';
+    // From the day card until the player is out on the street: no walking, talking or clock.
+    private wakingUp = false;
 
     constructor() {
         super('Overworld');
@@ -128,6 +131,13 @@ export class Overworld extends Scene {
         this.clock = { dayMinutes: this.save.dayMinutes, carryMs: 0 };
         this.applyTint();
 
+        // A new run opens at the green door. The street stays hidden until the day card covers it.
+        const isNewRun = !this.save.letterRead && this.save.lastPosition === null;
+        if (isNewRun) {
+            this.wakingUp = true;
+            this.cameras.main.setVisible(false);
+        }
+
         this.setUpInput();
         this.startUi(() => {
             this.updateZone(true);
@@ -143,14 +153,16 @@ export class Overworld extends Scene {
             if (noodleShopResult) {
                 this.showShopPayLine('steam', noodleShopResult);
             }
-            if (!this.save.letterRead && !this.ui.isBusy()) {
+            if (isNewRun) {
+                this.wakeUp(() => this.showLetter());
+            } else if (!this.save.letterRead && !this.ui.isBusy()) {
                 this.showLetter();
             }
         });
     }
 
     update(_time: number, deltaMs: number): void {
-        if (this.ui.isLetterOpen()) {
+        if (this.wakingUp || this.ui.isLetterOpen()) {
             return;
         }
 
@@ -189,6 +201,7 @@ export class Overworld extends Scene {
         this.doorBumped = false;
         this.minutesSinceSave = 0;
         this.zone = '';
+        this.wakingUp = false;
     }
 
     // Movement
@@ -307,7 +320,7 @@ export class Overworld extends Scene {
 
     // Tap-to-walk: walk to the tapped tile, or up to the tapped door, NPC, or sign and then talk to it.
     private readonly handleTap = (pointer: Input.Pointer, tappedObjects: GameObjects.GameObject[]): void => {
-        if (tappedObjects.length > 0 || this.ui.isBusy()) {
+        if (tappedObjects.length > 0 || this.wakingUp || this.ui.isBusy()) {
             return;
         }
 
@@ -329,7 +342,7 @@ export class Overworld extends Scene {
     // Talking
 
     private readonly handleKey = (event: KeyboardEvent): void => {
-        if (event.repeat || this.ui.isBusy() || this.moving) {
+        if (event.repeat || this.wakingUp || this.ui.isBusy() || this.moving) {
             return;
         }
 
@@ -485,6 +498,31 @@ export class Overworld extends Scene {
 
     // Rent
 
+    // The first moments of a day: the day card, and the player coming out of the green door.
+    private wakeUp(onDone: () => void): void {
+        const door = this.info.interactables.find((item) => item.dialogueId === 'home');
+        if (!door) {
+            throw new Error('The map has no door to the apartment.');
+        }
+
+        this.cameras.main.setVisible(true);
+        playMorning(this, {
+            ui: this.ui,
+            weekday: fullWeekdayName(this.clock.dayMinutes),
+            time: clockText(this.clock.dayMinutes).split(/\s+/)[1].replace('AM', ' AM'),
+            player: this.player,
+            character: this.save.character,
+            doorX: door.centerX,
+            doorstepY: (door.row + door.height) * TILE_SIZE,
+            doorDepth: DEPTH.nameplates,
+            onDone: () => {
+                this.wakingUp = false;
+                this.followPlayer();
+                onDone();
+            }
+        });
+    }
+
     // The clock stands still until the player has read it.
     private showLetter(): void {
         const username = loadAccount()?.username ?? '';
@@ -630,9 +668,12 @@ export class Overworld extends Scene {
         const camera = this.cameras.main;
 
         camera.setBounds(0, 0, this.info.width * TILE_SIZE, this.info.height * TILE_SIZE);
-        camera.startFollow(this.player, true);
-        camera.setFollowOffset(0, TILE_SIZE / 2);
+        this.followPlayer();
         camera.setBackgroundColor(colorHex('ink'));
+    }
+
+    private followPlayer(): void {
+        this.cameras.main.startFollow(this.player, true).setFollowOffset(0, TILE_SIZE / 2);
     }
 
     private setUpInput(): void {
@@ -661,10 +702,6 @@ export class Overworld extends Scene {
 // The bottom middle of a tile, where a character's feet go (characters use origin 0.5, 1).
 function feetOf(tile: Tile): [number, number] {
     return [(tile.col + 0.5) * TILE_SIZE, (tile.row + 1) * TILE_SIZE];
-}
-
-function idleFrame(direction: Direction): number {
-    return PLAYER_ROWS.indexOf(direction) * PLAYER_FRAMES_PER_ROW;
 }
 
 function covers(item: Interactable, tile: Tile): boolean {

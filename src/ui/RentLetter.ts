@@ -35,7 +35,10 @@ export class RentLetter {
     private readonly picture: GameObjects.Graphics;
     private readonly lines: GameObjects.Text[];
     private button?: Button;
-    private elapsedMs = 0;
+    // A short look at the street before the envelope drops.
+    private elapsedMs = -300;
+    // The key press or tap that ended the scene before it must not count for the letter too.
+    private readonly openedAt = performance.now();
     private leavingMs: number | null = null;
 
     constructor(scene: Scene, lines: string[], onClose: () => void) {
@@ -43,9 +46,11 @@ export class RentLetter {
         this.onClose = onClose;
         // Covers the whole screen, so a tap never reaches the street underneath.
         this.blocker = scene.add.zone(0, 0, GAME_WIDTH, GAME_HEIGHT).setOrigin(0).setDepth(DEPTH).setInteractive();
-        this.blocker.on('pointerdown', (_pointer: unknown, _x: number, _y: number, event: Types.Input.EventData) => {
+        this.blocker.on('pointerdown', (pointer: { event: Event }, _x: number, _y: number, event: Types.Input.EventData) => {
             event.stopPropagation();
-            this.press();
+            if (pointer.event.timeStamp > this.openedAt) {
+                this.press();
+            }
         });
         this.shade = scene.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, colorNumber('ink')).setOrigin(0).setDepth(DEPTH).setAlpha(0);
         this.picture = scene.add.graphics().setDepth(DEPTH);
@@ -74,7 +79,7 @@ export class RentLetter {
     }
 
     private readonly handleKey = (event: KeyboardEvent): void => {
-        if (ACTION_KEYS.includes(event.code) && !event.repeat) {
+        if (ACTION_KEYS.includes(event.code) && !event.repeat && event.timeStamp > this.openedAt) {
             this.press();
         }
     };

@@ -10,6 +10,7 @@ export const REAL_MS_PER_GAME_MINUTE = 1000;
 export const CLOCK_STEP_MINUTES = 10;
 
 const WEEKDAYS = ['SAT', 'SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI'];
+const FULL_WEEKDAYS = ['SATURDAY', 'SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY'];
 const FADE_MINUTES = 30;
 
 export interface ClockState {
@@ -60,6 +61,11 @@ export function clockText(dayMinutes: number): string {
 // The weekday's short name ('SAT', 'SUN', 'MON', ...) at `dayMinutes`.
 export function weekdayName(dayMinutes: number): string {
     return WEEKDAYS[Math.floor(dayMinutes / MINUTES_PER_DAY) % 7];
+}
+
+// The weekday in full, for the card that opens a day.
+export function fullWeekdayName(dayMinutes: number): string {
+    return FULL_WEEKDAYS[Math.floor(dayMinutes / MINUTES_PER_DAY) % 7];
 }
 
 export function tintAt(dayMinutes: number): Tint {
