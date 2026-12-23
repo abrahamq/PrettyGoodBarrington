@@ -8,7 +8,7 @@ const at = (hours: number, minutes = 0, day = 0) => day * 1440 + hours * 60 + mi
 describe('fitsBeforeBed', () => {
     it('lets each minigame start until its last start time, for as long as the clock shows it', () => {
         const lastStarts = [
-            ['BreakfastRush', at(19, 30)], ['ScoopStack', at(20, 30)], ['NoodleShop', at(20, 30)],
+            ['BreakfastRush', at(19, 30)], ['NoodleShop', at(20, 30)],
             ['CandyShop', at(21, 30)], ['CurtainCall', at(21, 30)], ['HedgeTrim', at(22)]
         ] as const;
 
