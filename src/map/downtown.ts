@@ -370,13 +370,11 @@ function layStreetLife(map: MapBuilder): void {
     layJacksLawn(map);
 }
 
-// Mowed stripes, the GB hedge with the flagpole between its letters, and Jack at the far east edge with his mower.
+// The GB hedge with the flagpole between its letters, and Jack at the far east edge with his mower. The lawn is the
+// same grass as the rest of town, without flowers behind the letters.
 function layJacksLawn(map: MapBuilder): void {
-    for (const row of [8, 10, 12]) {
-        map.fill('ground', 51, row, MAP_WIDTH - 51, 1, 'grassMowed');
-    }
-
     const hedge = { col: 51, row: 10 };
+    map.fill('ground', hedge.col, hedge.row, HEDGE_COLUMNS, HEDGE_ROWS, 'grass');
     for (let row = 0; row < HEDGE_ROWS; row++) {
         for (let col = 0; col < HEDGE_COLUMNS; col++) {
             map.set('buildings', hedge.col + col, hedge.row + row, hedgeTileName(col, row));

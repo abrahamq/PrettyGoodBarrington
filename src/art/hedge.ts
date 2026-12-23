@@ -24,7 +24,7 @@ const NEAT_EDGE = 2;
 
 const LAWN_TOP = 62;
 const STRIPE_HEIGHT = 16;
-const MULCH = { x: 120, y: 80, width: 240, height: 156 };
+const MULCH = { x: 128, y: 80, width: 228, height: 156 };
 const POLE_X = 252;
 const POLE = { top: 46, bottom: 161 };
 const FLAG = { x: POLE_X + 2, y: 50, width: 24, height: 14 };
@@ -196,13 +196,16 @@ export const MAP_HEDGE = { width: 96, height: 48 };
 const MAP_SCALE = { x: 0.65 / 1.5, y: 0.5 / 1.5 };
 // The minigame point that the map hedge's top-left corner stands for.
 const MAP_ORIGIN = { x: 128.4, y: 86 };
+// The minigame needs room to clip between the letters; the map doesn't, so each letter moves this many map pixels
+// toward the flagpole.
+const MAP_LETTER_NUDGE = 1;
 // Where the flagpole stands in the map hedge, between the letters, as on the minigame screen.
 export const MAP_HEDGE_POLE_X = Math.round((POLE_X - MAP_ORIGIN.x) * MAP_SCALE.x);
 
 export function mapHedgeLayers(): Layer[] {
     const inside = (x: number, y: number) => x >= 0 && y >= 0 && x < MAP_HEDGE.width && y < MAP_HEDGE.height
         && distanceAt(
-            Math.floor(MAP_ORIGIN.x + (x + 0.5) / MAP_SCALE.x),
+            Math.floor(MAP_ORIGIN.x + (x + 0.5 + (x < MAP_HEDGE_POLE_X ? -1 : 1) * MAP_LETTER_NUDGE) / MAP_SCALE.x),
             Math.floor(MAP_ORIGIN.y + (y + 0.5) / MAP_SCALE.y)
         ) <= HEDGE_TRIM.hedgeRadius;
     const runs = new Map<string, string[]>();
