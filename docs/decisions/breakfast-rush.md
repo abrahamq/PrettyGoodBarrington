@@ -91,4 +91,4 @@ Meghan's plan. The numbers are in `BREAKFAST.levels` in `src/data/breakfast.ts`.
 
 ## Breakfast Rush: pumpernickel crust (2026-12-23)
 
-1. **Pumpernickel has a 3-pixel dark crust,** and the other breads keep their 1-pixel outline (Meghan). Plain pumpernickel and toasted whole wheat were too close in color to tell apart. The slices, the toaster and the loaf on the shelf all have it; it is drawn in the mock, which stays the source.
+1. **Pumpernickel has a 2-pixel dark crust in one flat color,** and the other breads keep their 1-pixel outline (Meghan; a 3-pixel crust with an outline and shading was tried and looked ugly). Plain pumpernickel and toasted whole wheat were too close in color to tell apart. The slices, the toaster and the loaf on the shelf all have it; it is drawn in the mock, which stays the source.
