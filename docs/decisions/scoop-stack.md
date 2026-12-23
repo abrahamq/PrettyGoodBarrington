@@ -37,4 +37,4 @@ Update 2026-12-23: the good cones toward the next level now carry over between s
 
 ## One-minute shifts (2026-12-23)
 
-Meghan asked for Scoop Stack shifts to last 1 minute instead of 2, like Coco's. Passing the shift now takes 3 good cones instead of 6, half as many for half the time. She also asked for slightly bigger hit boxes: a scoop now stays on if it lands within 13.5 px of the scoop below, up from 12.25 (about 10% more forgiving). The neat bonus window (3.5 px) and the topple and sway numbers are unchanged.
+Meghan asked for Scoop Stack shifts to last 1 minute instead of 2, like Coco's. Passing the shift now takes 3 good cones instead of 6, half as many for half the time. She also asked for slightly bigger hit boxes: a scoop now stays on if it lands within 13.5 px of the scoop below, up from 12.25 (about 10% more forgiving). The neat bonus window (3.5 px) and the topple and sway numbers are unchanged. A shift now takes 1 game hour on the day clock instead of 2 (`src/data/shiftTimes.ts`).
