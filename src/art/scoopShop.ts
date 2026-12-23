@@ -153,8 +153,8 @@ export const SCOOPS: Record<Flavor, Layer[]> = {
     // Cookie dough: light and dark brown chunks in white.
     cookieDough: [
         ...PLAIN_SCOOPS.cookieDough,
-        { color: 'doughSpot', path: 'M7 6h3v2h-3z M17 4h2v2h-2z M20 9h3v2h-3z M12 9h2v2h-2z' },
-        { color: 'chocShade', path: 'M11 3h2v2h-2z M4 8h2v2h-2z M16 7h2v2h-2z M8 10h2v1h-2z' }
+        { color: 'doughSpot', path: 'M7 7h2v2h-2z M17 4h2v1h-2z M21 9h2v1h-2z M12 10h2v1h-2z M14 6h1v1h-1z' },
+        { color: 'chocShade', path: 'M11 4h2v1h-2z M4 9h2v1h-2z M18 7h2v1h-2z M16 10h1v1h-1z M10 7h1v1h-1z' }
     ],
     // Birthday cake: rainbow sprinkles.
     birthdayCake: [
@@ -168,6 +168,6 @@ export const SCOOPS: Record<Flavor, Layer[]> = {
     // Oreo: black cookie crumbs in white.
     oreo: [
         ...PLAIN_SCOOPS.oreo,
-        { color: 'oreoCrumb', path: 'M8 4h2v2h-2z M14 3h3v1h-3z M19 5h2v2h-2z M4 8h2v2h-2z M11 7h2v2h-2z M16 8h2v1h-2z M22 9h2v2h-2z M8 10h2v1h-2z M14 10h2v2h-2z M19 11h2v1h-2z' }
+        { color: 'oreoCrumb', path: 'M9 4h1v1h-1z M14 3h2v1h-2z M19 5h1v1h-1z M5 8h2v1h-2z M11 7h1v1h-1z M16 8h2v1h-2z M22 9h1v1h-1z M9 10h1v1h-1z M14 10h1v1h-1z M19 11h2v1h-2z M3 10h1v1h-1z' }
     ]
 };
