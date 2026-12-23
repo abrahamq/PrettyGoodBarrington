@@ -639,8 +639,8 @@ export class BreakfastRush extends Scene {
             sprite.setPosition(Math.round(center - sprite.width / 2), NOTE.y + 26 + Math.round((22 - sprite.height) / 2));
         }
 
-        // The ticket shows why: the food this step is about.
-        if (step.kind !== 'served' && step.lesson !== 'serve' && clock >= FIRST_LOOK_SEC) {
+        // The ticket shows why: the food this step is about. No circles while a pop-up is open.
+        if ((step.kind === 'do' || waiting) && step.lesson !== 'serve') {
             const icon = this.tickets[0].icons[WANTED[step.lesson].icon];
             this.circle({ x: icon.x, y: icon.y, width: icon.width, height: icon.height }, 3);
         }
@@ -697,7 +697,7 @@ export class BreakfastRush extends Scene {
 
     private showCard(lesson: Lesson): () => void {
         const { title, rows } = CARDS[lesson];
-        const cell = rows[0].sprites.length === 4 ? 72 : 88;
+        const cell = rows[0].sprites.length === 4 ? 84 : 104;
         // A row is its food at twice its size, then its labels if it has any.
         const rowHeights = rows.map(({ sprites, labels }) =>
             Math.max(...sprites.map((name) => this.spriteSize(name).height)) * 2 + (labels.length ? 18 : 2));
@@ -705,14 +705,13 @@ export class BreakfastRush extends Scene {
         const height = 56 + rowHeights.reduce((sum, h) => sum + h, 0);
         const x = (480 - width) / 2;
         const y = Math.min(268 - height, 86 + Math.round((180 - height) / 2));
-        const wanted = WANTED[lesson].sprite;
 
         const veil = this.add.rectangle(0, 0, 480, 270, colorNumber('ink'), 0.6).setOrigin(0).setDepth(DEPTH.veil);
         const panel = new Panel(this, x, y, width, height, { shadow: true }).setDepth(DEPTH.card);
         const heading = addPixelText(this, centeredX(title, 240, 16), y + 8, title, 'red', 16).setDepth(DEPTH.card);
         const parts: { destroy(): void }[] = [veil, panel, heading];
-        const ring = this.add.graphics().setDepth(DEPTH.card);
-        parts.push(ring);
+        const arrows = this.add.graphics().setDepth(DEPTH.card).fillStyle(colorNumber('ticketFlash'));
+        parts.push(arrows);
 
         let top = y + 29;
         rows.forEach(({ sprites, labels }, row) => {
@@ -727,8 +726,9 @@ export class BreakfastRush extends Scene {
                 if (labels[i]) {
                     parts.push(addPixelText(this, centeredX(labels[i], centerX), rowTop + foodHeight + 4, labels[i], 'ink').setDepth(DEPTH.card));
                 }
-                if (name === wanted) {
-                    ring.lineStyle(2, colorNumber('ticketFlash')).strokeRoundedRect(centerX - cell / 2 + 2, rowTop - 3, cell - 4, rowHeights[row] + 1, 8);
+                // An arrow to the next stage, midway between the two.
+                if (i > 0) {
+                    pixelArrow(arrows, x + 12 + cell * i, rowTop + Math.round(foodHeight / 2));
                 }
             });
         });
@@ -856,6 +856,14 @@ function dashedBox(graphics: GameObjects.Graphics, box: Box): void {
 
 function middle(box: Box): { x: number; y: number } {
     return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+}
+
+// A red arrow pointing right, 15x9 game pixels, centered on (x, y).
+function pixelArrow(graphics: GameObjects.Graphics, x: number, y: number): void {
+    graphics.fillRect(x - 7, y - 1, 10, 3);
+    for (let i = 0; i < 5; i++) {
+        graphics.fillRect(x + 3 + i, y - 4 + i, 1, 9 - i * 2);
+    }
 }
 
 function showTicket(view: TicketView, visible: boolean): void {

@@ -54,7 +54,7 @@ Plan: the Claude Doc "Breakfast Rush: build plan".
 
 1. **A practice order, not a text box.** Meghan rejected the first version, a HOW TO PLAY box with ten lines of text. The player now cooks one real ticket (egg over easy, crispy bacon, toasted white, home fries) in the real kitchen, one step at a time. The rules are in `src/logic/breakfastTutorial.ts`.
 2. **Order of steps,** from Meghan: the ticket alone; a pop-up of the toast colors, then PUT TOAST INTO TOASTER; a pop-up of the egg stages, then a circle on the eggs; a pop-up of sausage and bacon from raw to burnt, then the bacon. Home fries, plating and serving follow the same pattern.
-3. **Look, then do.** Each pop-up rings the stage the ticket wants, and the same food is circled on the ticket. A red circle marks the next thing to press and a hand shows the tap or drag.
+3. **Look, then do.** Pop-ups have red arrows from each stage to the next and no circles (Meghan, 2026-12-23). Circles are only for the playable kitchen: the food on the ticket, and the next thing to press, where a hand shows the tap or drag.
 4. **It can't go wrong.** Only the circled thing answers, ready food never burns, the kitchen stands still behind a pop-up, and there is no time limit. It pays nothing and does not count as a served plate.
 5. **Shown until the player has a best score at GB Eats** (at least one plate served in a real shift), so the save needs no new field. SKIP or S leaves it, and PLAY AGAIN never shows it.
 6. **Fixed on the way.** The title panel is 61 px tall again, so it no longer covers the potatoes. A slice popped up early keeps the seconds it has toasted; before, it went back to 0 (or to 8 once toasted) when pushed down again.
