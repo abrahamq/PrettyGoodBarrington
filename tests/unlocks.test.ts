@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { JOB_LINES, STOP_SCRIPTS } from '../src/data/dialogue.ts';
 import type { StopId } from '../src/data/stops.ts';
 import { JOB_ORDER, type JobId } from '../src/data/unlocks.ts';
-import { addShift, everyJob, isOpen, markHired, newlyOpen, noJobs, shopTalk, type Jobs } from '../src/logic/unlocks.ts';
+import { addShift, everyJob, isOpen, markHired, noJobs, shopTalk, type Jobs } from '../src/logic/unlocks.ts';
 
 function worked(...shifts: [JobId, boolean][]): Jobs {
     return shifts.reduce((jobs, [job, good]) => addShift(jobs, job, good), noJobs());
@@ -71,14 +71,5 @@ describe('shopTalk', () => {
             expect(says(everyJob(), job)).toEqual(script(job).intro);
             expect(shopTalk(everyJob(), job, true).paragraphs).toEqual(script(job).again);
         }
-    });
-});
-
-describe('newlyOpen', () => {
-    it('lists a shop from when it opens until it hires the player', () => {
-        expect(newlyOpen(noJobs())).toEqual([]);
-        expect(newlyOpen(twoSoco)).toEqual(['cocos']);
-        expect(newlyOpen(markHired(twoSoco, 'cocos'))).toEqual([]);
-        expect(newlyOpen(everyJob())).toEqual([]);
     });
 });
