@@ -32,7 +32,7 @@ export const SCOOP_SHIFT = {
     nyNeatBonusCents: 25,
 
     // A shift lasts this long; customers keep coming until the clock runs out.
-    shiftMs: 120_000,
+    shiftMs: 60_000,
     // As at Coco's: there are no days yet, so every shift is a Monday shift. When the day loop arrives
     // (PLAN.md Phase 13), 1 in 3 customers on Friday to Sunday is an NY visitor.
     nyVisitorChance: 1 / 10,
@@ -47,7 +47,7 @@ export const SCOOP_SHIFT = {
     ruinedInARowToLevelDown: 2,
 
     // A shift with at least this many finished cones is a good shift: the scooper says so afterward.
-    goodConesToPass: 6,
+    goodConesToPass: 3,
 
     // How long each cone's result shows before the next customer.
     resultMs: 1600

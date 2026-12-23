@@ -26,7 +26,7 @@ export const INGREDIENT_NAMES: Record<IngredientId, string> = {
 };
 
 export const NOODLE_SHOP = {
-    // A shift is a fixed 2 minutes, like Scoop Stack.
+    // A shift is a fixed 2 minutes.
     shiftMs: 120_000,
 
     // Customers. Every customer gets the same patience; weekday and weekend differ only in how many
