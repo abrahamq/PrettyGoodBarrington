@@ -11,7 +11,8 @@ import { browserStore, isRecord, readJson, removeKey, writeJson, type KeyValueSt
 
 export const SAVE_KEY = 'msq-save';
 export const SAVE_VERSION = 1;
-export const START_DAY_MINUTES = 14 * 60;
+// Monday at 9:00 AM. The clock's day 0 is a Saturday (src/logic/clock.ts), so Monday is day 2.
+export const START_DAY_MINUTES = 2 * 24 * 60 + 9 * 60;
 
 export interface Position {
     x: number;

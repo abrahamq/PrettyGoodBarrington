@@ -1,6 +1,7 @@
 // Checks the in-game clock: the HUD text, the time-of-day tint, and how real time advances it.
 import { describe, expect, it } from 'vitest';
 import { advanceClock, clockText, tintAt, weekdayName } from '../src/logic/clock.ts';
+import { START_DAY_MINUTES } from '../src/state/save.ts';
 
 const at = (hours: number, minutes = 0, day = 0) => day * 1440 + hours * 60 + minutes;
 
@@ -11,8 +12,8 @@ describe('weekdayName', () => {
 });
 
 describe('clockText', () => {
-    it('starts the game on Saturday at 2:00 PM', () => {
-        expect(clockText(840)).toBe('SAT  2:00PM');
+    it('starts the game on Monday at 9:00 AM', () => {
+        expect(clockText(START_DAY_MINUTES)).toBe('MON  9:00AM');
     });
 
     it('always has 11 characters, so the clock box never changes size', () => {

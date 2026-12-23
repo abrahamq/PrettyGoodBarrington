@@ -1,5 +1,5 @@
-// The in-game clock. `dayMinutes` counts game minutes since midnight on the first day (a Saturday),
-// so 840 is 2:00 PM on day one. One game minute passes every real second on the street, but the HUD
+// The in-game clock. `dayMinutes` counts game minutes since midnight on day 0, a Saturday.
+// A new game starts on the Monday after it (START_DAY_MINUTES in src/state/save.ts). One game minute passes every real second on the street, but the HUD
 // shows the time in CLOCK_STEP_MINUTES steps (2:00, 2:10, 2:20, ...), so it changes every 10 real seconds.
 // The clock stands still in a minigame, which takes a flat amount of time instead (src/data/shiftTimes.ts).
 // Also works out the time-of-day tint: clear by day, orange at golden hour, dark blue at night.
