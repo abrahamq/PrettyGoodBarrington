@@ -1,12 +1,19 @@
 // The save that is in play right now. Scenes share it through Phaser's game-wide registry.
 import type { Scene } from 'phaser';
+import { setGameMinutes } from '../data/shiftTimes.ts';
 import { shiftMinutes } from '../logic/clock.ts';
 import { addPay } from './progress.ts';
 import type { SaveData } from './save.ts';
 import { saveGame } from './saveSync.ts';
 
 const SESSION_KEY = 'currentSave';
-const SHIFT_START_KEY = 'shiftStartedAt';
+const SHIFT_KEY = 'shift';
+
+interface Shift {
+    // The minigame's Phaser scene key.
+    minigame: string;
+    startedAt: number;
+}
 
 export function startSession(scene: Scene, save: SaveData): void {
     scene.registry.set(SESSION_KEY, save);
@@ -37,14 +44,22 @@ export function startGame(scene: Scene, save: SaveData): void {
     scene.scene.start('Overworld');
 }
 
-export function startShift(scene: Scene, now = Date.now()): void {
-    scene.registry.set(SHIFT_START_KEY, now);
+export function startShift(scene: Scene, minigame: string, now = Date.now()): void {
+    scene.registry.set(SHIFT_KEY, { minigame, startedAt: now } satisfies Shift);
 }
 
+// The game minutes spent in the running minigame so far, for the clock on its screen. It never passes a set time.
+export function shiftMinutesSoFar(scene: Scene, now = Date.now()): number {
+    const shift = scene.registry.get(SHIFT_KEY) as Shift | undefined;
+
+    return shift === undefined ? 0 : Math.min(setGameMinutes(shift.minigame) ?? Infinity, shiftMinutes(now - shift.startedAt));
+}
+
+// The game minutes the last minigame took: its set time if it has one, or the real time spent in it. 0 if none ran.
 export function endShift(scene: Scene, now = Date.now()): number {
-    const startedAt = scene.registry.get(SHIFT_START_KEY) as number | undefined;
+    const shift = scene.registry.get(SHIFT_KEY) as Shift | undefined;
 
-    scene.registry.remove(SHIFT_START_KEY);
+    scene.registry.remove(SHIFT_KEY);
 
-    return startedAt === undefined ? 0 : shiftMinutes(now - startedAt);
+    return shift === undefined ? 0 : setGameMinutes(shift.minigame) ?? shiftMinutes(now - shift.startedAt);
 }

@@ -359,7 +359,7 @@ export class Overworld extends Scene {
     private talkToSideGame(sideGameId: SideGameId): void {
         this.offerGame(SIDE_GAME_SCRIPTS[sideGameId], this.save.sideBests[sideGameId] !== undefined, () => {
             this.leave();
-            startShift(this);
+            startShift(this, SIDE_GAMES[sideGameId].scene);
             this.scene.start(SIDE_GAMES[sideGameId].scene);
         });
     }
@@ -417,7 +417,7 @@ export class Overworld extends Scene {
         }
 
         this.leave();
-        startShift(this);
+        startShift(this, sceneKey);
         // Coco's and Scoop Stack start at the player's saved level there; the other games ignore it.
         const level = stopId === 'soco' ? this.save.scoopLevel : this.save.candyLevel;
         this.scene.start(sceneKey, { stopId, level });
