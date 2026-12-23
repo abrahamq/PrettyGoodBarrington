@@ -1,7 +1,8 @@
 // Checks the end of the day: which minigames still fit, when the player gets sleepy and passes out, and the morning.
 import { describe, expect, it } from 'vitest';
 import { shiftGameMinutes } from '../src/data/shiftTimes.ts';
-import { fitsBeforeBed, isPassOutTime, isSleepy, nextMorning, passOutCost } from '../src/logic/day.ts';
+import { weekdayName } from '../src/logic/clock.ts';
+import { fitsBeforeBed, isFirstFriday, isPassOutTime, isSleepy, nextMorning, passOutCost } from '../src/logic/day.ts';
 
 const at = (hours: number, minutes = 0, day = 0) => day * 1440 + hours * 60 + minutes;
 
@@ -49,5 +50,15 @@ describe('the night', () => {
     it('costs a quarter of the day\'s pay to pass out, in whole cents', () => {
         expect(passOutCost(4725)).toBe(1181);
         expect(passOutCost(0)).toBe(0);
+    });
+});
+
+describe('isFirstFriday', () => {
+    it('is the Friday of the first week only', () => {
+        const day = (number: number): number => number * 24 * 60 + 9 * 60;
+        const fridays = Array.from({ length: 21 }, (_unused, i) => i).filter((i) => isFirstFriday(day(i)));
+
+        expect(fridays).toEqual([6]);
+        expect(weekdayName(day(6))).toBe('FRI');
     });
 });

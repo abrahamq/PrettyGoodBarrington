@@ -93,6 +93,18 @@ export const STOP_SCRIPTS: Record<StopId, StopScript> = {
     }
 };
 
+// On the first Friday, each shop owner says this page first, then their usual lines, whether or not they are hiring.
+export const FIRST_FRIDAY_LINES: Partial<Record<StopId, string>> = {
+    soco: 'More New Yorkers means more scoops means more money.',
+    cocos: 'Did you see all the New York license plates on Main Street? Get ready to really use your brain and be speedy with those bag fills.',
+    steam: 'The New Yorkers have arrived. Three of them already told me about a better noodle place in the city.',
+    gbeats: '*grumble*...New Yorkers... *grumble* .... think they own the place ... always changing the goddamn menu ... get ready.',
+    mahaiwe: 'We have a full house of New Yorkers tonight! One of them said we are almost as good as Broadway. Almost!',
+    baba: 'Six New Yorkers came in today. All six folded their slice and told me it was the water.',
+    triplex: 'So many New Yorkers today. One of them asked me which theater is the IMAX.',
+    coop: 'The New Yorkers are up for the weekend. We are already out of oat milk.'
+};
+
 // What the shopkeepers of the shops that start locked say (src/logic/unlocks.ts). `locked` is for a player with no
 // job yet; `lockedAfter` replaces it once the player has worked a shift at that shop. `hired` is said once, when the
 // shop opens, and the shop's `intro` follows it.

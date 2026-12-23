@@ -17,7 +17,7 @@ import { colorNumber, type ColorName } from '../../palette.ts';
 import type { SideGameResult } from '../../state/progress.ts';
 import { bankPay, currentSave } from '../../state/session.ts';
 import { Button } from '../../ui/Button.ts';
-import { addGameClock } from '../../ui/GameClock.ts';
+import { addWeekday } from '../../ui/WeekdayLabel.ts';
 import { Panel } from '../../ui/Panel.ts';
 import { ProgressBar } from '../../ui/ProgressBar.ts';
 import { addPixelText, centeredX, pixelTextWidth } from '../../ui/text.ts';
@@ -303,8 +303,8 @@ export class HedgeTrim extends Scene {
         const panel = new Panel(this, STATS.x, STATS.y, STATS.width, STATS.height, { shadow: true }).setDepth(DEPTH.hud);
         this.neatText = addPixelText(this, STATS.x + 7, STATS.y + 17, '', 'ink').setDepth(DEPTH.hud);
         this.aimText = addPixelText(this, STATS.x + 7, STATS.y + 28, '', 'ink').setDepth(DEPTH.hud);
-        const clock = addGameClock(this, STATS.x + 7, STATS.y + 6, 'ink').setDepth(DEPTH.hud);
-        this.hud.push(panel, this.neatText, this.aimText, clock);
+        const weekday = addWeekday(this, STATS.x + 7, STATS.y + 6, 'ink').setDepth(DEPTH.hud);
+        this.hud.push(panel, this.neatText, this.aimText, weekday);
     }
 
     // The tip sits on the lawn, so it has a 1px ink shadow to stay readable.

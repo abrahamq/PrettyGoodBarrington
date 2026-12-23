@@ -30,7 +30,7 @@ import { colorNumber, type ColorName } from '../../palette.ts';
 import { bankPay, currentSave, endShift, startShift } from '../../state/session.ts';
 import type { MinigameResult } from '../../state/progress.ts';
 import { Button } from '../../ui/Button.ts';
-import { addGameClock } from '../../ui/GameClock.ts';
+import { addWeekday } from '../../ui/WeekdayLabel.ts';
 import { Panel } from '../../ui/Panel.ts';
 import { floatText } from '../../ui/Popup.ts';
 import { ProgressBar } from '../../ui/ProgressBar.ts';
@@ -637,7 +637,7 @@ export class BreakfastRush extends Scene {
         this.levelText = addPixelText(this, x + width - 7 - 32, y + 48, '', 'ink').setDepth(DEPTH.hud);
         this.tipPips = Array.from({ length: BREAKFAST.tipsToLevelUp }, (_unused, i) =>
             this.add.rectangle(x + width - 7 - 32 + i * 10, y + 39, 7, 6, colorNumber('paver')).setOrigin(0).setDepth(DEPTH.hud));
-        addGameClock(this, x + 7, y + 7, 'ink').setDepth(DEPTH.hud);
+        addWeekday(this, x + 7, y + 7, 'ink').setDepth(DEPTH.hud);
     }
 
     // The practice order

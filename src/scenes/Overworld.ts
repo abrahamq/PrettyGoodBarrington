@@ -6,7 +6,7 @@
 import { Scene, type GameObjects, type Input, type Tilemaps } from 'phaser';
 import { JACK, idleFrame, playerTextureKey, walkAnimationKey } from '../art/people.ts';
 import { TEXTURES } from '../art/textures.ts';
-import { BEDTIME, LINES, PLAYED_TODAY, RENT_SCRIPT, SIDE_GAME_SCRIPTS, STOP_SCRIPTS, fillNames, type SideGameScript } from '../data/dialogue.ts';
+import { BEDTIME, FIRST_FRIDAY_LINES, LINES, PLAYED_TODAY, RENT_SCRIPT, SIDE_GAME_SCRIPTS, STOP_SCRIPTS, fillNames, type SideGameScript } from '../data/dialogue.ts';
 import { CURTAIN_CALL_PAY } from '../data/extrasPay.ts';
 import { isMinigameKey, isOnceADay, shiftGameMinutes } from '../data/shiftTimes.ts';
 import { HOUSING } from '../data/housing.ts';
@@ -14,7 +14,7 @@ import { SIDE_GAMES, type SideGameId } from '../data/sideGames.ts';
 import { stopById, type StopId } from '../data/stops.ts';
 import { GAME_HEIGHT, GAME_WIDTH, TILE_SIZE } from '../layout.ts';
 import { advanceClock, clockText, fullWeekdayName, tintAt, type ClockState } from '../logic/clock.ts';
-import { fitsBeforeBed, isPassOutTime, isSleepy } from '../logic/day.ts';
+import { fitsBeforeBed, isFirstFriday, isPassOutTime, isSleepy } from '../logic/day.ts';
 import {
     DIRECTIONS, directionBetween, findPath, isWalkable, neighbor, sameTile, type Direction, type Tile
 } from '../logic/grid.ts';
@@ -392,15 +392,17 @@ export class Overworld extends Scene {
 
     private talkToStop(stopId: StopId): void {
         const script = STOP_SCRIPTS[stopId];
+        const friday = isFirstFriday(this.clock.dayMinutes) ? FIRST_FRIDAY_LINES[stopId] : undefined;
+        const greeting = friday ? [friday] : [];
 
         if (script.kind === 'stub') {
-            this.ui.showDialogue({ speaker: script.speaker, paragraphs: script.text.map(fillNames) });
+            this.ui.showDialogue({ speaker: script.speaker, paragraphs: [...greeting, ...script.text].map(fillNames) });
             return;
         }
 
         const talk = shopTalk(this.save.jobs, stopId, this.save.bestScores[stopId] !== undefined);
         if (!talk.open) {
-            this.ui.showDialogue({ speaker: script.speaker, paragraphs: talk.paragraphs.map(fillNames) });
+            this.ui.showDialogue({ speaker: script.speaker, paragraphs: [...greeting, ...talk.paragraphs].map(fillNames) });
             return;
         }
         const sceneKey = stopById(stopId).minigame ?? '';
@@ -417,7 +419,7 @@ export class Overworld extends Scene {
             saveGame(this.save);
         }
 
-        this.offerGame(script, talk.paragraphs, () => {
+        this.offerGame(script, [...greeting, ...talk.paragraphs], () => {
             // The clock ran while the player was reading.
             if (this.hasTimeFor(sceneKey)) {
                 this.startMinigame(stopId);

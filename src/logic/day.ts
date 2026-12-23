@@ -3,6 +3,8 @@
 import { DAY } from '../data/day.ts';
 import { CLOCK_STEP_MINUTES, MINUTES_PER_DAY } from './clock.ts';
 
+const FIRST_FRIDAY = 6;
+
 function minuteOfDay(dayMinutes: number): number {
     return ((dayMinutes % MINUTES_PER_DAY) + MINUTES_PER_DAY) % MINUTES_PER_DAY;
 }
@@ -39,4 +41,9 @@ export function nextMorning(dayMinutes: number): number {
 
 export function passOutCost(dayPayCents: number): number {
     return Math.round(dayPayCents * DAY.passOutShare);
+}
+
+// The first Friday of a run. A new run starts on the Monday of day 2, and an eviction starts a new run.
+export function isFirstFriday(dayMinutes: number): boolean {
+    return Math.floor(dayMinutes / MINUTES_PER_DAY) === FIRST_FRIDAY;
 }
