@@ -3,15 +3,15 @@
 // NPCs, and signs. It also runs the clock and its time-of-day tint, and starts minigames, including side games
 // like Jack's Trim the GB.
 // The HUD and the dialogue box live in the UI scene, which runs on top of this one.
-import { Scene, type GameObjects, type Input, type Tilemaps } from 'phaser';
-import { JACK, PLAYER_FRAMES_PER_ROW, PLAYER_ROWS, playerTextureKey, walkAnimationKey } from '../art/people.ts';
+import { Display, Scene, type GameObjects, type Input, type Tilemaps } from 'phaser';
+import { JACK, idleFrame, playerTextureKey, walkAnimationKey } from '../art/people.ts';
 import { TEXTURES } from '../art/textures.ts';
 import { BEDTIME, LINES, SIDE_GAME_SCRIPTS, STOP_SCRIPTS, fillNames, type SideGameScript } from '../data/dialogue.ts';
 import { shiftGameMinutes } from '../data/shiftTimes.ts';
 import { SIDE_GAMES, type SideGameId } from '../data/sideGames.ts';
 import { stopById, type StopId } from '../data/stops.ts';
 import { GAME_HEIGHT, GAME_WIDTH, TILE_SIZE } from '../layout.ts';
-import { advanceClock, tintAt, type ClockState } from '../logic/clock.ts';
+import { advanceClock, clockText, fullWeekdayName, tintAt, type ClockState } from '../logic/clock.ts';
 import { fitsBeforeBed, isPassOutTime, isSleepy } from '../logic/day.ts';
 import {
     DIRECTIONS, directionBetween, findPath, isWalkable, neighbor, sameTile, type Direction, type Tile
@@ -32,6 +32,7 @@ import { currentSave, endShift, startSession, startShift } from '../state/sessio
 import { SleepyBubble } from '../ui/SleepyBubble.ts';
 import { addPixelText } from '../ui/text.ts';
 import { playGoingHome } from './goingHome.ts';
+import { playMorning } from './morning.ts';
 import type { UI } from './UI.ts';
 
 interface OverworldData {
@@ -83,7 +84,7 @@ export class Overworld extends Scene {
     private keys!: Record<Direction, Input.Keyboard.Key[]>;
     private zone = '';
     private bubble!: SleepyBubble;
-    // The player is on the way to bed or passed out: no walking, talking or clock until morning.
+    // From going to bed or passing out until the player is back on the street: no walking, talking or clock.
     private dayOver = false;
 
     constructor() {
@@ -136,7 +137,9 @@ export class Overworld extends Scene {
         this.applyTint();
         this.bubble = new SleepyBubble(this, DEPTH.bubble, this.info.width * TILE_SIZE);
         if (data?.night) {
-            this.cameras.main.fadeIn(FADE_MS);
+            // Hidden until the day card covers it.
+            this.dayOver = true;
+            this.cameras.main.setVisible(false);
         }
 
         this.setUpInput();
@@ -154,8 +157,8 @@ export class Overworld extends Scene {
             if (noodleShopResult) {
                 this.showShopPayLine('steam', noodleShopResult);
             }
-            if (typeof data?.night === 'object') {
-                this.showPassedOut(data.night.lostCents);
+            if (data?.night) {
+                this.wakeUp(data.night);
             }
         });
     }
@@ -617,8 +620,9 @@ export class Overworld extends Scene {
 
     // Fades out, moves the save to the morning, and starts the street again in front of the green door.
     private fadeToMorning(sleep: (save: SaveData) => SaveData, night: () => OverworldData['night']): void {
-        this.ui.cameras.main.fadeOut(FADE_MS);
-        this.cameras.main.fadeOut(FADE_MS);
+        const { red, green, blue } = Display.Color.IntegerToColor(colorNumber('nightCard'));
+        this.ui.cameras.main.fadeOut(FADE_MS, red, green, blue);
+        this.cameras.main.fadeOut(FADE_MS, red, green, blue);
         this.cameras.main.once('camerafadeoutcomplete', () => {
             this.leave();
             const { col, row } = this.info.spawn;
@@ -627,6 +631,33 @@ export class Overworld extends Scene {
             saveGame(this.save);
             this.registry.set(FACING_KEY, 'down');
             this.scene.start('Overworld', { night: night() });
+        });
+    }
+
+    // The first moments of a day: the day card, and the player coming out of the green door.
+    private wakeUp(night: 'slept' | { lostCents: number }): void {
+        const door = this.info.interactables.find((item) => item.home);
+        if (!door) {
+            throw new Error('The map has no door to the apartment.');
+        }
+
+        this.cameras.main.setVisible(true);
+        playMorning(this, {
+            ui: this.ui,
+            weekday: fullWeekdayName(this.clock.dayMinutes),
+            time: clockText(this.clock.dayMinutes).split(/\s+/)[1].replace('AM', ' AM'),
+            player: this.player,
+            character: this.save.character,
+            doorX: door.centerX,
+            doorstepY: (door.row + door.height) * TILE_SIZE,
+            doorDepth: DEPTH.nameplates,
+            onDone: () => {
+                this.dayOver = false;
+                this.followPlayer();
+                if (night !== 'slept') {
+                    this.showPassedOut(night.lostCents);
+                }
+            }
         });
     }
 
@@ -729,9 +760,12 @@ export class Overworld extends Scene {
         const camera = this.cameras.main;
 
         camera.setBounds(0, 0, this.info.width * TILE_SIZE, this.info.height * TILE_SIZE);
-        camera.startFollow(this.player, true);
-        camera.setFollowOffset(0, TILE_SIZE / 2);
+        this.followPlayer();
         camera.setBackgroundColor(colorHex('ink'));
+    }
+
+    private followPlayer(): void {
+        this.cameras.main.startFollow(this.player, true).setFollowOffset(0, TILE_SIZE / 2);
     }
 
     private setUpInput(): void {
@@ -760,10 +794,6 @@ export class Overworld extends Scene {
 // The bottom middle of a tile, where a character's feet go (characters use origin 0.5, 1).
 function feetOf(tile: Tile): [number, number] {
     return [(tile.col + 0.5) * TILE_SIZE, (tile.row + 1) * TILE_SIZE];
-}
-
-function idleFrame(direction: Direction): number {
-    return PLAYER_ROWS.indexOf(direction) * PLAYER_FRAMES_PER_ROW;
 }
 
 function covers(item: Interactable, tile: Tile): boolean {

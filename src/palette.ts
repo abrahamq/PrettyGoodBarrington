@@ -42,6 +42,8 @@ export const SCENERY = {
     laneLine: '#f2c94c',
     goldenTint: '#f2963c',
     nightTint: '#1c1850',
+    // The dark screen between one day and the next.
+    nightCard: '#14102a',
 
     // Title backdrop, from docs/mocks/Main.dc.html
     duskZenith: '#3d4a8c',

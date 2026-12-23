@@ -1,6 +1,6 @@
 // Checks the in-game clock: the HUD text, the time-of-day tint, and how real time advances it.
 import { describe, expect, it } from 'vitest';
-import { advanceClock, clockText, tintAt, weekdayName } from '../src/logic/clock.ts';
+import { advanceClock, clockText, fullWeekdayName, tintAt, weekdayName } from '../src/logic/clock.ts';
 import { START_DAY_MINUTES } from '../src/state/save.ts';
 
 const at = (hours: number, minutes = 0, day = 0) => day * 1440 + hours * 60 + minutes;
@@ -33,6 +33,14 @@ describe('clockText', () => {
     it('moves to the next weekday after midnight', () => {
         expect(clockText(at(10, 0, 1))).toBe('SUN 10:00AM');
         expect(clockText(at(10, 0, 7))).toBe('SAT 10:00AM');
+    });
+});
+
+describe('fullWeekdayName', () => {
+    it('names the same day as the clock', () => {
+        for (let day = 0; day < 8; day++) {
+            expect(fullWeekdayName(at(9, 0, day)).slice(0, 3)).toBe(weekdayName(at(9, 0, day)));
+        }
     });
 });
 
