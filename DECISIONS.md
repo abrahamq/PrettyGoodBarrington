@@ -241,3 +241,11 @@ You asked for this ahead of the plan (Phase 14 came after rent). The parts of Ph
 
 1. **The logged-in name no longer shows at the top left of every screen.** You asked for this. The `PlayerName` scene is deleted. The Title menu's `ACCOUNT: NAME` row and the Account screen still show who is logged in.
 2. **The street name stays.** The issue says "the name at the top left". The Overworld also shows the street name there; this change reads the issue as the player's name and leaves the street label alone.
+
+## One clock badge in every minigame (2026-12-23, issue #43)
+
+1. **Every minigame shows the game clock, from the save in play.** Coco's said MONDAY on every shift, and the other minigames showed no day or time. Now `addClockBadge` (`src/ui/ClockBadge.ts`) draws one small panel, for example `SAT  2:40PM`, and reads `dayMinutes` from the save every frame. It uses `clockText`, the same function as the street HUD, so the two always agree.
+2. **The same place in each: the bottom right, just above [B] QUIT** (x 376 to 472, y 214 to 230; `src/ui/clockBadgeLayout.ts`). The top corners hold a different panel in each minigame (the chalkboard, the tickets, the STEAM sign), so this was the one spot free in all six.
+3. **Coco's title panel says MAIN ST only.** Its NY visitor odds still do not follow the weekday (1 in 10 every day); that is a rule change, not a display change, and it stays for the day loop.
+4. **A shift's own countdown stays where it was.** TIME 2:00 is the shift clock; the badge is the game clock.
+5. **`tests/clockBadge.test.ts` reads each minigame's source:** each must call `addClockBadge(this)` once and must not write a weekday name of its own.

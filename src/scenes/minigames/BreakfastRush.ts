@@ -24,6 +24,7 @@ import { colorNumber, type ColorName } from '../../palette.ts';
 import { bankPay, currentSave } from '../../state/session.ts';
 import type { MinigameResult } from '../../state/progress.ts';
 import { Button } from '../../ui/Button.ts';
+import { addClockBadge } from '../../ui/ClockBadge.ts';
 import { Panel } from '../../ui/Panel.ts';
 import { floatText } from '../../ui/Popup.ts';
 import { ProgressBar } from '../../ui/ProgressBar.ts';
@@ -113,6 +114,7 @@ export class BreakfastRush extends Scene {
         }
         this.addTitlePanel();
         new Button(this, 400, 236, 72, 28, '[B] QUIT', 'secondary', () => this.quit());
+        addClockBadge(this);
 
         this.setUpInput();
         this.render();

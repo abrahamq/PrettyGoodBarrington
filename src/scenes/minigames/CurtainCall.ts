@@ -21,6 +21,7 @@ import type { MinigameResult } from '../../state/progress.ts';
 import { loadSettings } from '../../state/settings.ts';
 import { showBanner } from '../../ui/Banner.ts';
 import { Button } from '../../ui/Button.ts';
+import { addClockBadge } from '../../ui/ClockBadge.ts';
 import { Panel } from '../../ui/Panel.ts';
 import { floatText } from '../../ui/Popup.ts';
 import { ProgressBar } from '../../ui/ProgressBar.ts';
@@ -128,6 +129,7 @@ export class CurtainCall extends Scene {
         this.addHud();
         this.addTapZones();
         new Button(this, QUIT.x, QUIT.y, QUIT.width, QUIT.height, '[B] QUIT', 'secondary', () => this.quit());
+        addClockBadge(this);
 
         this.input.addPointer(2);
         this.input.keyboard?.on('keydown', this.handleKey);

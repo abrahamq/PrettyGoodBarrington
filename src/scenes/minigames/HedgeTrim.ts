@@ -16,6 +16,7 @@ import { colorNumber, type ColorName } from '../../palette.ts';
 import type { SideGameResult } from '../../state/progress.ts';
 import { currentSave } from '../../state/session.ts';
 import { Button } from '../../ui/Button.ts';
+import { addClockBadge } from '../../ui/ClockBadge.ts';
 import { Panel } from '../../ui/Panel.ts';
 import { ProgressBar } from '../../ui/ProgressBar.ts';
 import { addPixelText, centeredX, pixelTextWidth } from '../../ui/text.ts';
@@ -80,6 +81,7 @@ export class HedgeTrim extends Scene {
         this.addTip();
         const quit = new Button(this, QUIT.x, QUIT.y, QUIT.width, QUIT.height, '[B] QUIT', 'secondary', () => this.quit());
         this.hud.push(quit);
+        addClockBadge(this);
 
         this.setUpInput();
         this.render();

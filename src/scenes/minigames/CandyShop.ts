@@ -23,6 +23,7 @@ import { colorHex, colorNumber, type ColorName } from '../../palette.ts';
 import type { CandyShopResult } from '../../state/progress.ts';
 import { bankPay } from '../../state/session.ts';
 import { Button } from '../../ui/Button.ts';
+import { addClockBadge } from '../../ui/ClockBadge.ts';
 import { Panel } from '../../ui/Panel.ts';
 import { addPixelText, centeredX, pixelTextWidth } from '../../ui/text.ts';
 
@@ -138,6 +139,7 @@ export class CandyShop extends Scene {
         this.bubble = this.add.container(0, 0).setDepth(DEPTH.bubble);
         this.result = this.add.container(0, 0).setDepth(DEPTH.bubble);
         new Button(this, QUIT_BUTTON.x, QUIT_BUTTON.y, QUIT_BUTTON.width, QUIT_BUTTON.height, '[B] QUIT', 'secondary', () => this.quit());
+        addClockBadge(this);
 
         this.input.keyboard?.on('keydown', this.handleKey);
         this.input.on('pointerdown', this.handleTap);
@@ -444,14 +446,14 @@ export class CandyShop extends Scene {
         return this.add.container(x, y, parts).setDepth(DEPTH.bubble).setVisible(false);
     }
 
-    // Title, place and day; the level as 6 pips; 5 green dots for perfect bags and 2 red ones for upsets in a row.
+    // Title and place; the level as 6 pips; 5 green dots for perfect bags and 2 red ones for upsets in a row.
     private addHud(): void {
         const x = HUD.x + 7;
         const levelX = HUD.x + HUD.width - 7 - 58;
 
         new Panel(this, HUD.x, HUD.y, HUD.width, HUD.height, { shadow: true }).setDepth(DEPTH.hud);
         addPixelText(this, x, HUD.y + 7, "COCO'S CANDY", 'ink').setDepth(DEPTH.hud);
-        addPixelText(this, x, HUD.y + 19, 'MAIN ST MONDAY', 'wood').setDepth(DEPTH.hud);
+        addPixelText(this, x, HUD.y + 19, 'MAIN ST', 'wood').setDepth(DEPTH.hud);
 
         this.levelText = addPixelText(this, levelX, HUD.y + 6, '', 'ink').setDepth(DEPTH.hud);
         for (let i = 0; i < CANDY_SHOP.topPlayerLevel; i++) {

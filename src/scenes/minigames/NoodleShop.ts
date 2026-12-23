@@ -22,6 +22,7 @@ import { colorHex, colorNumber, type ColorName } from '../../palette.ts';
 import type { NoodleShopResult } from '../../state/progress.ts';
 import { bankPay } from '../../state/session.ts';
 import { Button } from '../../ui/Button.ts';
+import { addClockBadge } from '../../ui/ClockBadge.ts';
 import { addPixelText, centeredX } from '../../ui/text.ts';
 
 type Mode = 'title' | 'play' | 'end';
@@ -142,6 +143,7 @@ export class NoodleShop extends Scene {
         this.ticketBox = this.add.graphics();
         this.overlay = this.add.container(0, 0).setDepth(DEPTH.overlay);
         new Button(this, QUIT_BUTTON.x, QUIT_BUTTON.y, QUIT_BUTTON.width, QUIT_BUTTON.height, '[B] QUIT', 'secondary', () => this.finish(false));
+        addClockBadge(this);
 
         this.input.keyboard?.on('keydown', this.handleKeyDown);
         this.input.keyboard?.on('keyup', this.handleKeyUp);
