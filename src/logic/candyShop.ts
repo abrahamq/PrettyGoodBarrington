@@ -6,7 +6,8 @@
 // The player fills a bag from memory: each tap on a jar throws one candy in, every tap is final, and the bag
 // holds no more than the order. When it's full it goes to the customer by itself, and the bag is scored:
 // under half right, the customer leaves upset and pays nothing; half or more, they take it; all right is a
-// perfect bag with a bigger tip. Then the next customer walks in, until the minute is up.
+// perfect bag with a bigger tip. Then the next customer walks in. When the shift clock reaches zero the shift
+// ends at once: a bag that is not full yet pays nothing, and a full one is still scored.
 //
 // The player's level (1-6) sets how big orders are. 5 perfect bags move it up; 2 upset
 // customers in a row move it down. An NY visitor orders one level above the player.
@@ -236,6 +237,10 @@ export function updateCandyShop(state: CandyShopState, deltaMs: number): CandySh
 
 // The next phase, if the current one is over, with the extra time carried into it; otherwise null.
 function advance(state: CandyShopState): CandyShopState | null {
+    if (cutOff(state)) {
+        return { ...state, phase: 'done', phaseMs: 0, bag: [] };
+    }
+
     switch (state.phase) {
         case 'walkIn':
             return over(state, CANDY_SHOP.walkInMs, 'order');
@@ -251,6 +256,12 @@ function advance(state: CandyShopState): CandyShopState | null {
         case 'done':
             return null;
     }
+}
+
+// Time is up and the customer has no full bag on its way to them.
+function cutOff(state: CandyShopState): boolean {
+    const waiting = state.phase === 'walkIn' || state.phase === 'order' || (state.phase === 'fill' && !isBagFull(state));
+    return waiting && timeLeftMs(state) <= 0;
 }
 
 function over(state: CandyShopState, lengthMs: number, then: Phase): CandyShopState | null {
