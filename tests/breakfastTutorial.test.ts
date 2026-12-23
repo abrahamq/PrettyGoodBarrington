@@ -1,6 +1,6 @@
 // Checks the Breakfast Rush practice order: the steps and their order, and that nothing the player does breaks it.
 import { describe, expect, it } from 'vitest';
-import { drop, pickUp, tap, type BreakfastState } from '../src/logic/breakfast.ts';
+import { drop, meatStage, pickUp, slotLevel, tap, type BreakfastState } from '../src/logic/breakfast.ts';
 import { pressCandidates } from '../src/logic/breakfastTargets.ts';
 import { allowed, newTutorial, nextStep, updateTutorial, type Learned } from '../src/logic/breakfastTutorial.ts';
 
@@ -60,14 +60,22 @@ describe('practice order', () => {
         ]);
     });
 
-    it.each([1, 60])('says to wait for the smoke once everything is on, even after %i seconds a move', (slow) => {
+    it.each([0.1, 1, 60])('has the toast smoking as soon as the potatoes are in, after %d seconds a move', (slow) => {
         const seen = new Set<Learned>(['toast', 'egg', 'meat', 'fries']);
         let state = drop(pickUp(newTutorial(), { kind: 'loaf', bread: 'white' }), { kind: 'slot', index: 0 });
         state = pickUp(wait(state, slow, seen), { kind: 'carton' });
         state = pickUp(wait(state, slow, seen), { kind: 'baconPack' });
         state = drop(pickUp(wait(state, slow, seen), { kind: 'potatoes' }), { kind: 'basket', index: 0 });
-        expect(nextStep(state, seen)).toMatchObject({ kind: 'wait', text: ['WAIT FOR WHITE SMOKE'] });
-        expect(nextStep(wait(state, 4, seen), seen)).toMatchObject({ kind: 'do', from: { kind: 'lever' } });
+        expect(slotLevel(state, state.slots[0]!)).toBe('plain');
+        state = wait(state, 0.1, seen);
+        expect(slotLevel(state, state.slots[0]!)).toBe('toasted');
+
+        // The bacon is still good until the egg is picked up.
+        state = drop(pickUp(tap(state, { kind: 'lever', index: 0 }), { kind: 'slot', index: 0 }), { kind: 'plate', index: 0 });
+        state = wait({ ...state, meats: [{ kind: 'bacon', born: state.time - 9 }, null, null, null] }, 2, seen);
+        expect(meatStage('bacon', state.time - state.meats[0]!.born)).toBe('crispy');
+        state = wait(pickUp(state, { kind: 'egg', index: 0 }), 0.1, seen);
+        expect(meatStage('bacon', state.time - state.meats[0]!.born)).toBe('burnt');
     });
 
     it.each([0, 3, 25, 200])('ends in a perfect plate when every move takes %i seconds', (slow) => {

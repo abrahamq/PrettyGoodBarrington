@@ -2,8 +2,9 @@
 // One ticket hangs on the rail and the player cooks it for real, one step at a time. nextStep() reads the kitchen
 // and says what comes next, so the lesson can't get out of step with what the player did. Each kind of food starts
 // with a pop-up of how it looks from raw to burnt.
-// Everything goes on the heat first, then onto the plate. The first bacon burns while the toast and egg are plated, to
-// teach the trash can; all other food waits when it is ready.
+// Everything goes on the heat first, then onto the plate. The first bacon burns the moment the egg is picked
+// up, to teach the trash can; all other food waits when it is ready.
+import { BREAKFAST } from '../data/breakfast.ts';
 import {
     eggStage, friesStage, meatStage, newBreakfast, slotLevel, update,
     type BreakfastState, type Target
@@ -30,8 +31,8 @@ const HOLD = { toast: 11, egg: 13, bacon: 11, fries: 13, loop: 2 };
 const REWIND_SEC = 60;
 // Practice food cooks this much faster than in a shift.
 const SPEED = 2.5;
-// The toast stops here until all the food is on, so the player is watching when its smoke comes.
-const TOAST_PAUSE_SEC = 3;
+// The toast stops just short of smoking until all the food is on, then smokes at once.
+const TOAST_PAUSE_SEC = BREAKFAST.toast.toasted - 1;
 
 export function newTutorial(): BreakfastState {
     const state = newBreakfast(1, 0);
@@ -109,9 +110,7 @@ function cookingStep(state: BreakfastState, lesson: Lesson, learned: ReadonlySet
             }
             const stage = meat && meatStage(meat.kind, state.time - meat.born);
             if (!learned.has('trash')) {
-                return stage && stage !== 'burnt'
-                    ? { kind: 'wait', lesson, watch: from, text: ['DON\'T WAIT TOO LONG...', 'FOOD CAN BURN!'] }
-                    : { kind: 'do', lesson, from, to: { kind: 'trash' }, text: ['OH NO, BACON BURNT!', 'DRAG IT TO THE TRASH'] };
+                return { kind: 'do', lesson, from, to: { kind: 'trash' }, text: ['OH NO, BACON BURNT!', 'DRAG IT TO THE TRASH'] };
             }
             return stage === 'raw'
                 ? { kind: 'wait', lesson, watch: from, text: ['WAIT FOR THE SIZZLE'] }
@@ -156,31 +155,34 @@ export function allowed(candidates: Candidate[], target: Target | null): Candida
     });
 }
 
-// Runs the kitchen clock, holding ready food at its best. The first bacon is let go once the toast is plated.
+// Runs the kitchen clock, holding ready food at its best. No waiting once all the food
+// is on: the toast smokes and the egg is ready at once. The first bacon burns at once when the egg is picked up.
 export function updateTutorial(before: BreakfastState, deltaMs: number, learned: ReadonlySet<Learned>): BreakfastState {
     const served = before.served + before.unpaid > 0;
     const cookMs = served ? deltaMs : deltaMs * SPEED;
     const firstBacon = !learned.has('trash');
-    const burning = firstBacon && before.plates[0].bread !== null;
-    const allOn = LESSONS.every((lesson) => learned.has(lesson)) && before.baskets.some((basket) => basket !== null);
+    const allOn = LESSONS.every((lesson) => learned.has(lesson)) && (before.plates[0].fries !== null
+        || before.held?.cat === 'fries' || before.baskets.some((basket) => basket !== null));
+    const burnt = firstBacon && (before.held?.cat === 'egg' || before.plates[0].egg !== null);
     let state = update(before, cookMs);
     if (state.time >= REWIND_SEC) {
         state = rewind(state, REWIND_SEC);
     }
     const hold = <T extends { born: number }>(item: T, at: number): T =>
         state.time - item.born > at ? { ...item, born: item.born + HOLD.loop } : item;
+    const atLeast = <T extends { born: number }>(item: T, seconds: number): T => ({ ...item, born: Math.min(item.born, state.time - seconds) });
     const { held } = state;
 
     return {
         ...state,
-        eggs: state.eggs.map((egg) => egg && hold(egg, HOLD.egg)),
-        meats: state.meats.map((meat) => meat && (burning ? meat : hold(meat, HOLD.bacon))),
+        eggs: state.eggs.map((egg) => egg && hold(allOn ? atLeast(egg, BREAKFAST.egg.easy) : egg, HOLD.egg)),
+        meats: state.meats.map((meat) => meat && (burnt ? atLeast(meat, BREAKFAST.bacon.burnt) : hold(meat, HOLD.bacon))),
         baskets: state.baskets.map((basket) => basket && hold(basket, HOLD.fries)),
         slots: state.slots.map((slot) => {
             if (!slot?.down) {
                 return slot;
             }
-            return allOn ? hold(slot, HOLD.toast) : { ...slot, born: Math.max(slot.born, state.time - TOAST_PAUSE_SEC) };
+            return allOn ? hold(atLeast(slot, BREAKFAST.toast.toasted), HOLD.toast) : { ...slot, born: Math.max(slot.born, state.time - TOAST_PAUSE_SEC) };
         }),
         held: held && 'born' in held && !(firstBacon && held.cat === 'meat') ? hold(held, held.cat === 'meat' ? HOLD.bacon : HOLD.egg) : held
     };
