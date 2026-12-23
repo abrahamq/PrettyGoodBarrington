@@ -181,7 +181,7 @@ Each minigame has its own file. Add a new minigame decision to that file, not he
 
 ## Clock in 10-minute steps (issue #32, 2026-12-17)
 
-1. **Only the HUD steps.** `clockText` rounds the time down to `CLOCK_STEP_MINUTES` (10), so the clock reads 2:00, 2:10, 2:20, ... and changes every 20 real seconds. Underneath, `dayMinutes` still counts every game minute at the same speed, so the sky tint still fades smoothly, the save still happens every 5 game minutes, and old saves load as they are.
+1. **Only the HUD steps.** `clockText` rounds the time down to `CLOCK_STEP_MINUTES` (10), so the clock reads 2:00, 2:10, 2:20, ... and changes every 20 real seconds (every 10 since the clock sped up, issue #45). Underneath, `dayMinutes` still counts every game minute at the same speed, so the sky tint still fades smoothly, the save still happens every 5 game minutes, and old saves load as they are.
 
 ## Downtown layout and storefronts (2026-12-20, decided with Meghan on the art canvas)
 
@@ -244,8 +244,8 @@ You asked for this ahead of the plan (Phase 14 came after rent). The parts of Ph
 
 ## Time passes in a minigame (2026-12-23, issue #45)
 
-1. **A minigame is a work shift, and its time passes 4 times as fast as time on the street.** Each real second in a minigame adds 2 game minutes (`SHIFT_GAME_MINUTES_PER_REAL_SECOND` in `src/logic/clock.ts`). On the street, a real second adds half a game minute. So a 2-minute shift at Coco's or Steam takes 4 game hours, and a 3-minute Scoop Stack shift takes 6.
+1. **One clock speed everywhere: 1 real second is 1 game minute,** on the street and in a minigame (`REAL_MS_PER_GAME_MINUTE` in `src/logic/clock.ts`). This is the speed in `docs/PLAN.md` Phase 11, at Meghan's request. A 2-minute shift (SoCo, Steam) takes 2 game hours, a 3-minute shift (GB Eats) 3, and Coco's, now 1 minute, takes 1. The street was half as fast before. The HUD still moves in 10-minute steps, now every 10 real seconds.
 2. **One mechanism for every minigame.** The Overworld calls `startShift` when it starts a minigame or a side game, and `endShift` when it comes back (`src/state/session.ts`). The time is the real time between the two, so it includes the start screen, the end screen, and PLAY AGAIN. No minigame scene has clock code, and a new minigame gets this for free.
-3. **A quit counts too.** The player was at work until the quit. A quit after 10 real seconds adds 20 game minutes.
-4. **One shift adds 8 game hours at most** (`MAX_SHIFT_GAME_MINUTES`, reached after 4 real minutes). A phone that sleeps in the middle of a minigame must not skip days.
+3. **A quit counts too.** The player was at work until the quit. A quit after 10 real seconds adds 10 game minutes.
+4. **One shift adds 8 game hours at most** (`MAX_SHIFT_GAME_MINUTES`, reached after 8 real minutes). A phone that sleeps in the middle of a minigame must not skip days.
 5. **The clock moves when the player comes back to the street, not during the minigame.** The save does not change while the minigame runs. If the page closes in the middle of a minigame, that shift adds no time.

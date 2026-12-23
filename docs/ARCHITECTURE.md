@@ -40,7 +40,7 @@ The player loses a day's earning time in two ways: a longer commute, and getting
 
 ### Clock and calendar
 
-- The clock already tracks weekdays (`src/logic/clock.ts`). Today day one is a Saturday at 2:00 PM, and one game minute passes every 2 real seconds. That makes a full day about 48 real minutes, much longer than Stardew's. Speed and day length become tuning values; a day should run 12–15 real minutes.
+- The clock already tracks weekdays (`src/logic/clock.ts`). Today day one is a Saturday at 2:00 PM, and one game minute passes every real second. That makes a full 24-hour day 24 real minutes, much longer than Stardew's. Speed and day length become tuning values; a day should run 12–15 real minutes.
 - Proposed: start the game on a Monday morning, so the first days are quiet and teach the games before the weekend rush.
 - The clock runs in the overworld. A minigame round is short in real time (30–120 s), so it charges a fixed block of game time instead (for example, one shift = one game hour). That keeps the day readable.
 - Businesses can have opening hours (the Mahaiwe in the evening, a breakfast spot in the morning). That gives the day a route to plan, as in Stardew.

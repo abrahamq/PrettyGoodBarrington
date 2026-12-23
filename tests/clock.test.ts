@@ -57,34 +57,35 @@ describe('tintAt', () => {
 });
 
 describe('advanceClock', () => {
-    it('adds one game minute for every two real seconds', () => {
-        expect(advanceClock({ dayMinutes: 840, carryMs: 0 }, 2000)).toEqual({ dayMinutes: 841, carryMs: 0 });
+    it('adds one game minute for every real second', () => {
+        expect(advanceClock({ dayMinutes: 840, carryMs: 0 }, 1000)).toEqual({ dayMinutes: 841, carryMs: 0 });
     });
 
     it('carries leftover milliseconds to the next frame', () => {
-        const first = advanceClock({ dayMinutes: 840, carryMs: 0 }, 1500);
-        const second = advanceClock(first, 1500);
+        const first = advanceClock({ dayMinutes: 840, carryMs: 0 }, 700);
+        const second = advanceClock(first, 700);
 
-        expect(first).toEqual({ dayMinutes: 840, carryMs: 1500 });
-        expect(second).toEqual({ dayMinutes: 841, carryMs: 1000 });
+        expect(first).toEqual({ dayMinutes: 840, carryMs: 700 });
+        expect(second).toEqual({ dayMinutes: 841, carryMs: 400 });
     });
 });
 
 describe('shiftMinutes', () => {
-    it('passes two game minutes for every real second in a minigame', () => {
-        expect(shiftMinutes(1000)).toBe(2);
-        expect(shiftMinutes(2 * 60 * 1000)).toBe(4 * 60);
-        expect(shiftMinutes(3 * 60 * 1000)).toBe(6 * 60);
+    it('passes one game minute for every real second in a minigame, so 2 minutes are 2 game hours', () => {
+        expect(shiftMinutes(1000)).toBe(1);
+        expect(shiftMinutes(60 * 1000)).toBe(60);
+        expect(shiftMinutes(2 * 60 * 1000)).toBe(2 * 60);
+        expect(shiftMinutes(3 * 60 * 1000)).toBe(3 * 60);
     });
 
     it('rounds down to whole game minutes', () => {
-        expect(shiftMinutes(499)).toBe(0);
-        expect(shiftMinutes(1499)).toBe(2);
+        expect(shiftMinutes(999)).toBe(0);
+        expect(shiftMinutes(1999)).toBe(1);
     });
 
     it('stops at 8 game hours, so a phone left asleep in a minigame does not skip days', () => {
         expect(MAX_SHIFT_GAME_MINUTES).toBe(8 * 60);
-        expect(shiftMinutes(4 * 60 * 1000)).toBe(8 * 60);
+        expect(shiftMinutes(8 * 60 * 1000)).toBe(8 * 60);
         expect(shiftMinutes(3 * 60 * 60 * 1000)).toBe(8 * 60);
     });
 

@@ -20,7 +20,7 @@ describe('startShift and endShift', () => {
 
         startShift(scene, 10_000);
 
-        expect(endShift(scene, 10_000 + 90_000)).toBe(180);
+        expect(endShift(scene, 10_000 + 90_000)).toBe(90);
     });
 
     it('counts a shift one time only', () => {

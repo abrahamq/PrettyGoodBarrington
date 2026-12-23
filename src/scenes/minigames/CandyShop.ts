@@ -255,7 +255,7 @@ export class CandyShop extends Scene {
         this.perfectDots.forEach((dot, i) => dot.setFillStyle(colorNumber(i < perfects ? 'teal' : 'paver')));
         this.upsetDots.forEach((dot, i) => dot.setFillStyle(colorNumber(i < upsetsInARow ? 'red' : 'paver')));
 
-        // The shift clock, rounded up to the second: 2:00 at the start, red for the last 30 seconds.
+        // The shift clock, rounded up to the second: 1:00 at the start, red for the last 15 seconds.
         const leftSec = Math.ceil(timeLeftMs(state) / 1000);
         this.timeText.setText(`TIME ${Math.floor(leftSec / 60)}:${String(leftSec % 60).padStart(2, '0')}`);
         this.timeText.setColor(colorHex(timeLeftMs(state) <= CANDY_SHOP.hurryMs ? 'hurryRed' : 'ink'));
