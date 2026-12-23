@@ -38,20 +38,26 @@ const COUNTER_FRONT: Pattern = {
 
 // Where the scene writes on the flavor board, and where each flavor's 10x8 swatch sits (top-left).
 export const FLAVOR_BOARD = {
-    titleCenterX: 414,
-    titleY: 24,
-    swatchX: 366,
-    nameX: 384,
-    rowY: { vanilla: 46, darkChoc: 64, strawberry: 82, mintChip: 100 } as Record<Flavor, number>
+    titleCenterX: 406,
+    titleY: 70,
+    swatchX: 346,
+    nameX: 362,
+    rowY: {
+        vanilla: 91, darkChoc: 105, strawberry: 119, mintChip: 133, cookieDough: 147, birthdayCake: 161, oreo: 175
+    } as Record<Flavor, number>
 };
 
-function swatch(flavor: Flavor, base: ColorName, shade: ColorName): Layer[] {
+// Flecks on a swatch: [color, x, y] from its top-left, each 1x1.
+type Fleck = [ColorName, number, number];
+
+function swatch(flavor: Flavor, base: ColorName, shade: ColorName, flecks: Fleck[] = []): Layer[] {
     const x = FLAVOR_BOARD.swatchX;
     const y = FLAVOR_BOARD.rowY[flavor];
 
     return [
         { color: base, path: rectPath(x, y, 10, 8) },
-        { color: shade, path: rectPath(x, y + 6, 10, 2) }
+        { color: shade, path: rectPath(x, y + 6, 10, 2) },
+        ...flecks.map(([color, dx, dy]) => ({ color, path: rectPath(x + dx, y + dy, dx === 2 ? 2 : 1, 1) }))
     ];
 }
 
@@ -86,14 +92,18 @@ export const SHOP_BACKGROUND: Layer[] = [
     { color: 'pink', path: rectPath(204, 58, 4, 2) },
     { color: 'sunlight', path: rectPath(206, 42, 6, 6) },
 
-    // Flavor board: a swatch per flavor. The scene writes FLAVORS and the names.
-    { color: 'wood', path: rectPath(356, 14, 116, 110) },
-    { color: 'flavorBoard', path: rectPath(360, 18, 108, 102) },
-    { color: 'flavorBoardLine', path: rectPath(370, 36, 88, 1) },
+    // Flavor board: a swatch per flavor. The scene writes FLAVORS and the names. It sits below the sliding scoop,
+    // which crosses up to x 366 at y 42-59, and is wide enough for BIRTHDAY CAKE.
+    { color: 'wood', path: rectPath(336, 62, 140, 130) },
+    { color: 'flavorBoard', path: rectPath(340, 66, 132, 122) },
+    { color: 'flavorBoardLine', path: rectPath(350, 82, 112, 1) },
     ...swatch('vanilla', 'vanillaIce', 'vanillaShade'),
     ...swatch('darkChoc', 'bark', 'chocShade'),
     ...swatch('strawberry', 'pink', 'strawberryShade'),
     ...swatch('mintChip', 'mintLight', 'mintTrimDark'),
+    ...swatch('cookieDough', 'whiteCream', 'vanillaShade', [['doughSpot', 2, 2], ['chocShade', 6, 1], ['doughSpot', 7, 4], ['chocShade', 3, 4]]),
+    ...swatch('birthdayCake', 'cakeBatter', 'cakeShade', [['pink', 1, 1], ['sprinkleBlue', 6, 1], ['sprinkleYellow', 4, 3], ['sprinklePurple', 8, 4], ['mint', 2, 4]]),
+    ...swatch('oreo', 'oreoCream', 'oreoShade', [['oreoCrumb', 2, 1], ['oreoCrumb', 7, 2], ['oreoCrumb', 4, 4], ['oreoCrumb', 1, 5], ['oreoCrumb', 8, 5]]),
 
     // Counter: white top, mint trim, wood front
     { color: 'whiteCream', path: rectPath(0, 194, 480, 6) },
@@ -129,12 +139,35 @@ const PLAIN_SCOOPS: Record<Flavor, Layer[]> = {
     vanilla: scoop('vanillaOutline', 'vanillaIce', 'white', 'vanillaShade'),
     darkChoc: scoop('chocOutline', 'bark', 'chocShine', 'chocShade'),
     strawberry: scoop('strawberryOutline', 'pink', 'strawberryShine', 'strawberryShade'),
-    mintChip: scoop('mintOutline', 'mintLight', 'mintShine', 'mintTrimDark')
+    mintChip: scoop('mintOutline', 'mintLight', 'mintShine', 'mintTrimDark'),
+    cookieDough: scoop('vanillaOutline', 'whiteCream', 'white', 'vanillaShade'),
+    birthdayCake: scoop('cakeOutline', 'cakeBatter', 'whiteCream', 'cakeShade'),
+    oreo: scoop('oreoOutline', 'oreoCream', 'white', 'oreoShade')
 };
 
 // The scoops on the cone: strawberry has seeds and mint chip has chips.
 export const SCOOPS: Record<Flavor, Layer[]> = {
     ...PLAIN_SCOOPS,
     strawberry: [...PLAIN_SCOOPS.strawberry, { color: 'strawberrySeed', path: 'M11 5h1v1h-1z M18 8h1v1h-1z M8 10h1v1h-1z' }],
-    mintChip: [...PLAIN_SCOOPS.mintChip, { color: 'ink', path: 'M9 6h1v1h-1z M16 4h1v1h-1z M20 9h1v1h-1z M12 10h1v1h-1z M5 11h1v1h-1z' }]
+    mintChip: [...PLAIN_SCOOPS.mintChip, { color: 'ink', path: 'M9 6h1v1h-1z M16 4h1v1h-1z M20 9h1v1h-1z M12 10h1v1h-1z M5 11h1v1h-1z' }],
+    // Cookie dough: light and dark brown chunks in white.
+    cookieDough: [
+        ...PLAIN_SCOOPS.cookieDough,
+        { color: 'doughSpot', path: 'M7 7h2v2h-2z M17 4h2v1h-2z M21 9h2v1h-2z M12 10h2v1h-2z M14 6h1v1h-1z' },
+        { color: 'chocShade', path: 'M11 4h2v1h-2z M4 9h2v1h-2z M18 7h2v1h-2z M16 10h1v1h-1z M10 7h1v1h-1z' }
+    ],
+    // Birthday cake: rainbow sprinkles.
+    birthdayCake: [
+        ...PLAIN_SCOOPS.birthdayCake,
+        { color: 'pink', path: 'M9 5h2v1h-2z M18 10h2v1h-2z' },
+        { color: 'sprinkleBlue', path: 'M15 3h2v1h-2z M5 10h2v1h-2z' },
+        { color: 'sprinkleYellow', path: 'M12 8h2v1h-2z M21 6h1v1h-1z' },
+        { color: 'mint', path: 'M19 5h1v1h-1z M9 10h2v1h-2z' },
+        { color: 'sprinklePurple', path: 'M4 8h1v1h-1z M15 7h2v1h-2z M22 10h1v1h-1z' }
+    ],
+    // Oreo: black cookie crumbs in white.
+    oreo: [
+        ...PLAIN_SCOOPS.oreo,
+        { color: 'oreoCrumb', path: 'M9 4h1v1h-1z M14 3h2v1h-2z M19 5h1v1h-1z M5 8h2v1h-2z M11 7h1v1h-1z M16 8h2v1h-2z M22 9h1v1h-1z M9 10h1v1h-1z M14 10h1v1h-1z M19 11h2v1h-2z M3 10h1v1h-1z' }
+    ]
 };

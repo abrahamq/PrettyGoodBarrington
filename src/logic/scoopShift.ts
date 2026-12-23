@@ -11,7 +11,9 @@
 // A cone still being stacked when the shift clock runs out pays nothing and doesn't count either way.
 // Money is counted in cents. The scene adds a finished shift's pay to the player's money (bankPay in session.ts).
 import { SCOOP_SHIFT, type ScoopLevel } from '../data/scoopShift.ts';
-import { newScoopStack, randomOrder, scoreFor, type LossReason, type ScoopStackState } from './scoopStack.ts';
+import {
+    SCOOP_STACK, newScoopStack, randomOrder, scoreFor, type Flavor, type LossReason, type ScoopStackState
+} from './scoopStack.ts';
 
 export type ConeOutcome = 'good' | 'ruined';
 export type LevelChange = 'up' | 'down' | null;
@@ -75,6 +77,11 @@ export function conePay(scoops: number, neat: number, nyVisitor: boolean, outcom
     return scoops * SCOOP_SHIFT.centsPerScoop + neat * bonus;
 }
 
+// The flavors on the board at a player level: the starting four, plus each one unlocked at or below it.
+export function unlockedFlavors(level: number): Flavor[] {
+    return SCOOP_STACK.flavors.filter((flavor) => (SCOOP_SHIFT.flavorUnlocks[flavor] ?? 1) <= level);
+}
+
 export function patienceMs(customerLevel: number, nyVisitor: boolean): number {
     const perScoop = nyVisitor ? SCOOP_SHIFT.nyPatienceMsPerScoop : SCOOP_SHIFT.patienceMsPerScoop;
     return scoopLevelInfo(customerLevel).scoops * perScoop;
@@ -84,8 +91,10 @@ export function patienceMs(customerLevel: number, nyVisitor: boolean): number {
 export function newScoopCustomer(progress: ScoopProgress, random: () => number = Math.random): [ScoopCustomer, ScoopStackState] {
     const nyVisitor = random() < SCOOP_SHIFT.nyVisitorChance;
     const level = nyVisitor ? progress.level + 1 : progress.level;
-    const order = randomOrder(scoopLevelInfo(level).scoops, random);
-    const cone = newScoopStack(order, patienceMs(level, nyVisitor));
+    // Orders use the flavors the player has unlocked; an NY visitor wants one more scoop, not a new flavor.
+    const flavors = unlockedFlavors(progress.level);
+    const order = randomOrder(scoopLevelInfo(level).scoops, random, flavors);
+    const cone = newScoopStack(order, patienceMs(level, nyVisitor), flavors);
 
     return [{ level, nyVisitor }, cone];
 }
