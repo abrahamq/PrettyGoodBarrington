@@ -25,7 +25,7 @@ import {
 } from '../state/progress.ts';
 import type { SaveData } from '../state/save.ts';
 import { saveGame } from '../state/saveSync.ts';
-import { currentSave, startSession } from '../state/session.ts';
+import { currentSave, endShift, startSession, startShift } from '../state/session.ts';
 import { addPixelText } from '../ui/text.ts';
 import type { UI } from './UI.ts';
 
@@ -82,6 +82,7 @@ export class Overworld extends Scene {
 
     create(data: OverworldData): void {
         this.resetState();
+        endShift(this);
         this.save = currentSave(this);
 
         const result = isMinigameResult(data?.result) ? data.result : undefined;
@@ -379,6 +380,7 @@ export class Overworld extends Scene {
 
         this.offerGame(script, lines, () => {
             this.leave();
+            startShift(this, SIDE_GAMES[sideGameId].scene);
             this.scene.start(SIDE_GAMES[sideGameId].scene);
         });
     }
@@ -434,6 +436,7 @@ export class Overworld extends Scene {
         }
 
         this.leave();
+        startShift(this, sceneKey);
         // Coco's and Scoop Stack start at the player's saved level there; the other games ignore it.
         // So does Steam, and all three also get the progress toward the next level.
         this.scene.start(sceneKey, { stopId, ...this.savedLevel(stopId) });

@@ -174,7 +174,7 @@ Scaffold the Vite + TypeScript template, then:
   - a clock box with day, time, and stamp count (top-right)
   - a Passport button
   - the dialogue box: bottom panel, speaker name tab, typewriter text (tap to finish the line, tap again to advance), and Yes/No choices
-- **In-game clock.** It advances slowly (1 in-game minute every 2 real seconds). A tint overlay shifts between day, golden hour, and night as in the mockup's time-of-day variants.
+- **In-game clock.** It advances slowly (1 in-game minute every real second). A tint overlay shifts between day, golden hour, and night as in the mockup's time-of-day variants.
 - Walking into a playable stop's door runs its intro dialogue ("Stack five scoops…") and then the minigame on "Yes."
 
 **Done when:** I can walk the whole map on my phone, talk to the SoCo scooper, and get sent into a placeholder minigame scene and back.
@@ -192,7 +192,7 @@ Match `SoCo.dc.html`.
 
 **Rules:** a 2-minute shift of customers, modeled on Coco's Candy Shop (changed 2026-12-17, see `docs/decisions/scoop-stack.md`). Each customer orders a cone, and the player picks each flavor on the flavor board. A finished cone is good and pays; a spill, a topple, a wrong flavor, or running out of patience ruins it, that customer pays nothing, and the next one steps up, until the shift clock runs out; a cone still unfinished then pays nothing. Locals wait 5 s per scoop ordered, on a teal strip that ticks down.
 
-- **Levels.** The player's level (1–5) sets the scoops per order: 3 at level 1, up to 7 at level 5. A 3-scoop cone topples at a wobble of 20 instead of 35. 3 good cones (not necessarily in a row) move the player up; 2 ruined cones in a row move them down. The level is saved between visits (`scoopLevel`).
+- **Levels.** The player's level (1–5) sets the scoops per order: 3 at level 1, up to 7 at level 5. New flavors join the board and the orders at level 3 (cookie dough), 4 (birthday cake) and 5 (Oreo); until then their rows on the board are blank, with no hint, and the board keeps its full size. A 3-scoop cone topples at a wobble of 20 instead of 35. 3 good cones (not necessarily in a row) move the player up; 2 ruined cones in a row move them down. The level is saved between visits (`scoopLevel`).
 - **NY visitors.** 1 in 10 customers, as at Coco's. They order one level above the player (one more scoop, so up to 8) and wait only 4 s per scoop, on a taxi-tape strip whose black marks tick away.
 - **Pay.** A good cone pays $0.50 a scoop, plus a neat bonus for each scoop that lands within 3.5 px of the one below: $0.10 from a local, $0.25 from an NY visitor. A ruined cone pays nothing, neat or not. So a level-1 cone pays $1.50 to $1.80, and an 8-scoop NY cone $4.00 to $6.00.
 - **Stamp.** A shift with at least 6 good cones stamps the passport.
@@ -531,8 +531,8 @@ Build this before Phase 11. A player makes an account with a username and a pass
 The first step of the daily loop. See `docs/ARCHITECTURE.md` for how the code is laid out.
 
 - **Day logic in one place.** Put the calendar, opening hours, closing time, and curfew in `src/logic/day.ts` (pure, tested) and their numbers in `src/data/day.ts`. Scenes and minigames never check the weekday themselves.
-- **Clock.** The HUD clock shows the weekday and the time (it already does: `src/logic/clock.ts`). A new game starts on a Monday morning, so the first days are quiet. Speed the clock up so a whole day takes about 12–15 real minutes; today one game minute is 2 real seconds, which makes a day about 48 minutes.
-- **Shifts use clock time.** Use one clock rate everywhere: 1 real second is 1 game minute, on the street and inside minigames. A shift also costs 15 game minutes for the shopkeeper's intro and the walk to the next shop. So a Scoop Stack shift is about 35 game minutes, Curtain Call 73, Coco's 84 and Breakfast Rush 135 (see "Starting numbers" in Phase 12). A shop refuses a new shift when there isn't enough time left before closing.
+- **Clock.** The HUD clock shows the weekday and the time (it already does: `src/logic/clock.ts`). A new game starts on a Monday morning, so the first days are quiet. Speed the clock up so a whole day takes about 12–15 real minutes; one game minute is 1 real second since 2026-12-23, so 9:00 AM to 9:00 PM is 12 real minutes.
+- **Shifts use clock time.** On the street, 1 real second is 1 game minute. A minigame takes a flat amount of game time instead (`src/data/shiftTimes.ts`): Trim the GB 30 minutes, Coco's and Curtain Call 1 hour, Scoop Stack and Steam 2 hours, Breakfast Rush 3 hours. A shop refuses a new shift when there isn't enough time left before closing.
 - **Opening hours.** Each stop can have its own hours in `src/data/stops.ts` (for example the Mahaiwe in the evening). Start with every stop open 9:00 AM–9:00 PM.
 - **Going home.** At closing time the HUD tells the player to go home. They walk to their home's door, or to the bus stop or parking spot at the edge of the map if they live out of town (Phase 12). Arriving ends the day.
 - **Curfew.** If the player isn't home by curfew (start with 11:00 PM), they pass out: they lose a share of the day's money (start with 25%) and wake up 2 hours late.

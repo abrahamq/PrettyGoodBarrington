@@ -70,7 +70,10 @@ export const SCOOP_TEXTURES: Record<Flavor, string> = {
     vanilla: 'scoop-vanilla',
     darkChoc: 'scoop-dark-choc',
     strawberry: 'scoop-strawberry',
-    mintChip: 'scoop-mint-chip'
+    mintChip: 'scoop-mint-chip',
+    cookieDough: 'scoop-cookie-dough',
+    birthdayCake: 'scoop-birthday-cake',
+    oreo: 'scoop-oreo'
 };
 
 export function generatePlaceholderTextures(scene: Scene): void {
