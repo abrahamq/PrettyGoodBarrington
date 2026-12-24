@@ -187,17 +187,39 @@ export function newTicket(id: number, day: DayKind, seed: number, level = 1): [T
     let roll: number;
     [roll, next] = random(next);
 
+    const nyVisitor = roll < newYorkerChance(day, level === NOODLE_SHOP.topLevel);
+    const patienceMs = patienceFor(nyVisitor);
     const ticket: Ticket = {
         id,
         meat: MEATS[meatIndex],
         toppings: [toppings[0], toppings[1]],
-        nyVisitor: roll < newYorkerChance(day, level === NOODLE_SHOP.topLevel),
-        patienceMs: NOODLE_SHOP.patienceMs,
-        patienceLeftMs: NOODLE_SHOP.patienceMs,
+        nyVisitor,
+        patienceMs,
+        patienceLeftMs: patienceMs,
         leaving: null,
         ageMs: 0
     };
     return [ticket, next];
+}
+
+export function patienceFor(nyVisitor: boolean): number {
+    return nyVisitor ? NOODLE_SHOP.nyPatienceMs : NOODLE_SHOP.patienceMs;
+}
+
+// Hangs a regular's or a New Yorker's ticket right away, with fresh dough. The first shift picks its first customers.
+export function hangTicket(state: NoodleShopState, nyVisitor: boolean): NoodleShopState {
+    const [made, seed] = newTicket(state.nextTicketId, state.day, state.seed, state.level);
+    const patienceMs = patienceFor(nyVisitor);
+    return {
+        ...state, seed, nextTicketId: state.nextTicketId + 1, nextTicketMs: 0, pull: freshPull(),
+        ticket: { ...made, nyVisitor, patienceMs, patienceLeftMs: patienceMs }
+    };
+}
+
+// Winds the shift's clock and the customer's patience back to full, for a first bowl with no hurry.
+export function withoutHurry(state: NoodleShopState): NoodleShopState {
+    const { ticket } = state;
+    return { ...state, shiftLeftMs: NOODLE_SHOP.shiftMs, ticket: ticket && { ...ticket, patienceLeftMs: ticket.patienceMs } };
 }
 
 export function wantedItems(ticket: Ticket): IngredientId[] {

@@ -4,6 +4,7 @@
 // Pick a flavor: tap its row on the flavor board, or press Up, Down, W, S, or 1-7. Cookie dough, birthday cake
 // and Oreo unlock at levels 3, 4 and 5.
 // Drop: tap anywhere else, tap [A] DROP, or press Space, Enter, Z, or A.
+// Until the player has worked a shift to the end, a small hand and a few words teach the first two customers (Lesson, below).
 // Quit: tap [B] QUIT, or press Escape, Backspace, X, or B. Quitting keeps the level and the pay from the cones served so far.
 import { Scene, type GameObjects, type Input } from 'phaser';
 import { addBoardText } from '../../art/boardLetters.ts';
@@ -27,6 +28,7 @@ import { bankPay, currentSave } from '../../state/session.ts';
 import { Button } from '../../ui/Button.ts';
 import { addCenteredWeekday } from '../../ui/WeekdayLabel.ts';
 import { showBanner } from '../../ui/Banner.ts';
+import { HandSign, type SignSpec } from '../../ui/HandSign.ts';
 import { Panel } from '../../ui/Panel.ts';
 import { addPixelText, centeredX, pixelTextWidth } from '../../ui/text.ts';
 
@@ -36,7 +38,12 @@ interface ScoopStackData {
     level?: number;
     // Good cones so far toward the next level.
     progress?: number;
+    skipTutorial?: boolean;
 }
+
+// What the first shift teaches, in order. 'choose': pick the flavor they want. 'drop': until a scoop has landed.
+// 'patience': the teal strip. Then nothing until a cone is finished, and a New Yorker comes in: 'newYorker', the taxi tape.
+type Lesson = 'choose' | 'drop' | 'patience' | 'newYorker';
 
 // The mockup puts the cone between the two lamps, right of the HUD panels.
 const CONE_X = 275;
@@ -82,6 +89,16 @@ const TAPE = { x: TITLE.x + TITLE.width - PADDING - TAPE_CELLS * 4, y: TITLE.y +
 const TIP = { x: MARGIN_X, y: GAME_HEIGHT - MARGIN_Y - 35, width: 235, height: 35 };
 const DROP_BUTTON = { x: GAME_WIDTH - MARGIN_X - 88, y: GAME_HEIGHT - MARGIN_Y - 30, width: 88, height: 30 };
 const QUIT_BUTTON = { x: DROP_BUTTON.x - 6 - 80, y: GAME_HEIGHT - MARGIN_Y - 26, width: 80, height: 26 };
+const TAPE_HAND = { x: TITLE.x + TITLE.width - 3, y: TAPE.y + 2, points: 'left' } as const;
+const SIGNS: Record<Lesson, SignSpec> = {
+    choose: { words: ['CHOOSE', 'FLAVOR'], centerX: 410, y: 191, size: 16, hand: { x: 410, y: 162, points: 'up' } },
+    drop: { words: ['TAP TO', 'DROP'], centerX: 410, y: 172, size: 16, hand: null },
+    patience: {
+        words: ['CUSTOMERS WILL', 'WALK OUT IF YOU', "DON'T FINISH THE", 'ORDER IN TIME'],
+        centerX: 254, y: 88, size: 8, hand: TAPE_HAND
+    },
+    newYorker: { words: ['NEW YORKERS HAVE', 'LESS PATIENCE'], centerX: 254, y: 88, size: 8, hand: TAPE_HAND }
+};
 const COUNT_WIDTH = pixelTextWidth('0/0', 16);
 
 const FLAVOR_NAMES: Record<Flavor, string> = {
@@ -140,10 +157,23 @@ function placeScoop(sprite: GameObjects.Image, x: number, bottomY: number): void
     sprite.setPosition(Math.round(SCOOP_LEFT + x), Math.round(bottomY - SCOOP_RISE));
 }
 
+// A random function whose first number makes the next customer a New Yorker (newScoopCustomer).
+function newYorkerFirst(): () => number {
+    let first = true;
+    return () => {
+        const value = first ? 0 : Math.random();
+        first = false;
+        return value;
+    };
+}
+
 export class ScoopStack extends Scene {
     private shift!: ScoopShiftState;
     private stopId: StopId = 'soco';
     private ended = false;
+    private lesson: { kind: Lesson; sign: HandSign } | null = null;
+    // The first finished cone brings in a New Yorker, once.
+    private newYorkerNext = false;
     private stackSprites: GameObjects.Image[] = [];
     private orderSprites: GameObjects.Image[] = [];
     private clearBanner: (() => void) | null = null;
@@ -178,6 +208,13 @@ export class ScoopStack extends Scene {
     create(data: ScoopStackData): void {
         this.stopId = data?.stopId ?? 'soco';
         this.shift = newScoopShift(data?.level ?? 1, Math.random, data?.progress ?? 0, dayKind(currentSave(this).dayMinutes));
+        // For the first shift, a local who doesn't start with vanilla, which is picked already.
+        const first = !data?.skipTutorial && !currentSave(this).jobs.worked.soco?.shifts;
+        while (first && (this.shift.customer.nyVisitor || this.state.order[0] === this.state.selected)) {
+            this.shift = newScoopShift(data?.level ?? 1, Math.random, data?.progress ?? 0, this.shift.day);
+        }
+        this.lesson = null;
+        this.newYorkerNext = first;
         this.ended = false;
         this.stackSprites = [];
         this.orderSprites = [];
@@ -202,6 +239,10 @@ export class ScoopStack extends Scene {
         new Button(this, QUIT_BUTTON.x, QUIT_BUTTON.y, QUIT_BUTTON.width, QUIT_BUTTON.height, '[B] QUIT', 'secondary', () => this.quit());
         new Button(this, DROP_BUTTON.x, DROP_BUTTON.y, DROP_BUTTON.width, DROP_BUTTON.height, '[A] DROP', 'primary', () => this.drop());
 
+        if (first) {
+            this.teach('choose');
+        }
+
         this.input.keyboard?.on('keydown', this.handleKey);
         this.input.on('pointerdown', this.handleTap);
         this.events.once('shutdown', () => {
@@ -219,6 +260,11 @@ export class ScoopStack extends Scene {
 
         const delta = Math.min(deltaMs, MAX_FRAME_MS);
 
+        if (this.updateLesson(delta)) {
+            this.render();
+            return;
+        }
+
         this.shift = tickShiftClock(this.shift, delta);
         if (this.shift.phase === 'done') {
             this.endShift();
@@ -234,9 +280,14 @@ export class ScoopStack extends Scene {
                 this.showConeResult();
             }
         } else if (this.shift.phase === 'result') {
-            this.shift = advanceShift(this.shift, delta);
+            const bringNewYorker = this.newYorkerNext && this.shift.counts.good > 0;
+            this.shift = advanceShift(this.shift, delta, bringNewYorker ? newYorkerFirst() : Math.random);
             if (this.shift.phase === 'cone') {
                 this.nextCone();
+                if (bringNewYorker) {
+                    this.newYorkerNext = false;
+                    this.teach('newYorker');
+                }
             }
         }
 
@@ -268,10 +319,15 @@ export class ScoopStack extends Scene {
     };
 
     private drop(): void {
-        this.change(dropScoop);
+        if (this.reading) {
+            this.stopReading();
+        } else if (this.lesson?.kind !== 'choose') {
+            this.change(dropScoop);
+        }
     }
 
     private change(action: (state: ScoopStackState) => ScoopStackState): void {
+        this.stopReading();
         if (!this.ended && this.shift.phase === 'cone') {
             this.shift = { ...this.shift, cone: action(this.state) };
         }
@@ -303,7 +359,7 @@ export class ScoopStack extends Scene {
             });
         }
 
-        const sliding = state.status === 'playing' && !state.falling;
+        const sliding = state.status === 'playing' && !state.falling && this.lesson?.kind !== 'choose' && !this.reading;
         this.sliding.setTexture(SCOOP_TEXTURES[state.selected]);
         placeScoop(this.sliding, state.slideX, SCOOP_STACK.slideY);
         this.sliding.setVisible(sliding);
@@ -365,6 +421,61 @@ export class ScoopStack extends Scene {
         this.guide.fillStyle(colorNumber('ink'), 0.4);
         for (let y = SCOOP_STACK.slideY + 8; y + 3 <= bottom; y += 6) {
             this.guide.fillRect(x, y, 1, 3);
+        }
+    }
+
+    // The first shift's lessons
+
+    // True while the game holds still for a lesson about patience.
+    private get reading(): boolean {
+        return this.lesson?.kind === 'patience' || this.lesson?.kind === 'newYorker';
+    }
+
+    private teach(kind: Lesson | null): void {
+        this.lesson?.sign.destroy();
+        this.lesson = null;
+        if (!kind) {
+            return;
+        }
+        this.lesson = { kind, sign: new HandSign(this, SIGNS[kind]) };
+    }
+
+    private stopReading(): void {
+        if (this.reading && this.lesson?.sign.canDismiss) {
+            this.teach(null);
+        }
+    }
+
+    // Moves the lesson on. Returns true when the shift's clock should wait this frame.
+    private updateLesson(delta: number): boolean {
+        const lesson = this.lesson;
+        if (!lesson) {
+            return false;
+        }
+        lesson.sign.update(delta);
+
+        switch (lesson.kind) {
+            case 'choose':
+                if (this.state.selected === wantedFlavor(this.state)) {
+                    this.teach('drop');
+                }
+                return true;
+            case 'drop':
+                if (this.shift.phase !== 'cone' || this.state.falling) {
+                    return false;
+                }
+                if (this.state.stack.length > 0) {
+                    this.teach('patience');
+                    return true;
+                }
+                // The scoop slides, but the customer's time does not run yet.
+                this.shift = { ...this.shift, cone: { ...updateScoopStack(this.state, delta), elapsedMs: 0 } };
+                return true;
+            default:
+                if (lesson.sign.readLongEnough) {
+                    this.teach(null);
+                }
+                return true;
         }
     }
 

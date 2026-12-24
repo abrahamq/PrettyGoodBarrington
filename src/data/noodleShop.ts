@@ -29,9 +29,10 @@ export const NOODLE_SHOP = {
     // A shift is a fixed 2 minutes.
     shiftMs: 120_000,
 
-    // Customers. Every customer gets the same patience; weekday and weekend differ only in how many
+    // Customers. New Yorkers wait a fifth less than regulars, as at SoCo. Weekday and weekend differ only in how many
     // New Yorkers come in (src/data/newYorkers.ts).
     patienceMs: 56_000,
+    nyPatienceMs: 45_000,
     firstTicketMs: 400,
     nextTicketMs: 1000,
     // How long a ticket takes to leave the rail.
