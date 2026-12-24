@@ -1,4 +1,6 @@
 // What the once-a-day extras pay, in cents. Only a win pays: a loss or a quit earns nothing.
+import { PACK } from './packTruck.ts';
+
 export const CURTAIN_CALL_PAY = 1000;
 
 // Trim the GB pays by aim, a share from 0 to 1 that the results card shows as a whole percent. The first line that
@@ -19,4 +21,9 @@ export function hedgeTrimPay(aim: number): number {
 // Burst Pipe pays a little less when the basement got deep.
 export function pipeBurstPay(waterStayedLow: boolean): number {
     return waterStayedLow ? 1000 : 700;
+}
+
+// Pack the Truck pays by how fast the whole load went in.
+export function packTruckPay(elapsedMs: number): number {
+    return elapsedMs < PACK.fastMs ? 1000 : elapsedMs < PACK.quickMs ? 700 : 500;
 }

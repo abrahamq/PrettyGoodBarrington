@@ -30,6 +30,7 @@ describe('shiftGameMinutes', () => {
         expect(times).toEqual({ soco: 180, gbeats: 360, mahaiwe: 60, cocos: 180, steam: 300, bizen: 300 });
         expect(shiftGameMinutes(SIDE_GAMES.hedgeTrim.scene)).toBe(30);
         expect(shiftGameMinutes(SIDE_GAMES.pipeBurst.scene)).toBe(30);
+        expect(shiftGameMinutes(SIDE_GAMES.packTruck.scene)).toBe(30);
     });
 });
 
@@ -79,7 +80,7 @@ describe('once-a-day games', () => {
     it('is only for the Mahaiwe and the side games', () => {
         const all = [...STOPS.flatMap((stop) => stop.minigame ?? []), ...Object.values(SIDE_GAMES).map((game) => game.scene)];
 
-        expect(all.filter((key) => isMinigameKey(key) && isOnceADay(key))).toEqual(['CurtainCall', 'HedgeTrim', 'PipeBurst']);
+        expect(all.filter((key) => isMinigameKey(key) && isOnceADay(key))).toEqual(['CurtainCall', 'HedgeTrim', 'PipeBurst', 'PackTruck']);
     });
 });
 

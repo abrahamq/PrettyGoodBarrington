@@ -1,7 +1,7 @@
 // Checks the generated downtown map: its size and layers, that every stop can be reached on foot
 // from the start point, and that every place the player can stand has a street name.
 import { describe, expect, it } from 'vitest';
-import { CAT_KEYS, HANDYMAN_KEY, JACK, NPC_KEYS, TOWNSFOLK_KEYS } from '../src/art/people.ts';
+import { CAT_KEYS, HANDYMAN_KEY, JUNK_GUY_KEY, JACK, NPC_KEYS, TOWNSFOLK_KEYS } from '../src/art/people.ts';
 import { LINES } from '../src/data/dialogue.ts';
 import { isInTown } from '../src/data/schedules.ts';
 import { STOPS } from '../src/data/stops.ts';
@@ -68,8 +68,7 @@ describe('buildDowntownMap', () => {
             ['door', 'steam', 38, 12, 2, 1],
             ['door', 'gbeats', 44, 12, 1, 1],
             ['door', 'coop', 55, 19, 1, 1],
-            // The junk truck's driver has no lines yet.
-            ['npc', '', 11, 16, 1, 1],
+            ['npc', 'packTruck', 11, 16, 1, 1],
             ['sign', 'sign-railroad', 21, 12, 1, 1],
             ['sign', 'sign-river', 23, 19, 1, 1],
             ['sign', 'sign-bridge', 46, 17, 1, 1],
@@ -144,7 +143,7 @@ describe('buildDowntownMap', () => {
     it('only uses NPC textures and dialogue lines that exist', () => {
         for (const item of info.interactables) {
             if (item.npc) {
-                expect([...NPC_KEYS, ...TOWNSFOLK_KEYS, ...CAT_KEYS, JACK.key, HANDYMAN_KEY]).toContain(item.npc);
+                expect([...NPC_KEYS, ...TOWNSFOLK_KEYS, ...CAT_KEYS, JACK.key, HANDYMAN_KEY, JUNK_GUY_KEY]).toContain(item.npc);
             }
             if (item.dialogueId) {
                 expect(Object.keys(LINES)).toContain(item.dialogueId);

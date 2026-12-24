@@ -59,6 +59,7 @@ Claude Code can make worktrees too: `claude -w my-feature` puts one in `.claude/
 | Hit a note (Curtain Call) | Left, Down, Up, Right, or D, F, J, K | Tap the lane (outer lanes reach the screen edges) |
 | Trim the hedge (Trim the GB, from Jack) | Drag the mouse along the edges of the letters; or steer the clippers with Arrow keys or WASD | Drag a finger along the edges of the letters |
 | Fix a leak (Burst Pipe, from the handyman on Tuesdays and Thursdays) | Click the leak; or move the frame with Arrow keys or WASD and press Space, Enter, or Z | Tap the leak |
+| Pack junk (Pack the Truck, from the junk guy at weekends) | Drag a piece into the truck; click it to turn it, or press R or Space while dragging | Drag a piece into the truck; tap it to turn it, or tap with a second finger while dragging |
 | Calibrate rhythm timing | Options > CALIBRATE: tap Space on each click, Left/Right to nudge | Tap on each click, then USE; or -10 / +10 |
 | Leave a minigame | Escape, Backspace, X, or B | Tap `[B] QUIT` |
 | Pick a leaderboard name | Type it, then Enter; or Arrow keys and Enter on the letters; Backspace deletes | Tap the letters, then OK |

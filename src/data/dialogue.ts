@@ -184,6 +184,12 @@ const PIPE_EMERGENCY = [
     'Patch the leaks before the water gets up to the fuse box. Can you help?'
 ];
 
+const HOUSE_CLEAROUT = [
+    'Hey. You any good at puzzles?',
+    "I've got a whole house to clear out and one truck. Everything has to fit. The dolls come too. Don't ask.",
+    'Pack it in under the red line. Anything over it falls off when I hit the gas. You in?'
+];
+
 export const SIDE_GAME_SCRIPTS: Record<SideGameId, SideGameScript> = {
     hedgeTrim: {
         speaker: 'JACK',
@@ -211,18 +217,37 @@ export const SIDE_GAME_SCRIPTS: Record<SideGameId, SideGameScript> = {
             finished: "Well, the floor's wet, but the lights are still on. Here's {pay}.",
             great: "Would you look at that. Barely a puddle. Here's {pay}."
         }
+    },
+    // The same lines on every visit.
+    packTruck: {
+        speaker: 'JUNK GUY',
+        intro: HOUSE_CLEAROUT,
+        again: HOUSE_CLEAROUT,
+        accept: "LET'S PACK",
+        decline: 'NOT NOW',
+        declined: "No rush. It's been junk for forty years.",
+        tooLate: "Too dark to load now. I can't tell the junk from the lawn.",
+        endings: {
+            lost: 'Well, somebody on Main Street just got free furniture.',
+            finished: "Everything made it. Even the dolls. Here's {pay}.",
+            great: "Thirty years of hauling junk and I've never seen it go in that fast. Here's {pay}."
+        }
     }
 };
 
-// When the player has already had the day's try at a once-a-day game. {next} is the handyman's next day in town.
+// When the player has already had the day's try at a once-a-day game. {next} is the person's next day in town.
 export const PLAYED_TODAY = {
     mahaiwe: 'One show a day, or the crowd gets spoiled. Come back tomorrow!',
     hedgeTrim: 'Whaddya want? The bush is still trimmed. Come back tomorrow!',
-    pipeBurst: 'All dry for today. Something will break again {next}. It always does.'
+    pipeBurst: 'All dry for today. Something will break again {next}. It always does.',
+    packTruck: "Truck's full. Come find me {next}. There's always more junk."
 };
 
-// {next} above, by the day it is said.
-export const HANDYMAN_NEXT_VISIT: Record<string, string> = { TUE: 'on Thursday', THU: 'next Tuesday' };
+// {next} above, by the day it is said, for the people who are not out every day.
+export const NEXT_VISIT: Partial<Record<SideGameId, Record<string, string>>> = {
+    pipeBurst: { TUE: 'on Thursday', THU: 'next Tuesday' },
+    packTruck: { SAT: 'tomorrow', SUN: 'next Saturday' }
+};
 
 // What the player reads about the end of the day.
 export const BEDTIME = {

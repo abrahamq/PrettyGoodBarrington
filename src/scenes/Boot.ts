@@ -2,7 +2,8 @@
 // walk animations, applies the saved sound setting, then opens the Title screen. No text appears before the fonts
 // finish loading here.
 import { Scene } from 'phaser';
-import { CAT_KEYS, CHARACTER_HEIGHT, CHARACTER_WIDTH, HANDYMAN_KEY, JACK, NPC_KEYS, TOWNSFOLK_KEYS, playerTextureKey, spriteUrl } from '../art/people.ts';
+import { CAT_KEYS, CHARACTER_HEIGHT, CHARACTER_WIDTH, HANDYMAN_KEY, JACK, JUNK_GUY_KEY, NPC_KEYS, TOWNSFOLK_KEYS, playerTextureKey, spriteUrl } from '../art/people.ts';
+import { PACK_TRUCK_KEYS } from '../art/packTruck.ts';
 import { VEHICLE_KEYS } from '../art/vehicles.ts';
 import { createWalkAnimations, generatePlaceholderTextures } from '../art/textures.ts';
 import { CHARACTER_IDS } from '../data/characters.ts';
@@ -26,7 +27,7 @@ export class Boot extends Scene {
             const key = playerTextureKey(character);
             this.load.spritesheet(key, spriteUrl(key), { frameWidth: CHARACTER_WIDTH, frameHeight: CHARACTER_HEIGHT });
         }
-        for (const key of [...NPC_KEYS, ...TOWNSFOLK_KEYS, ...CAT_KEYS, HANDYMAN_KEY, ...VEHICLE_KEYS]) {
+        for (const key of [...NPC_KEYS, ...TOWNSFOLK_KEYS, ...CAT_KEYS, HANDYMAN_KEY, JUNK_GUY_KEY, ...VEHICLE_KEYS, ...PACK_TRUCK_KEYS]) {
             this.load.image(key, spriteUrl(key));
         }
         this.load.spritesheet(JACK.key, JACK.url, { frameWidth: JACK.frameWidth, frameHeight: JACK.frameHeight });

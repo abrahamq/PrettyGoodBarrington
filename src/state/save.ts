@@ -8,6 +8,7 @@ import { breakfastLevel, savedTipsInARow } from '../logic/breakfast.ts';
 import { HOUSING } from '../data/housing.ts';
 import { playerLevel, savedPerfects } from '../logic/candyShop.ts';
 import { noodlePlayerLevel, savedPerfectBowls } from '../logic/noodleShop.ts';
+import { packPlayerLevel } from '../logic/packTruck.ts';
 import { pipePlayerLevel } from '../logic/pipeBurst.ts';
 import { firstRentDue } from '../logic/rent.ts';
 import { savedGoodCones, scoopPlayerLevel } from '../logic/scoopShift.ts';
@@ -76,6 +77,8 @@ export interface SaveData {
     sushiPerfects: number;
     // The player's level at Burst Pipe (1-4), for the handyman's next visit.
     pipeLevel: number;
+    // The player's level at Pack the Truck (1-4), for the next visit.
+    packLevel: number;
     // The shifts worked at each shop, which open the next ones, and the shops that have hired the player.
     jobs: Jobs;
     // null means "start at the map's start point".
@@ -108,6 +111,7 @@ export function newSave(character: CharacterId = DEFAULT_CHARACTER): SaveData {
         sushiLevel: 1,
         sushiPerfects: 0,
         pipeLevel: 1,
+        packLevel: 1,
         jobs: noJobs(),
         lastPosition: null
     };
@@ -232,6 +236,10 @@ function readVersion1(stored: Record<string, unknown>): SaveData {
 
     if (typeof stored.pipeLevel === 'number') {
         save.pipeLevel = pipePlayerLevel(stored.pipeLevel);
+    }
+
+    if (typeof stored.packLevel === 'number') {
+        save.packLevel = packPlayerLevel(stored.packLevel);
     }
 
     // A save from before shops could be locked keeps every shop open.

@@ -49,6 +49,8 @@ export const SCENERY = {
     vanillaScoopShade: '#ecd59c',
     bowlSteam: '#b3a7b5',
     dayLollipopPink: '#e8447e',
+    // The line that the junk must stay under in Pack the Truck.
+    spillRed: '#e8453c',
     eggWhiteShade: '#e4dcd0',
     dayYolkShine: '#ffd98a',
     yolkShade: '#d9822a',

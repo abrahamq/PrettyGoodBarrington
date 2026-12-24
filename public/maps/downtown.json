@@ -2176,6 +2176,11 @@
               "name": "npc",
               "type": "string",
               "value": "npc-junkman"
+            },
+            {
+              "name": "sideGameId",
+              "type": "string",
+              "value": "packTruck"
             }
           ]
         },

@@ -6,7 +6,7 @@
 import { Scene, type GameObjects, type Input, type Tilemaps } from 'phaser';
 import { JACK, idleFrame, playerTextureKey, walkAnimationKey } from '../art/people.ts';
 import { TEXTURES } from '../art/textures.ts';
-import { BEDTIME, FIRST_FRIDAY_LINES, HANDYMAN_LETTER, HANDYMAN_NEXT_VISIT, LINES, PLAYED_TODAY, RENT_SCRIPT, SIDE_GAME_SCRIPTS, STOP_SCRIPTS, fillNames, lineForTalk, type SideGameScript } from '../data/dialogue.ts';
+import { BEDTIME, FIRST_FRIDAY_LINES, HANDYMAN_LETTER, LINES, NEXT_VISIT, PLAYED_TODAY, RENT_SCRIPT, SIDE_GAME_SCRIPTS, STOP_SCRIPTS, fillNames, lineForTalk, type SideGameScript } from '../data/dialogue.ts';
 import { CURTAIN_CALL_PAY } from '../data/extrasPay.ts';
 import { isMinigameKey, isOnceADay, shiftGameMinutes } from '../data/shiftTimes.ts';
 import { DAY } from '../data/day.ts';
@@ -471,7 +471,7 @@ export class Overworld extends Scene {
 
         const sceneKey = SIDE_GAMES[sideGameId].scene;
         if (this.hadTodaysTry(sceneKey)) {
-            this.ui.showDialogue({ speaker: script.speaker, paragraphs: [PLAYED_TODAY[sideGameId].replace('{next}', HANDYMAN_NEXT_VISIT[weekdayName(this.clock.dayMinutes)] ?? '')] });
+            this.ui.showDialogue({ speaker: script.speaker, paragraphs: [PLAYED_TODAY[sideGameId].replace('{next}', NEXT_VISIT[sideGameId]?.[weekdayName(this.clock.dayMinutes)] ?? '')] });
             return;
         }
         const sayTooLate = () => this.sayTooLate(script.speaker, false, script.tooLate);

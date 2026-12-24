@@ -1,7 +1,7 @@
 // Checks who is in town on which day, and that someone who is away leaves a free tile on the map.
 import { describe, expect, it } from 'vitest';
-import { HANDYMAN_KEY } from '../src/art/people.ts';
-import { HANDYMAN_NEXT_VISIT } from '../src/data/dialogue.ts';
+import { HANDYMAN_KEY, JUNK_GUY_KEY } from '../src/art/people.ts';
+import { NEXT_VISIT } from '../src/data/dialogue.ts';
 import { isInTown } from '../src/data/schedules.ts';
 import { isWalkable } from '../src/logic/grid.ts';
 import { buildDowntownMap } from '../src/map/downtown.ts';
@@ -15,7 +15,15 @@ describe('isInTown', () => {
         const days = WEEK.filter((day) => isInTown(HANDYMAN_KEY, day));
 
         expect(days).toEqual(['TUE', 'THU']);
-        expect(Object.keys(HANDYMAN_NEXT_VISIT)).toEqual(days);
+        expect(Object.keys(NEXT_VISIT.pipeBurst ?? {})).toEqual(days);
+    });
+
+    it('brings the junk guy with his truck at weekends, and has a line about the next visit for each day', () => {
+        const days = WEEK.filter((day) => isInTown(JUNK_GUY_KEY, day));
+
+        expect(days).toEqual(['SAT', 'SUN']);
+        expect(WEEK.filter((day) => isInTown('junk-truck', day))).toEqual(days);
+        expect(Object.keys(NEXT_VISIT.packTruck ?? {})).toEqual(days);
     });
 
     it('brings Jack to mow on Mondays, Wednesdays and Fridays', () => {
