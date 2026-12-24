@@ -13,7 +13,7 @@ Choices for `src/scenes/minigames/PipeBurst.ts`. Choices for the whole game are 
 
 1. **Tap the leaks.** Leaks open at 15 pipe joints. A small one takes 1 tap. Left alone, it turns into a big one, which takes 3 taps and floods faster. The water rises while anything leaks and drains when nothing does. Reaching the fuse box loses the round; lasting 45 seconds wins it.
 2. **Four levels.** A win moves up one level for his next visit, and a loss or a quit repeats the level. The level stays through an eviction, like the others. The numbers are in `src/data/pipeBurst.ts`. Meghan tuned them by playing a prototype.
-3. **How hard each level is.** The share of rounds lost by a scripted player who taps every 0.85 seconds: about 10%, 20%, 35% and 70%.
+3. **How hard each level is.** The share of rounds lost by a scripted player who taps every 0.85 seconds: about 18%, 33%, 53% and 79%. After the first version, Meghan asked for 1.5 times these shares at every level. Level 4 was already at 71%, so it is 1.5 times as hard for a quicker player (every 0.75 seconds: 20% became 31%).
 4. **Pay:** $10 if the water stayed low, $7 for any other win, nothing for a loss.
 5. **The end-of-day screen has a BURST PIPE line only on his days.** The rows move closer together to fit it.
 6. **Keyboard.** Arrow keys or WASD move a gold frame between the joints, and Space, Enter, or Z taps.
