@@ -240,7 +240,14 @@ export const LINES: Record<string, Line> = {
     dog: { speaker: 'DOG', text: ['Woof!'] },
     shepherd: { speaker: 'DOG', text: ['Woof!'] },
     cat: { speaker: 'CAT', text: ['Meow!'] },
-    chris: { speaker: 'CHRIS', text: ['Saturday sushi. Best day of the week.'] },
+    chris: {
+        speaker: 'CHRIS',
+        text: [
+            "Wyn, wyn, lekker wyn. Suiker soet soos suur asyn.",
+            "I'm here getting sushi with my parents, Meghan and Abe.",
+            "Ek hou van pennekoek."
+        ]
+    },
     meghan: {
         speaker: 'MEGHAN',
         text: [
