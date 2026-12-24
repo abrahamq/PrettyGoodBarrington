@@ -5,7 +5,7 @@ const SHIFT_GAME_MINUTES = {
     CandyShop: 180,
     NoodleShop: 300,
     BreakfastRush: 360,
-    SushiBar: 360,
+    SushiBar: 300,
     CurtainCall: 60,
     HedgeTrim: 30,
     PipeBurst: 30

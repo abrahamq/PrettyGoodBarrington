@@ -9,10 +9,10 @@ Choices for `src/scenes/minigames/SushiBar.ts`, decided with Meghan. The numbers
 3. **The recipe book covers the mat but not the fillings.** A tap on a filling closes it and still counts. The clock and the customer keep going while it is open.
 4. **Five levels, 6 perfect rolls each,** not always in a row, so there is time to learn the recipes. Level 1: California, Spicy tuna and Daddy dragon, always 4 slices. Level 2: 4, 6 or 8 slices. Level 3: Yo-yo-ma-ma. Level 4: Godzilla, and regular customers get a patience strip. Level 5: Alaskan, and more New Yorkers on weekends.
 5. **"4x" is the number of slices.** One order is always one roll.
-6. **Pay.** $2.50 a roll, the same for every size. A perfect roll adds a $1 tip; a badly rolled or unevenly cut one adds $0.50. One wrong filling means no tip, two mean no pay. New Yorkers tip double.
+6. **Pay.** $1.25 a roll, the same for every size. A perfect roll adds a $0.50 tip; a badly rolled or unevenly cut one adds $0.25. One wrong filling means no tip, two mean no pay. New Yorkers tip double. This is half of the first numbers: in Meghan's first playtest they paid about $40 a minute at level 1, which would now be about $40 a shift.
 7. **A bad roll shows a card** (TOO FAST! or TOO SLOW!) with a picture of it. The clock waits, and a tap closes it.
 8. **Patience.** New Yorkers wait 20 s, and regulars 28 s from level 4, then the ticket flashes red 3 times over 5 s and can still be served. These are first guesses, to tune in playtests.
-9. **A shift is 3 real minutes and 6 game hours,** so the last start is 4:30 PM. The roll on the mat when time runs out can still be finished.
+9. **A shift is 2 real minutes and 5 game hours,** like Steam, so the last start is 5:30 PM. It was 3 minutes and 6 hours before the first playtest. The roll on the mat when time runs out can still be finished.
 10. **The first shift teaches with a small hand and short captions,** no pop-ups, as at SoCo. The first order has no clock, and a bad roll gets another try. Then a New Yorker comes in (NEW YORKERS WANT THEIR ROLLS ASAP), and the shift starts with that order.
 11. **The knife's handle faces the player,** with a slim blade, a red handle, and a shadow instead of an outline. Its tip makes the cut.
 12. **Bizen opens after two good shifts at GB Eats.** A good shift there is 6 tipped plates, played to the end. PLAY AGAIN counts each shift. A good shift at GB Eats also gets the `win` line.

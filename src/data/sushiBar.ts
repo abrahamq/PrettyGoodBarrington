@@ -17,8 +17,8 @@ export const RECIPES = [
 export type Recipe = (typeof RECIPES)[number];
 
 export const SUSHI_BAR = {
-    // A shift is a fixed 3 minutes. The roll on the mat when time runs out can still be finished.
-    shiftMs: 180_000,
+    // A shift is a fixed 2 minutes. The roll on the mat when time runs out can still be finished.
+    shiftMs: 120_000,
 
     // The player's levels. `slices` is what the tickets ask for, `patienceMs` how long a customer waits (null:
     // forever), and `news` shows when the level is reached.
@@ -56,7 +56,8 @@ export const SUSHI_BAR = {
     levelUpMs: 3000,
 
     // Pay in cents. Every size pays the same. A wrong filling means no tip; two mean no pay. New Yorkers tip double.
-    rollCents: 250,
-    tipCents: { perfect: 100, sloppy: 50 },
+    // A quick player makes about 11 rolls a minute, so these are small.
+    rollCents: 125,
+    tipCents: { perfect: 50, sloppy: 25 },
     newYorkerTipFactor: 2
 } as const;

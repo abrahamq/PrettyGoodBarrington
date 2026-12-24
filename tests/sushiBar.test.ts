@@ -155,27 +155,27 @@ describe('slicing and pay', () => {
         expect(slice(rolled, [-0.1, 0.001, 0.5, 0.505, 1.2]).cuts).toEqual([0.5]);
     });
 
-    it('pays $2.50 and a $1 tip for a perfect roll of any size', () => {
+    it('pays $1.25 and a 50-cent tip for a perfect roll of any size', () => {
         for (const slices of [4, 6, 8]) {
-            expect(make(withOrder(ready, { slices })).result).toMatchObject({ grade: 'perfect', payCents: 250, tipCents: 100 });
+            expect(make(withOrder(ready, { slices })).result).toMatchObject({ grade: 'perfect', payCents: 125, tipCents: 50 });
         }
     });
 
-    it('tips 50 cents for a sloppy roll or uneven slices', () => {
-        expect(slice(roll(fill(ready)), [0.1, 0.5, 0.75]).result).toMatchObject({ grade: 'sloppy', flaws: ['uneven'], payCents: 250, tipCents: 50 });
-        expect(slice(dismissCard(roll(fill(ready), 150))).result).toMatchObject({ grade: 'sloppy', flaws: ['tooFast'], tipCents: 50 });
+    it('tips 25 cents for a sloppy roll or uneven slices', () => {
+        expect(slice(roll(fill(ready)), [0.1, 0.5, 0.75]).result).toMatchObject({ grade: 'sloppy', flaws: ['uneven'], payCents: 125, tipCents: 25 });
+        expect(slice(dismissCard(roll(fill(ready), 150))).result).toMatchObject({ grade: 'sloppy', flaws: ['tooFast'], tipCents: 25 });
     });
 
     it('gives no tip for one wrong filling, and no pay for two', () => {
         const california = withOrder(ready, { recipe: RECIPES[0] });
-        expect(slice(roll(fill(california, ['cucumber', 'avocado', 'tuna']))).result).toMatchObject({ grade: 'noTip', payCents: 250, tipCents: 0 });
+        expect(slice(roll(fill(california, ['cucumber', 'avocado', 'tuna']))).result).toMatchObject({ grade: 'noTip', payCents: 125, tipCents: 0 });
         expect(slice(roll(fill(california, ['cucumber', 'avocado']))).result).toMatchObject({ grade: 'noTip' });
         expect(slice(roll(fill(california, ['cucumber', 'salmon', 'tuna']))).result).toMatchObject({ grade: 'noPay', payCents: 0, tipCents: 0 });
     });
 
     it('doubles the tip for a New Yorker, not the pay', () => {
         const order = { newYorker: true, patienceMs: 20_000, patienceLeftMs: 20_000 };
-        expect(make(withOrder(ready, order)).result).toMatchObject({ payCents: 250, tipCents: 200 });
+        expect(make(withOrder(ready, order)).result).toMatchObject({ payCents: 125, tipCents: 100 });
     });
 });
 
@@ -185,7 +185,7 @@ describe('patience', () => {
     it('lets a flashing ticket still be served, and then the customer walks out', () => {
         const flashing = run(waiting, 21_000);
         expect(flashing).toMatchObject({ stage: 'fill' });
-        expect(make(flashing).result?.payCents).toBe(250);
+        expect(make(flashing).result?.payCents).toBe(125);
         expect(run(waiting, 25_100)).toMatchObject({ stage: 'walkedOut', payCents: 0 });
         expect(run(waiting, 26_500).stage).toBe('fill');
     });
@@ -211,10 +211,10 @@ describe('levels', () => {
 });
 
 describe('the shift', () => {
-    it('lasts 3 minutes, and the roll on the mat can still be finished', () => {
-        const late = run(regular(newSushiBar(1)), 181_000);
+    it('lasts 2 minutes, and the roll on the mat can still be finished', () => {
+        const late = run(regular(newSushiBar(1)), 121_000);
         expect(late).toMatchObject({ stage: 'fill', shiftLeftMs: 0 });
-        expect(run(make(late), SUSHI_BAR.plateMs + 50)).toMatchObject({ stage: 'done', served: 1, payCents: 350 });
+        expect(run(make(late), SUSHI_BAR.plateMs + 50)).toMatchObject({ stage: 'done', served: 1, payCents: 175 });
     });
 });
 
