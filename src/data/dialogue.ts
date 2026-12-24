@@ -254,6 +254,7 @@ export const LINES: Record<string, Line> = {
     dog: { speaker: 'DOG', text: ['Woof!'] },
     shepherd: { speaker: 'DOG', text: ['Woof!'] },
     cat: { speaker: 'CAT', text: ['Meow!'] },
+    chris: { speaker: 'CHRIS', text: ['Saturday sushi. Best day of the week.'] },
     meghan: {
         speaker: 'MEGHAN',
         text: [

@@ -80,6 +80,7 @@ describe('buildDowntownMap', () => {
             ['npc', 'candice', 33, 13, 1, 1],
             ['npc', 'meghan', 13, 5, 1, 1],
             ['npc', 'abraham', 14, 5, 1, 1],
+            ['npc', 'chris', 15, 5, 1, 1],
             ['npc', 'pipeBurst', 42, 13, 1, 1],
             ['sign', 'gb-hedge', 51, 10, 6, 3],
             ['npc', 'hedgeTrim', 58, 11, 1, 1]
