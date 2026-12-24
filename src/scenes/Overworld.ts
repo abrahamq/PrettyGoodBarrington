@@ -184,7 +184,10 @@ export class Overworld extends Scene {
             return;
         }
 
-        this.tickClock(deltaMs);
+        // Reading does not cost game time.
+        if (!this.ui.isBusy()) {
+            this.tickClock(deltaMs);
+        }
         this.sortPlayer();
         this.updateBubble(deltaMs);
 
