@@ -110,6 +110,15 @@ describe('endDay', () => {
         expect(save).toMatchObject({ tips: 0, today: {}, letterRead: false, lastPosition: null, dayMinutes: at(MONDAY, 9), candyLevel: 3 });
     });
 
+    it('counts the days this run lasted, and keeps the longest one after an eviction', () => {
+        const first = endDay(dayWith(MONDAY, 0), false, RENT);
+        expect([first.report.daysLasted, first.save.records.days]).toEqual([1, 1]);
+
+        const evicted = endDay(dayWith(SUNDAY, 0), true, RENT);
+        expect([evicted.report.daysLasted, evicted.save.records.days]).toEqual([7, 7]);
+        expect(endDay({ ...dayWith(MONDAY, 0), records: evicted.save.records }, false, RENT).save.records.days).toBe(7);
+    });
+
     it('still belongs to the day before when it is past midnight', () => {
         expect(endDay({ ...dayWith(MONDAY, 0), dayMinutes: at(MONDAY + 1, 1) }, true, RENT).report)
             .toMatchObject({ weekday: 'MONDAY', rent: { kind: 'later', days: 6 } });

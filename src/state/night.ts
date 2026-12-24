@@ -2,12 +2,13 @@
 // The player sleeps or passes out, and on rent night the rent is paid, or they are evicted.
 import { HANDYMAN_KEY, JACK, JUNK_GUY_KEY } from '../art/people.ts';
 import { DAY } from '../data/day.ts';
+import { daysLasted } from '../logic/day.ts';
 import type { MinigameKey } from '../data/shiftTimes.ts';
 import { isInTown } from '../data/schedules.ts';
 import { stopById } from '../data/stops.ts';
 import { fullWeekdayName, MINUTES_PER_DAY, weekdayName } from '../logic/clock.ts';
 import { isOpen } from '../logic/unlocks.ts';
-import { dayPay, passOut, passOutFirstTime, payRent, sleepUntilMorning, startOverAfterEviction } from './progress.ts';
+import { dayPay, passOut, passOutFirstTime, payRent, recordDays, sleepUntilMorning, startOverAfterEviction } from './progress.ts';
 import type { SaveData } from './save.ts';
 
 export type DayIcon = 'cone' | 'lollipop' | 'bowl' | 'friedEgg' | 'sushi' | 'clippers' | 'note' | 'wrench' | 'pizza' | 'roadCone';
@@ -31,6 +32,8 @@ export interface DayReport {
     closingCents: number;
     rent: { kind: 'later'; days: number } | { kind: 'paid' | 'evicted' };
     rentCents: number;
+    // How long this run has lasted, with this day.
+    daysLasted: number;
 }
 
 const SHOPS = [
@@ -65,7 +68,9 @@ export function endDay(save: SaveData, passedOut: boolean, rentCents: number): {
         ({ icon, name, shifts: 0, payCents: 0, ...save.today[minigame], locked });
     // Between midnight and dawn it is still the day before.
     const day = Math.floor((save.dayMinutes - DAY.nightEnds) / MINUTES_PER_DAY);
-    const night = endNight(save, passedOut);
+    const lasted = daysLasted(save.dayMinutes) + 1;
+    const ended = recordDays(save, lasted);
+    const night = endNight(ended, passedOut);
     const settled = payRent(night.save);
     const rentDay = Math.floor(save.rentDueMinutes / MINUTES_PER_DAY) - 1;
 
@@ -82,8 +87,9 @@ export function endDay(save: SaveData, passedOut: boolean, rentCents: number): {
             lostCents: night.lostCents,
             closingCents: night.save.tips,
             rent: settled.outcome === 'notDue' ? { kind: 'later', days: rentDay - day } : { kind: settled.outcome },
-            rentCents: settled.outcome === 'paid' ? night.save.tips - settled.save.tips : rentCents
+            rentCents: settled.outcome === 'paid' ? night.save.tips - settled.save.tips : rentCents,
+            daysLasted: lasted
         },
-        save: settled.outcome === 'evicted' ? startOverAfterEviction(save) : settled.save
+        save: settled.outcome === 'evicted' ? startOverAfterEviction(ended) : settled.save
     };
 }

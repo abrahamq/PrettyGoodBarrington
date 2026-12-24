@@ -12,6 +12,7 @@ describe('newSave', () => {
             character: 'eleven',
             bestScores: {},
             sideBests: {},
+            records: { moneyCents: 0, days: 0, shiftPay: {} },
             tips: 0,
             dayMinutes: 2 * 1440 + 540,
             rentDueMinutes: 9 * 1440,
@@ -47,6 +48,16 @@ describe('newSave', () => {
 });
 
 describe('writeSave and loadSave', () => {
+    it('keeps the records, and drops broken ones', () => {
+        const store = memoryStore();
+        const saved = { ...newSave(), records: { moneyCents: 31_000, days: 21, shiftPay: { ScoopStack: 2400 } } };
+        writeSave(saved, store);
+        expect(loadSave(store)).toEqual(saved);
+
+        store.data.set(SAVE_KEY, JSON.stringify({ ...saved, records: { moneyCents: 'lots', days: 3, shiftPay: { ScoopStack: -4, Nope: 5 } } }));
+        expect(loadSave(store)?.records).toEqual({ moneyCents: 0, days: 3, shiftPay: {} });
+    });
+
     it('keeps every game\'s level progress, starts an older save at 0, and holds broken values in range', () => {
         const store = memoryStore();
         const saved = { ...newSave(), scoopGood: 2, noodleLevel: 4, noodlePerfects: 1 };

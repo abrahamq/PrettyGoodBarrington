@@ -1,9 +1,10 @@
 // The end-of-day screen, over the dark street: each business with its shifts and pay, one at a time, then the rent
-// and the total. If the handyman dragged the player home, his fee comes off the total. On rent night the rent comes off the total, or the player is evicted. The first tap or key press
+// and the total. If the handyman dragged the player home, his fee comes off the total. On rent night the rent comes off the total, or the player is evicted, and then sees the leaderboard for the longest game. The first tap or key press
 // shows everything at once; the next one goes on to the morning. The numbers come from src/state/night.ts.
 import { Display, Scene, type GameObjects } from 'phaser';
 import { DAY_ICON_TEXTURES } from '../art/textures.ts';
 import { GAME_HEIGHT, GAME_WIDTH } from '../layout.ts';
+import { scoreText } from '../logic/leaderboard.ts';
 import { formatDollars } from '../logic/money.ts';
 import { shortDollars } from '../logic/rent.ts';
 import { colorHex, colorNumber, type ColorName } from '../palette.ts';
@@ -140,7 +141,19 @@ export class DayEnd extends Scene {
 
         const { red, green, blue } = Display.Color.IntegerToColor(colorNumber('nightCard'));
         this.cameras.main.fadeOut(FADE_MS, red, green, blue);
-        this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('Overworld', this.morning));
+        this.cameras.main.once('camerafadeoutcomplete', () => {
+            if (this.report.rent.kind === 'evicted') {
+                this.showLongestGame();
+            } else {
+                this.scene.start('Overworld', this.morning);
+            }
+        });
+    }
+
+    // After an eviction, before the new Monday. The street is still there under this screen, so it stops first.
+    private showLongestGame(): void {
+        this.scene.stop('Overworld');
+        this.scene.start('Leaderboard', { board: 'days', returnTo: 'Overworld', message: `YOU LASTED ${scoreText(this.report.daysLasted, 'days')}` });
     }
 
     private addStars(): void {

@@ -25,7 +25,6 @@ import { StatusLine } from '../ui/StatusLine.ts';
 import { addPixelText, addShadowedText, centeredX } from '../ui/text.ts';
 
 export interface AccountData {
-    returnTo?: 'Title' | 'Leaderboard';
     message?: string;
 }
 
@@ -65,7 +64,6 @@ export class Account extends Scene {
     private client: AccountClient;
     private status: StatusLine;
     private form?: CredentialsForm;
-    private returnTo: 'Title' | 'Leaderboard' = 'Title';
     private busy = false;
     private picked = false;
     // Set just before the scene restarts to ask which of two saves to keep. It is not passed as scene data:
@@ -86,7 +84,6 @@ export class Account extends Scene {
         this.picked = false;
         this.question = null;
         this.form = undefined;
-        this.returnTo = data.returnTo ?? 'Title';
         this.client = accountClient();
 
         this.add.image(0, 0, TEXTURES.titleBackground).setOrigin(0);
@@ -173,16 +170,12 @@ export class Account extends Scene {
         }
     };
 
-    private leave(message?: string): void {
+    private leave(): void {
         // With nobody logged in there is no screen to go back to: the Title screen would open this one again.
         if (this.busy || !loadAccount()) {
             return;
         }
-        if (this.returnTo === 'Leaderboard') {
-            this.scene.start('Leaderboard', { message });
-        } else {
-            this.scene.start('Title', { saveChecked: true });
-        }
+        this.scene.start('Title', { saveChecked: true });
     }
 
     private logIn(): void {
@@ -268,7 +261,7 @@ export class Account extends Scene {
             }
 
             forgetAccount();
-            return () => this.scene.restart({ returnTo: this.returnTo, message: errorMessage('unknown_player') });
+            return () => this.scene.restart({ message: errorMessage('unknown_player') });
         });
     }
 
@@ -284,7 +277,7 @@ export class Account extends Scene {
                 break;
             case 'ask':
                 this.question = { session, deviceSave: deviceSave!, accountSave: accountSave!, accountUpdatedAt };
-                this.scene.restart({ returnTo: this.returnTo });
+                this.scene.restart({});
                 break;
             case 'none':
                 this.finish(session, accountUpdatedAt);
@@ -335,14 +328,14 @@ export class Account extends Scene {
             forgetIdentity();
         }
         this.busy = false;
-        this.leave('LOGGED IN. NOW SUBMIT YOUR SCORE.');
+        this.leave();
     }
 
     private logOut(): void {
         void this.run('SAVING...', async () => {
             const account = loadAccount();
             if (!account) {
-                return () => this.scene.restart({ returnTo: this.returnTo });
+                return () => this.scene.restart({});
             }
             if (account.saveConflict) {
                 return () => this.checkSave(account);
@@ -366,7 +359,7 @@ export class Account extends Scene {
             dropWaitingUpload();
             forgetAccount();
 
-            return () => this.scene.restart({ returnTo: this.returnTo, message: 'LOGGED OUT' });
+            return () => this.scene.restart({ message: 'LOGGED OUT' });
         });
     }
 

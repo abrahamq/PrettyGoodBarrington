@@ -63,6 +63,7 @@ Claude Code can make worktrees too: `claude -w my-feature` puts one in `.claude/
 | Pack junk (Pack the Truck, from the junk guy at weekends) | Drag a piece into the truck; click it to turn it, or press R or Space while dragging | Drag a piece into the truck; tap it to turn it, or tap with a second finger while dragging |
 | Calibrate rhythm timing | Options > CALIBRATE: tap Space on each click, Left/Right to nudge | Tap on each click, then USE; or -10 / +10 |
 | Leave a minigame | Escape, Backspace, X, or B | Tap `[B] QUIT` |
+| Change the leaderboard | Left/Right, or A/D | Tap an arrow |
 | Pick a leaderboard name | Type it, then Enter; or Arrow keys and Enter on the letters; Backspace deletes | Tap the letters, then OK |
 | Back to the title menu | Escape | (none yet) |
 
@@ -78,7 +79,7 @@ The map is made by code in `src/map/downtown.ts` (layout) and `src/map/tileset.t
 
 ## Leaderboard server
 
-The LEADERBOARD screen shows the top 10 players and sends your money when you tap SUBMIT. It needs a leaderboard server. The game works fully without one; the screen then says CAN'T REACH THE BOARD.
+The LEADERBOARD screen shows the top 5 players on each board: most money, each game, and the longest game. Scores go to the server by themselves with each save. It needs a leaderboard server. The game works fully without one; the screen then says CAN'T REACH THE BOARD.
 
 The server is a Cloudflare Worker in TypeScript with a D1 database, in `worker/`. It costs nothing to host at this game's size.
 

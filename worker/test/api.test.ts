@@ -54,46 +54,46 @@ describe('GET /up', () => {
     });
 });
 
+interface Boards {
+    boards: Record<string, { top: { rank: number; name: string; value: number }[]; you: unknown }>;
+}
+
+async function boards(token?: string): Promise<Boards['boards']> {
+    return (await (await call('/api/leaderboard', { token })).json<Boards>()).boards;
+}
+
 describe('GET /leaderboard', () => {
-    it('lists the top ten in order, with ranks', async () => {
-        for (let i = 0; i < 12; i++) {
-            await seedPlayer(`P${String(i).padStart(2, '0')}`, i * 100);
+    it('lists the top five of each board', async () => {
+        for (let i = 0; i < 7; i++) {
+            await seedPlayer(`P${i}X`, i * 100);
         }
 
-        const response = await call('/api/leaderboard');
-        const board = await response.json<{ players: { rank: number }[]; you: unknown }>();
+        const { money, days } = await boards();
 
-        expect(response.status).toBe(200);
-        expect(board.players).toHaveLength(10);
-        expect(board.players[0]).toEqual({ rank: 1, name: 'P11', tipsCents: 1100 });
-        expect(board.players.map((player) => player.rank)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
-        expect(board.you).toBeNull();
+        expect(money.top.map((entry) => entry.name)).toEqual(['P6X', 'P5X', 'P4X', 'P3X', 'P2X']);
+        expect(money.top[0]).toEqual({ rank: 1, name: 'P6X', value: 600 });
+        expect(money.you).toBeNull();
+        expect(days).toEqual({ top: [], you: null });
     });
 
-    it('includes your own row when you send your session token', async () => {
+    it('includes your own rows when you send your session token, and leaves you out with an unknown one', async () => {
         const { token, username } = await makeAccount();
+        await call('/api/saves/me', { method: 'PUT', token, body: { save: { version: 1 }, scores: { days: 7 } } });
 
-        const board = await (await call('/api/leaderboard', { token })).json<{ you: unknown }>();
-
-        expect(board.you).toEqual({ rank: 1, name: username, tipsCents: 0 });
-    });
-
-    it('leaves you out when the token is unknown', async () => {
-        const response = await call('/api/leaderboard', { token: faker.string.alphanumeric(32) });
-
-        expect(response.status).toBe(200);
-        expect((await response.json<{ you: unknown }>()).you).toBeNull();
+        expect((await boards(token)).days.you).toEqual({ rank: 1, name: username, value: 7 });
+        expect((await boards(token)).money.you).toBeNull();
+        expect((await boards(faker.string.alphanumeric(32))).days.you).toBeNull();
     });
 });
 
 describe('POST /accounts', () => {
     it('makes an account and returns a session token that works', async () => {
         const response = await signUp('abe');
-        const opened = await response.json<{ token: string; username: string; you: unknown }>();
+        const opened = await response.json<{ token: string; username: string }>();
 
         expect(response.status).toBe(201);
         expect(response.headers.get('Cache-Control')).toBe('no-store');
-        expect(opened).toMatchObject({ username: 'ABE', you: { rank: 1, name: 'ABE', tipsCents: 0 } });
+        expect(opened).toMatchObject({ username: 'ABE' });
         expect((await call('/api/saves/me', { token: opened.token })).status).toBe(200);
     });
 
@@ -131,7 +131,7 @@ describe('POST /accounts', () => {
             body
         });
         const signedUp = await call('/api/leaderboard');
-        expect((await signedUp.json<{ players: unknown[] }>()).players).toEqual([]);
+        expect((await signedUp.json<Boards>()).boards.money.top).toEqual([]);
 
         expect(response.status).toBe(422);
         expect(await response.json()).toEqual({ error: 'name_invalid' });
@@ -145,7 +145,8 @@ describe('POST /accounts', () => {
         const response = await signUp(name, password, token);
 
         expect(response.status).toBe(201);
-        expect(await response.json()).toMatchObject({ username: name, you: { tipsCents: 900 } });
+        expect(await response.json()).toMatchObject({ username: name });
+        expect((await boards()).money.top).toEqual([{ rank: 1, name, value: 900 }]);
         expect((await logIn(name, password)).status).toBe(201);
     });
 
@@ -153,7 +154,6 @@ describe('POST /accounts', () => {
         const { token } = await seedPlayer(playerName(), 100);
 
         expect((await call('/api/saves/me', { token })).status).toBe(401);
-        expect((await call('/api/players/me', { method: 'PATCH', token, body: { tipsCents: 0 } })).status).toBe(401);
     });
 });
 
@@ -236,6 +236,18 @@ describe('/saves/me', () => {
         expect(await (await call('/api/saves/me', { token })).json()).toMatchObject({ save: { version: 1, tips: 2 } });
     });
 
+    it('puts the scores that come with a save on the boards, but not from a device with an old save', async () => {
+        const { token, username } = await makeAccount();
+        const put = (body: unknown) => call('/api/saves/me', { method: 'PUT', token, body });
+
+        await put({ save: { version: 1 }, baseUpdatedAt: null, scores: { money: 125_000, soco: 2400 } });
+        await put({ save: { version: 1 }, baseUpdatedAt: null, scores: { money: 900_000 } });
+
+        const { money, soco } = await boards();
+        expect(money.top).toEqual([{ rank: 1, name: username, value: 125_000 }]);
+        expect(soco.top[0].value).toBe(2400);
+    });
+
     it('answers with no save for a new account', async () => {
         const { token } = await makeAccount();
 
@@ -279,37 +291,6 @@ describe('/saves/me', () => {
 
         expect((await put(one.token)).status).toBe(429);
         expect((await put(other.token)).status).toBe(200);
-    });
-});
-
-describe('PATCH /players/me', () => {
-    it('updates your row, and never lowers it', async () => {
-        const { token, username } = await makeAccount();
-        await call('/api/players/me', { method: 'PATCH', token, body: { tipsCents: 500 } });
-
-        const response = await call('/api/players/me', { method: 'PATCH', token, body: { tipsCents: 100 } });
-
-        expect(response.status).toBe(200);
-        expect(await response.json()).toEqual({ you: { rank: 1, name: username, tipsCents: 500 } });
-    });
-
-    it('answers 422 for a bad score', async () => {
-        const { token } = await makeAccount();
-
-        const response = await call('/api/players/me', { method: 'PATCH', token, body: { tipsCents: 100_001 } });
-
-        expect(response.status).toBe(422);
-        expect(await response.json()).toEqual({ error: 'bad_score' });
-    });
-
-    it.each([
-        ['no token', undefined],
-        ['an unknown token', faker.string.alphanumeric(32)]
-    ])('answers 401 with %s', async (_case, token) => {
-        const response = await call('/api/players/me', { method: 'PATCH', token, body: { tipsCents: 0 } });
-
-        expect(response.status).toBe(401);
-        expect(await response.json()).toEqual({ error: 'unknown_player' });
     });
 });
 

@@ -38,12 +38,24 @@ export interface HandymanBill {
     feeCents: number;
 }
 
+// The player's best for the leaderboards, over every run: an eviction does not clear them. The other boards use
+// bestScores and sideBests (src/state/records.ts).
+export interface Records {
+    // The most money at one time, in cents.
+    moneyCents: number;
+    // The most days lasted before an eviction.
+    days: number;
+    // The most pay from one shift, in cents.
+    shiftPay: Partial<Record<MinigameKey, number>>;
+}
+
 export interface SaveData {
     version: typeof SAVE_VERSION;
     character: CharacterId;
     bestScores: Partial<Record<StopId, number>>;
     // Best scores in the side games (src/data/sideGames.ts).
     sideBests: Partial<Record<SideGameId, number>>;
+    records: Records;
     // The player's money, in cents: the pay from every finished shift. The name is from Order Up!, which paid tips.
     tips: number;
     dayMinutes: number;
@@ -97,6 +109,7 @@ export function newSave(character: CharacterId = DEFAULT_CHARACTER): SaveData {
         character,
         bestScores: {},
         sideBests: {},
+        records: { moneyCents: 0, days: 0, shiftPay: {} },
         tips: 0,
         dayMinutes: START_DAY_MINUTES,
         rentDueMinutes: firstRentDue(START_DAY_MINUTES, HOUSING),
@@ -168,6 +181,17 @@ function readVersion1(stored: Record<string, unknown>): SaveData {
         const score = sideBests[id];
         if (typeof score === 'number') {
             save.sideBests[id] = score;
+        }
+    }
+
+    if (isRecord(stored.records)) {
+        const { moneyCents, days, shiftPay } = stored.records;
+        save.records.moneyCents = isCents(moneyCents) ? moneyCents : 0;
+        save.records.days = isCents(days) ? days : 0;
+        for (const [key, cents] of Object.entries(isRecord(shiftPay) ? shiftPay : {})) {
+            if (isMinigameKey(key) && isCents(cents)) {
+                save.records.shiftPay[key] = cents;
+            }
         }
     }
 

@@ -2,6 +2,7 @@ import { faker } from '@faker-js/faker';
 import { env } from 'cloudflare:workers';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { LOCK_MS, MAX_FAILED_LOGINS, SESSION_MS, findBySession, logIn, logOut, signUp } from '../src/accounts.ts';
+import { allBoards } from '../src/boards.ts';
 import { clearDatabase, makeAccount, newPassword, playerName, seedPlayer } from './helpers.ts';
 
 function later(from: Date, ms: number): Date {
@@ -20,7 +21,7 @@ describe('signUp', () => {
     it('makes a player with the tidied name and opens a session', async () => {
         const opened = await signUp(env.DB, { username: '  abe   q ', password: newPassword() }, null);
 
-        expect(opened).toMatchObject({ ok: true, player: { name: 'ABE Q', tipsCents: 0 } });
+        expect(opened).toMatchObject({ ok: true, player: { name: 'ABE Q' } });
         expect(opened.ok && (await findBySession(env.DB, opened.token))).toMatchObject({ name: 'ABE Q' });
     });
 
@@ -67,7 +68,8 @@ describe('signUp with an old leaderboard token', () => {
 
         const opened = await signUp(env.DB, { username: name, password }, token);
 
-        expect(opened).toMatchObject({ ok: true, player: { id: player.id, tipsCents: 700 } });
+        expect(opened).toMatchObject({ ok: true, player: { id: player.id } });
+        expect((await allBoards(env.DB, player.id)).money.you?.value).toBe(700);
         expect(await logIn(env.DB, { username: name, password })).toMatchObject({ ok: true, player: { id: player.id } });
     });
 

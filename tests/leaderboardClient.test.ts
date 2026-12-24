@@ -1,6 +1,7 @@
 // Checks the game's side of the leaderboard: name rules, where the API lives, and how the client
 // talks to it (with a fake fetch, so no server is needed) and reports failures.
 import { describe, expect, it } from 'vitest';
+import { BOARDS } from '../src/data/leaderboards.ts';
 import {
     LeaderboardClient, leaderboardBaseUrl, nameProblem, tidyName, type FetchLike
 } from '../src/net/leaderboardClient.ts';
@@ -47,38 +48,25 @@ describe('leaderboardBaseUrl', () => {
 });
 
 describe('LeaderboardClient', () => {
-    const board = { players: [{ rank: 1, name: 'ABE', tipsCents: 1250 }], you: null };
+    const entry = { rank: 1, name: 'ABE', value: 1250 };
+    const boards = Object.fromEntries(BOARDS.map(({ id }) => [id, { top: [entry], you: null }]));
 
-    it('loads the board, sending the token when there is one', async () => {
-        const fetchFn = fakeFetch(200, board);
-        const result = await new LeaderboardClient('http://api', fetchFn).board('secret');
+    it('loads every board, sending the token when there is one', async () => {
+        const fetchFn = fakeFetch(200, { boards });
+        const result = await new LeaderboardClient('http://api', fetchFn).boards('secret');
 
-        expect(result).toEqual({ ok: true, value: board });
+        expect(result).toEqual({ ok: true, value: boards });
         expect(fetchFn.calls[0].url).toBe('http://api/leaderboard');
         expect(new Headers(fetchFn.calls[0].init?.headers).get('Authorization')).toBe('Bearer secret');
     });
 
-    it('submits progress with the token', async () => {
-        const fetchFn = fakeFetch(200, { you: board.players[0] });
-        await new LeaderboardClient('http://api', fetchFn).submit('secret', { tipsCents: 1250 });
+    it('names the failures: an answer it cannot read, too many tries, and server trouble', async () => {
+        const load = (status: number, body: unknown) => new LeaderboardClient('http://api', fakeFetch(status, body)).boards(null);
 
-        expect(fetchFn.calls[0].url).toBe('http://api/players/me');
-        expect(fetchFn.calls[0].init?.method).toBe('PATCH');
-    });
-
-    it('passes on the server error codes', async () => {
-        const result = await new LeaderboardClient('http://api', fakeFetch(422, { error: 'bad_score' })).submit('secret', { tipsCents: 0 });
-
-        expect(result).toEqual({ ok: false, error: 'bad_score' });
-    });
-
-    it('names the other failures: unknown player, too many tries, and server trouble', async () => {
-        const submit = (status: number) =>
-            new LeaderboardClient('http://api', fakeFetch(status, {})).submit('secret', { tipsCents: 0 });
-
-        expect(await submit(401)).toEqual({ ok: false, error: 'unknown_player' });
-        expect(await submit(429)).toEqual({ ok: false, error: 'busy' });
-        expect(await submit(500)).toEqual({ ok: false, error: 'server' });
+        expect(await load(200, { players: [] })).toEqual({ ok: false, error: 'server' });
+        expect(await load(200, { boards: { ...boards, days: { top: [{ rank: 1 }], you: null } } })).toEqual({ ok: false, error: 'server' });
+        expect(await load(429, {})).toEqual({ ok: false, error: 'busy' });
+        expect(await load(500, {})).toEqual({ ok: false, error: 'server' });
     });
 
     it('reports offline when the request fails or takes too long', async () => {
@@ -88,7 +76,7 @@ describe('LeaderboardClient', () => {
         const hanging: FetchLike = (_url, init) =>
             new Promise((_resolve, reject) => init?.signal?.addEventListener('abort', () => reject(new Error('aborted'))));
 
-        expect(await new LeaderboardClient('http://api', failing).board(null)).toEqual({ ok: false, error: 'offline' });
-        expect(await new LeaderboardClient('http://api', hanging, 20).board(null)).toEqual({ ok: false, error: 'offline' });
+        expect(await new LeaderboardClient('http://api', failing).boards(null)).toEqual({ ok: false, error: 'offline' });
+        expect(await new LeaderboardClient('http://api', hanging, 20).boards(null)).toEqual({ ok: false, error: 'offline' });
     });
 });

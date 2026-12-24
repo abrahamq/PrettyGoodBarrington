@@ -55,11 +55,12 @@ describe('buildDowntownMap', () => {
 
     it('keeps every door, NPC, and sign on its tile', () => {
         const placed = info.interactables.map((item) => [
-            item.kind, item.stopId ?? item.dialogueId ?? item.sideGameId ?? (item.home ? 'home' : ''), item.col, item.row, item.width, item.height
+            item.kind, item.stopId ?? item.dialogueId ?? item.sideGameId ?? (item.home ? 'home' : item.leaderboard ? 'leaderboard' : ''), item.col, item.row, item.width, item.height
         ]);
 
         expect(placed).toEqual([
             ['door', 'mahaiwe', 5, 12, 3, 1],
+            ['sign', 'leaderboard', 20, 12, 1, 1],
             ['door', 'soco', 17, 12, 1, 1],
             ['door', 'bizen', 18, 4, 1, 1],
             ['door', 'cocos', 30, 12, 1, 1],

@@ -308,6 +308,9 @@ export const NEXT_VISIT: Partial<Record<SideGameId, Record<string, string>>> = {
     packTruck: { SAT: 'tomorrow', SUN: 'next Saturday' }
 };
 
+// What a shopkeeper, or anyone with a side job, says first after a shift that breaks the all-time record.
+export const RECORD_LINE = 'Wow! That is an all time record!';
+
 // What the player reads about the end of the day.
 export const BEDTIME = {
     home: { speaker: 'HOME', text: ['Go to bed? You will sleep until 9:00 AM.'], accept: 'GO TO BED', decline: 'NOT YET' },
@@ -363,7 +366,7 @@ export const HANDYMAN_LETTER = [
 ];
 
 export const LINES: Record<string, Line> = {
-    local: { speaker: 'LOCAL', text: ['I walk up Railroad Street every day. The ice cream is worth the trip.'] },
+    local: { speaker: 'LOCAL', text: ["I walk up Railroad Street every day. The ice cream is worth the trip. See the sign outside {soco}? That's the leaderboard. Everybody in town checks it!"] },
     dog: { speaker: 'DOG', text: ['Woof!'] },
     shepherd: { speaker: 'DOG', text: ['Woof!'] },
     cat: { speaker: 'CAT', text: ['Meow!'] },
