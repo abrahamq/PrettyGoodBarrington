@@ -75,11 +75,11 @@ export class DayEnd extends Scene {
 
         // The first night on the street is free here: the handyman's letter takes the money in the morning.
         const hasFee = report.lostCents > 0;
-        // The handyman's fee and the handyman's visit each add a row, so the rows move closer together. With both, the
-        // EXTRAS line gives up some of its space too.
+        // The handyman's fee and the handyman's visit each add a row, so the rows and the
+        // EXTRAS line move closer together, to stay above the rent.
         const moreRows = Number(hasFee) + Number(report.extras.length > 2);
-        const rowHeight = [18, 16, 14][moreRows];
-        const [headerGap, extrasGap] = moreRows === 2 ? [34, 13] : [38, 16];
+        const rowHeight = [17, 15, 14][moreRows];
+        const [headerGap, extrasGap] = moreRows > 0 ? [34, 13] : [38, 16];
         const extrasAt = FIRST_ROW + report.shops.length * ROW_GAP;
         const firstExtra = extrasAt + 300;
         const extrasDoneAt = firstExtra + report.extras.length * ROW_GAP;
