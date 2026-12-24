@@ -56,7 +56,7 @@ export const SUSHI_BAR = {
     levelUpMs: 3000,
 
     // Pay in cents. Every size pays the same. A wrong filling means no tip; two mean no pay. New Yorkers tip double.
-    // A quick player makes about 11 rolls a minute, so these are small.
+    // A 2-minute shift came to about $60 at twice these amounts, in Meghan's first playtest.
     rollCents: 125,
     tipCents: { perfect: 50, sloppy: 25 },
     newYorkerTipFactor: 2
