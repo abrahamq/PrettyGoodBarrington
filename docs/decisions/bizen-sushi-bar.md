@@ -13,6 +13,6 @@ Choices for `src/scenes/minigames/SushiBar.ts`, decided with Meghan. The numbers
 7. **A bad roll shows a card** (TOO FAST! or TOO SLOW!) with a picture of it. The clock waits, and a tap closes it.
 8. **Patience.** New Yorkers wait 20 s, and regulars 28 s from level 4, then the ticket flashes red 3 times over 5 s and can still be served. These are first guesses, to tune in playtests.
 9. **A shift is 3 real minutes and 6 game hours,** so the last start is 4:30 PM. The roll on the mat when time runs out can still be finished.
-10. **The first shift teaches with a small hand and short captions,** no pop-ups, as at SoCo. The first order has no clock, and a bad roll gets another try. Then a New Yorker comes in (NEW YORKERS HAVE LESS PATIENCE), and the shift starts with that order.
+10. **The first shift teaches with a small hand and short captions,** no pop-ups, as at SoCo. The first order has no clock, and a bad roll gets another try. Then a New Yorker comes in (NEW YORKERS WANT THEIR ROLLS ASAP), and the shift starts with that order.
 11. **The knife's handle faces the player,** with a slim blade, a red handle, and a shadow instead of an outline. Its tip makes the cut.
 12. **Bizen opens after two good shifts at GB Eats.** A good shift there is 6 tipped plates, played to the end. PLAY AGAIN counts each shift. A good shift at GB Eats also gets the `win` line.

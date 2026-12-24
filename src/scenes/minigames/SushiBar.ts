@@ -279,7 +279,7 @@ export class SushiBar extends Scene {
         }
         if (next.lesson === 'newYorker' && before.lesson !== 'newYorker') {
             this.sign = new HandSign(this, {
-                words: ['NEW YORKERS HAVE', 'LESS PATIENCE'], centerX: CENTER, y: 100, size: 8,
+                words: ['NEW YORKERS WANT', 'THEIR ROLLS ASAP'], centerX: CENTER, y: 100, size: 8,
                 hand: { x: TICKET.x + TICKET.width + 4, y: TICKET.y + TICKET.height - 5, points: 'left' }
             });
         }

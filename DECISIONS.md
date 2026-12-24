@@ -346,3 +346,8 @@ A day took about 14 real minutes, so players could get bored before the week was
 2. **His first-Friday line** is now "Those New Yorkers, they love their sushi."
 3. **The end-of-day screen lists five shops,** so its rows are a little closer together.
 4. **Save version stays 1.** New fields: `sushiLevel` and `sushiPerfects`. A save from before shops could be locked has Bizen open too. Shifts at GB Eats from before this were not counted, so they do not help to open it.
+
+## Previews have every shop open (2026-12-24, at Meghan's request)
+
+1. **On a pull request's preview site, starting or continuing a game opens every shop** (`src/logic/preview.ts`), so a change can be tried on a phone. It goes by the preview's address (`pr-86-....workers.dev`). The real site is not affected.
+2. **To check the locked lines,** use the dev server, where shops start locked as usual.
