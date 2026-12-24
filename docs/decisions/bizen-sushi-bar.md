@@ -15,4 +15,4 @@ Choices for `src/scenes/minigames/SushiBar.ts`, decided with Meghan. The numbers
 9. **A shift is 2 real minutes and 5 game hours,** like Steam, so the last start is 5:30 PM. It was 3 minutes and 6 hours before the first playtest. The roll on the mat when time runs out can still be finished.
 10. **The first shift teaches with a small hand and short captions,** no pop-ups, as at SoCo. The first order has no clock, and a bad roll gets another try. Then a New Yorker comes in (NEW YORKERS WANT THEIR ROLLS ASAP), and the shift starts with that order.
 11. **The knife's handle faces the player,** with a slim blade, a red handle, and a shadow instead of an outline. Its tip makes the cut.
-12. **Bizen opens after two good shifts at GB Eats.** A good shift there is 6 tipped plates, played to the end. PLAY AGAIN counts each shift. A good shift at GB Eats also gets the `win` line.
+12. **Bizen opens after one good shift at GB Eats.** A good shift there is 6 tipped plates, played to the end. PLAY AGAIN counts each shift. A good shift at GB Eats also gets the `win` line.

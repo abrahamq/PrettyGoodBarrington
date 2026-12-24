@@ -1,9 +1,9 @@
 // Checks which shops are open, and what a shopkeeper says as the player works their way up Main Street.
 import { describe, expect, it } from 'vitest';
-import { JOB_LINES, STOP_SCRIPTS } from '../src/data/dialogue.ts';
+import { JOB_LINES, NEXT_SHOP_LINES, STOP_SCRIPTS } from '../src/data/dialogue.ts';
 import type { StopId } from '../src/data/stops.ts';
 import { JOB_ORDER, type JobId } from '../src/data/unlocks.ts';
-import { addShift, everyJob, isOpen, markHired, noJobs, shopTalk, type Jobs } from '../src/logic/unlocks.ts';
+import { addShift, everyJob, isOpen, markHired, nextShopTalk, noJobs, shopTalk, type Jobs } from '../src/logic/unlocks.ts';
 
 function worked(...shifts: [JobId, boolean][]): Jobs {
     return shifts.reduce((jobs, [job, good]) => addShift(jobs, job, good), noJobs());
@@ -20,11 +20,11 @@ function script(stopId: StopId): { intro: string[]; again: string[] } {
 
 const says = (jobs: Jobs, stopId: StopId): string[] => shopTalk(jobs, stopId, false).paragraphs;
 
-const twoSoco = worked(['soco', true], ['soco', true]);
-const twoCocos = addShift(addShift(markHired(twoSoco, 'cocos'), 'cocos', true), 'cocos', true);
-const twoSteam = addShift(addShift(markHired(twoCocos, 'steam'), 'steam', true), 'steam', true);
-const twoBaba = addShift(addShift(markHired(twoSteam, 'baba'), 'baba', true), 'baba', true);
-const twoGbeats = addShift(addShift(markHired(twoBaba, 'gbeats'), 'gbeats', true), 'gbeats', true);
+const goodSoco = worked(['soco', true]);
+const goodCocos = addShift(markHired(goodSoco, 'cocos'), 'cocos', true);
+const goodSteam = addShift(markHired(goodCocos, 'steam'), 'steam', true);
+const goodBaba = addShift(markHired(goodSteam, 'baba'), 'baba', true);
+const goodGbeats = addShift(markHired(goodBaba, 'gbeats'), 'gbeats', true);
 
 describe('isOpen', () => {
     it('starts with only the first shop and the Mahaiwe open', () => {
@@ -32,20 +32,20 @@ describe('isOpen', () => {
         expect(isOpen(noJobs(), 'mahaiwe')).toBe(true);
     });
 
-    it('opens the next shop after two good shifts, not always in a row', () => {
-        expect(isOpen(worked(['soco', true], ['soco', false]), 'cocos')).toBe(false);
-        expect(isOpen(worked(['soco', true], ['soco', false], ['soco', true]), 'cocos')).toBe(true);
-        expect(isOpen(twoSoco, 'steam')).toBe(false);
-        expect(isOpen(twoCocos, 'steam')).toBe(true);
-        expect(isOpen(twoSteam, 'baba')).toBe(true);
-        expect(isOpen(twoSteam, 'gbeats')).toBe(false);
-        expect(isOpen(twoBaba, 'gbeats')).toBe(true);
-        expect(isOpen(twoBaba, 'bizen')).toBe(false);
-        expect(isOpen(twoGbeats, 'bizen')).toBe(true);
+    it('opens the next shop after one good shift', () => {
+        expect(isOpen(worked(['soco', false], ['soco', false]), 'cocos')).toBe(false);
+        expect(isOpen(worked(['soco', false], ['soco', true]), 'cocos')).toBe(true);
+        expect(isOpen(goodSoco, 'steam')).toBe(false);
+        expect(isOpen(goodCocos, 'steam')).toBe(true);
+        expect(isOpen(goodSteam, 'baba')).toBe(true);
+        expect(isOpen(goodSteam, 'gbeats')).toBe(false);
+        expect(isOpen(goodBaba, 'gbeats')).toBe(true);
+        expect(isOpen(goodBaba, 'bizen')).toBe(false);
+        expect(isOpen(goodGbeats, 'bizen')).toBe(true);
     });
 
     it("keeps a shop open for a player who got in before Baba Louie's joined the order", () => {
-        const hiredAtGbeats = markHired(twoSteam, 'gbeats');
+        const hiredAtGbeats = markHired(goodSteam, 'gbeats');
         const workedAtGbeats = addShift(hiredAtGbeats, 'gbeats', false);
 
         expect(isOpen(hiredAtGbeats, 'gbeats')).toBe(true);
@@ -67,26 +67,26 @@ describe('shopTalk', () => {
         expect(says(scooped, 'steam')).toEqual([JOB_LINES.steam.lockedAfter.soco]);
         expect(says(scooped, 'gbeats')).toEqual([JOB_LINES.gbeats.lockedAfter.soco]);
 
-        const bagged = addShift(twoSoco, 'cocos', false);
+        const bagged = addShift(goodSoco, 'cocos', false);
         expect(says(bagged, 'steam')).toEqual([JOB_LINES.steam.lockedAfter.soco]);
         expect(says(bagged, 'gbeats')).toEqual([JOB_LINES.gbeats.lockedAfter.cocos]);
     });
 
     it('gives the sushi chef a "no" for each shop before his', () => {
         const { lockedAfter, hired } = JOB_LINES.bizen;
-        expect(says(twoSoco, 'bizen')).toEqual([lockedAfter.soco]);
-        expect(says(twoCocos, 'bizen')).toEqual([lockedAfter.cocos]);
-        expect(says(twoSteam, 'bizen')).toEqual([lockedAfter.steam]);
-        expect(says(twoBaba, 'bizen')).toEqual([lockedAfter.baba]);
-        expect(says(addShift(twoBaba, 'gbeats', true), 'bizen')).toEqual([lockedAfter.gbeats]);
-        expect(says(twoGbeats, 'bizen')).toEqual([hired, ...script('bizen').intro]);
+        expect(says(goodSoco, 'bizen')).toEqual([lockedAfter.soco]);
+        expect(says(goodCocos, 'bizen')).toEqual([lockedAfter.cocos]);
+        expect(says(goodSteam, 'bizen')).toEqual([lockedAfter.steam]);
+        expect(says(goodBaba, 'bizen')).toEqual([lockedAfter.baba]);
+        expect(says(addShift(goodBaba, 'gbeats', false), 'bizen')).toEqual([lockedAfter.gbeats]);
+        expect(says(goodGbeats, 'bizen')).toEqual([hired, ...script('bizen').intro]);
     });
 
     it('hires the player once, then explains the game until they finish a shift, then uses the normal line', () => {
-        expect(shopTalk(twoSoco, 'cocos', false))
+        expect(shopTalk(goodSoco, 'cocos', false))
             .toEqual({ open: true, hiring: true, paragraphs: [JOB_LINES.cocos.hired, ...script('cocos').intro] });
 
-        const hired = markHired(twoSoco, 'cocos');
+        const hired = markHired(goodSoco, 'cocos');
         expect(says(hired, 'cocos')).toEqual(script('cocos').intro);
         expect(says(addShift(hired, 'cocos', false), 'cocos')).toEqual(script('cocos').again);
     });
@@ -96,5 +96,25 @@ describe('shopTalk', () => {
             expect(says(everyJob(), job)).toEqual(script(job).intro);
             expect(shopTalk(everyJob(), job, true).paragraphs).toEqual(script(job).again);
         }
+    });
+});
+
+describe('nextShopTalk', () => {
+    it('points to the next shop until it has hired the player', () => {
+        for (const [i, job] of JOB_ORDER.entries()) {
+            if (job === 'bizen') {
+                continue;
+            }
+            const jobs = addShift(noJobs(), job, true);
+            expect(nextShopTalk(jobs, job, true)).toEqual(NEXT_SHOP_LINES[job].good);
+            expect(nextShopTalk(jobs, job, false)).toEqual(NEXT_SHOP_LINES[job].bad);
+            expect(nextShopTalk(markHired(jobs, JOB_ORDER[i + 1]), job, true)).toBeNull();
+            expect(nextShopTalk(addShift(jobs, JOB_ORDER[i + 1], false), job, true)).toBeNull();
+        }
+    });
+
+    it('leaves the last shop, and a save from before shops could be locked, with the normal lines', () => {
+        expect(nextShopTalk(goodGbeats, 'bizen', true)).toBeNull();
+        expect(JOB_ORDER.every((job) => nextShopTalk(everyJob(), job, true) === null)).toBe(true);
     });
 });
