@@ -188,6 +188,13 @@ describe('applySideGameResult', () => {
 
         expect(save.sideBests).toEqual({});
     });
+
+    it('keeps the Burst Pipe level for the next visit, through a quit and an eviction', () => {
+        const won = applySideGameResult(newSave(), { sideGameId: 'pipeBurst', passed: true, score: 900, payCents: 1000, pipeLevel: 2 });
+        const quit = applySideGameResult(won, { sideGameId: 'pipeBurst', passed: false, score: 0, payCents: 0 });
+
+        expect([won.pipeLevel, quit.pipeLevel, startOverAfterEviction(quit).pipeLevel]).toEqual([2, 2, 2]);
+    });
 });
 
 describe('isSideGameResult', () => {

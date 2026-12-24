@@ -10,6 +10,7 @@ import { HOUSING } from '../data/housing.ts';
 import { playerLevel, savedPerfects } from '../logic/candyShop.ts';
 import { nextMorning, passOutCost } from '../logic/day.ts';
 import { noodlePlayerLevel, savedPerfectBowls } from '../logic/noodleShop.ts';
+import { pipePlayerLevel } from '../logic/pipeBurst.ts';
 import { settleRent, type RentSettlement } from '../logic/rent.ts';
 import { savedGoodCones, scoopPlayerLevel } from '../logic/scoopShift.ts';
 import { addShift, isJobId } from '../logic/unlocks.ts';
@@ -47,20 +48,26 @@ export function applyResult(save: SaveData, result: MinigameResult): SaveData {
     };
 }
 
-// A side game (src/data/sideGames.ts) hands back { sideGameId, passed, score }. Only its best score is kept,
-// and a 0 is not recorded.
+// A side game (src/data/sideGames.ts) hands back { sideGameId, passed, score }. Its best score is kept, and a 0 is
+// not recorded. Burst Pipe also hands back a level.
 export interface SideGameResult {
     sideGameId: SideGameId;
     passed: boolean;
     score: number;
     // What the round paid, for the line after it.
     payCents: number;
+    // Burst Pipe only: the level for the handyman's next visit. A quit leaves it out.
+    pipeLevel?: number;
 }
 
 export function applySideGameResult(save: SaveData, result: SideGameResult): SaveData {
     const best = save.sideBests[result.sideGameId] ?? 0;
 
-    return result.score > best ? { ...save, sideBests: { ...save.sideBests, [result.sideGameId]: result.score } } : save;
+    return {
+        ...save,
+        sideBests: result.score > best ? { ...save.sideBests, [result.sideGameId]: result.score } : save.sideBests,
+        pipeLevel: result.pipeLevel === undefined ? save.pipeLevel : pipePlayerLevel(result.pipeLevel)
+    };
 }
 
 export function isSideGameResult(value: unknown): value is SideGameResult {
@@ -68,7 +75,8 @@ export function isSideGameResult(value: unknown): value is SideGameResult {
         && isSideGameId(value.sideGameId)
         && typeof value.passed === 'boolean'
         && typeof value.score === 'number'
-        && typeof value.payCents === 'number';
+        && typeof value.payCents === 'number'
+        && (value.pipeLevel === undefined || typeof value.pipeLevel === 'number');
 }
 
 // Coco's Candy Shop hands back { level, perfects, payCents, finished, good }. The level and the perfect bags toward

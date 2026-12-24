@@ -12,6 +12,7 @@ Each minigame has its own file. Add a new minigame decision to that file, not he
 - [Trim the GB](docs/decisions/trim-the-gb.md)
 - [Coco's Candy Shop](docs/decisions/cocos-candy-shop.md)
 - [Steam noodle bar](docs/decisions/steam-noodle-bar.md)
+- [Burst Pipe](docs/decisions/burst-pipe.md)
 
 ## Phase 0: Scaffold (2026-09-27)
 

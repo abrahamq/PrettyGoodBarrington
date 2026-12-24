@@ -1,0 +1,44 @@
+// Checks who is in town on which day, and that someone who is away leaves a free tile on the map.
+import { describe, expect, it } from 'vitest';
+import { HANDYMAN_KEY } from '../src/art/people.ts';
+import { HANDYMAN_NEXT_VISIT } from '../src/data/dialogue.ts';
+import { isInTown } from '../src/data/schedules.ts';
+import { isWalkable } from '../src/logic/grid.ts';
+import { buildDowntownMap } from '../src/map/downtown.ts';
+import { interactableAt, readMap, withOnly } from '../src/map/tiled.ts';
+
+const WEEK = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
+const SPOT = { col: 42, row: 13 };
+
+describe('isInTown', () => {
+    it('brings the handyman on Tuesdays and Thursdays only, and has a line about the next visit for each', () => {
+        const days = WEEK.filter((day) => isInTown(HANDYMAN_KEY, day));
+
+        expect(days).toEqual(['TUE', 'THU']);
+        expect(Object.keys(HANDYMAN_NEXT_VISIT)).toEqual(days);
+    });
+
+    it('keeps everyone else in town all week', () => {
+        expect(WEEK.every((day) => isInTown('npc-jack', day))).toBe(true);
+    });
+});
+
+describe('withOnly', () => {
+    const info = readMap(buildDowntownMap());
+
+    it('leaves a free tile where someone is away, and changes nothing else', () => {
+        const without = withOnly(info, (npc) => isInTown(npc, 'MON'));
+
+        expect(isWalkable(without.grid, SPOT)).toBe(true);
+        expect(interactableAt(without, SPOT)).toBeUndefined();
+        expect(without.interactables).toHaveLength(info.interactables.length - 1);
+        expect(isWalkable(info.grid, SPOT)).toBe(false);
+    });
+
+    it('has the handyman block his tile when he is in town', () => {
+        const here = withOnly(info, (npc) => isInTown(npc, 'THU'));
+
+        expect(isWalkable(here.grid, SPOT)).toBe(false);
+        expect(interactableAt(here, SPOT)?.sideGameId).toBe('pipeBurst');
+    });
+});

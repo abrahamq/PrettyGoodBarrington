@@ -4,7 +4,9 @@
 // script's "great" ending (src/data/dialogue.ts).
 
 export const SIDE_GAMES = {
-    hedgeTrim: { name: 'Trim the GB', scene: 'HedgeTrim', greatScore: 1000 }
+    hedgeTrim: { name: 'Trim the GB', scene: 'HedgeTrim', greatScore: 1000 },
+    // The score of a round where the water stayed just low enough (PIPE_BURST.lowWaterPx in src/data/pipeBurst.ts).
+    pipeBurst: { name: 'Burst Pipe', scene: 'PipeBurst', greatScore: 581 }
 } as const;
 
 export type SideGameId = keyof typeof SIDE_GAMES;

@@ -1,14 +1,16 @@
 // What a night does to the save, and what the end-of-day screen (src/scenes/DayEnd.ts) shows about the day.
 // The player sleeps or passes out, and on rent night the rent is paid, or they are evicted.
+import { HANDYMAN_KEY } from '../art/people.ts';
 import { DAY } from '../data/day.ts';
 import type { MinigameKey } from '../data/shiftTimes.ts';
+import { isInTown } from '../data/schedules.ts';
 import { stopById } from '../data/stops.ts';
-import { fullWeekdayName, MINUTES_PER_DAY } from '../logic/clock.ts';
+import { fullWeekdayName, MINUTES_PER_DAY, weekdayName } from '../logic/clock.ts';
 import { isOpen } from '../logic/unlocks.ts';
 import { dayPay, passOut, payRent, sleepUntilMorning, startOverAfterEviction } from './progress.ts';
 import type { SaveData } from './save.ts';
 
-export type DayIcon = 'cone' | 'lollipop' | 'bowl' | 'friedEgg' | 'clippers' | 'note';
+export type DayIcon = 'cone' | 'lollipop' | 'bowl' | 'friedEgg' | 'clippers' | 'note' | 'wrench';
 
 export interface DayLine {
     icon: DayIcon;
@@ -52,7 +54,12 @@ export function endDay(save: SaveData, passedOut: boolean, rentCents: number): {
         report: {
             weekday: fullWeekdayName(day * MINUTES_PER_DAY),
             shops: SHOPS.map(({ minigame, stopId, icon }) => line(minigame, icon, stopById(stopId).sign, !isOpen(save.jobs, stopId))),
-            extras: [line('HedgeTrim', 'clippers', 'GB BUSH'), line('CurtainCall', 'note', stopById('mahaiwe').sign)],
+            extras: [
+                line('HedgeTrim', 'clippers', 'GB BUSH'),
+                line('CurtainCall', 'note', stopById('mahaiwe').sign),
+                // Only on the days that the handyman is in town.
+                ...(isInTown(HANDYMAN_KEY, weekdayName(day * MINUTES_PER_DAY)) ? [line('PipeBurst', 'wrench', 'BURST PIPE')] : [])
+            ],
             openingCents: Math.max(0, save.tips - dayPay(save)),
             lostCents: night.lostCents,
             closingCents: night.save.tips,

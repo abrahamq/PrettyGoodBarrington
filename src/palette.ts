@@ -461,7 +461,19 @@ export const SCENERY = {
     bizenRed: '#c8262c',
     bizenRedDark: '#8f1a1f',
     shoji: '#f2ead8',
-    shojiGrid: '#6a5238'
+    shojiGrid: '#6a5238',
+
+    // The basement in Burst Pipe
+    copper: '#c86f3c',
+    copperLight: '#eda56b',
+    copperDark: '#7a3b22',
+    basementBlock: '#8d7f77',
+    basementBlockLight: '#978981',
+    basementMortar: '#83766f',
+    basementFloor: '#4b4148',
+    flood: '#3f8bd8',
+    floodLight: '#6fb1ec',
+    floodShine: '#e3f3ff'
 } as const;
 
 const COLORS = { ...PALETTE, ...SCENERY };

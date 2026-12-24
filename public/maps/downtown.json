@@ -11,7 +11,7 @@
   "tilewidth": 16,
   "tileheight": 16,
   "nextlayerid": 7,
-  "nextobjectid": 32,
+  "nextobjectid": 33,
   "tilesets": [
     {
       "firstgid": 1,
@@ -2278,6 +2278,29 @@
         },
         {
           "id": 24,
+          "name": "npc-handyman",
+          "type": "npc",
+          "x": 672,
+          "y": 208,
+          "width": 16,
+          "height": 16,
+          "rotation": 0,
+          "visible": true,
+          "properties": [
+            {
+              "name": "npc",
+              "type": "string",
+              "value": "npc-handyman"
+            },
+            {
+              "name": "sideGameId",
+              "type": "string",
+              "value": "pipeBurst"
+            }
+          ]
+        },
+        {
+          "id": 25,
           "name": "start",
           "type": "spawn",
           "x": 560,
@@ -2288,7 +2311,7 @@
           "visible": true
         },
         {
-          "id": 25,
+          "id": 26,
           "name": "gb-hedge",
           "type": "sign",
           "x": 816,
@@ -2306,7 +2329,7 @@
           ]
         },
         {
-          "id": 26,
+          "id": 27,
           "name": "npc-jack",
           "type": "npc",
           "x": 928,
@@ -2341,7 +2364,7 @@
       "visible": true,
       "objects": [
         {
-          "id": 27,
+          "id": 28,
           "name": "RAILROAD ST",
           "type": "zone",
           "x": 208,
@@ -2352,7 +2375,7 @@
           "visible": true
         },
         {
-          "id": 28,
+          "id": 29,
           "name": "CASTLE ST",
           "type": "zone",
           "x": 0,
@@ -2363,7 +2386,7 @@
           "visible": true
         },
         {
-          "id": 29,
+          "id": 30,
           "name": "BRIDGE ST",
           "type": "zone",
           "x": 736,
@@ -2374,7 +2397,7 @@
           "visible": true
         },
         {
-          "id": 30,
+          "id": 31,
           "name": "RIVER WALK",
           "type": "zone",
           "x": 0,
@@ -2385,7 +2408,7 @@
           "visible": true
         },
         {
-          "id": 31,
+          "id": 32,
           "name": "MAIN ST",
           "type": "zone",
           "x": 0,
