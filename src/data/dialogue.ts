@@ -160,7 +160,7 @@ export const JOB_LINES: Record<Exclude<JobId, 'soco'>, JobLines> = {
         lockedAfter: {
             soco: 'Ice cream never had to get past a dog. Come back with more experience.',
             cocos: "Candy is a start. Get some time in a kitchen, then we'll talk.",
-            steam: "Noodles, huh? You're getting warmer. A couple more good shifts over there."
+            steam: "Noodles, huh? You're getting warmer. One good shift over there and we'll talk."
         },
         hired: 'You held your own at {steam}? Then you can carry a pie. You start now.'
     },
@@ -184,6 +184,40 @@ export const JOB_LINES: Record<Exclude<JobId, 'soco'>, JobLines> = {
             gbeats: '{gbeats}? Hm. You are fast. Now come back when you are fast and good.'
         },
         hired: 'You survived {gbeats}. Fine. Wash your hands.'
+    }
+};
+
+// What a shopkeeper says after a finished shift until the next shop has hired the player (src/logic/unlocks.ts): `good`
+// sends the player there, and `bad` is for a shift that was not good enough to open it. After that, and at the last
+// shop, the lines are `win` and `lose` in STOP_SCRIPTS. {pay} is what the shift paid (not at SoCo or GB Eats).
+export interface NextShopLines {
+    good: string[];
+    bad: string[];
+}
+
+export const NEXT_SHOP_LINES: Record<Exclude<JobId, 'bizen'>, NextShopLines> = {
+    soco: {
+        good: ['What a shift! The customers loved their cones.', 'I heard the candy place is hiring across the street. Tell them I sent you.'],
+        bad: ['Oof, sticky situation. Come back and try again!']
+    },
+    cocos: {
+        good: ['Nice shift! The customers paid {pay}.', "You've got quite a memory. I bet you would do well serving up some ramen."],
+        bad: ['That was ... not great. You should keep practicing your bagging.']
+    },
+    steam: {
+        good: ["That's some tasty ramen. You might be ready to toss some pizza."],
+        bad: ["Good try kid. You've definitely got some learning to do."]
+    },
+    baba: {
+        good: [
+            'Nice shift! The customers paid {pay}.',
+            "You're speedy, but I heard the line cooks at {gbeats} are insane... you should see if you can keep up."
+        ],
+        bad: ["Well, you're still new. I am sure you will pick it up eventually. Avoid those doggos."]
+    },
+    gbeats: {
+        good: ['Thanks for the help. Leo approves.', "I heard that uppity sushi place might be hiring, if you're looking for a few more shifts."],
+        bad: ['Boludos. You need more practice kid.']
     }
 };
 

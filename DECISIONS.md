@@ -372,3 +372,10 @@ A day took about 14 real minutes, so players could get bored before the week was
 
 1. **The GB bush (Monday, Wednesday, Friday), Burst Pipe (Tuesday, Thursday) and the junk truck (Saturday, Sunday) share one line on the end-of-day screen,** because each is played once a day and no two are out on the same day. The line shows the day's own job (`SIDE_JOBS` in `src/state/night.ts`). The junk truck's icon is a small road cone.
 2. **Baba Louie's has its own line with the shops, after Bizen,** every day. It was under EXTRAS, and only on a day with a shift there.
+
+## One good shift opens the next shop (2026-12-24, decided with Meghan)
+
+1. **One good shift, not two, opens the next shop.** This replaces the counts in the older entries. What makes a shift good has not changed.
+2. **After a shift, the shopkeeper points to the next shop,** in Meghan's words (`NEXT_SHOP_LINES` in `src/data/dialogue.ts`). A shift that was not good enough gets its own line, where Coco's, Steam and Baba Louie's used to say "Nice shift!" regardless.
+3. **The shopkeepers say this after every finished shift until the next shop hires the player,** then go back to their normal lines. Bizen is last, so its lines have not changed.
+4. **Previews still open every shop, but no longer skip the "hired" lines,** so all of this can be read there.
