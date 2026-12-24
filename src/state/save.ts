@@ -29,6 +29,12 @@ export interface DayWork {
     payCents: number;
 }
 
+// What the handyman charges for dragging the player home: the day's pay, and his share of it, in cents.
+export interface HandymanBill {
+    earnedCents: number;
+    feeCents: number;
+}
+
 export interface SaveData {
     version: typeof SAVE_VERSION;
     character: CharacterId;
@@ -46,6 +52,10 @@ export interface SaveData {
     today: Partial<Record<MinigameKey, DayWork>>;
     // Whether the player has seen the message about getting sleepy, which shows on the first night only.
     toldSleepy: boolean;
+    // The first night on the street: the handyman's bill, until the player has read his letter in the morning.
+    handymanBill: HandymanBill | null;
+    // Whether that first bill is paid. After it, the end-of-day screen takes his fee.
+    handymanPaid: boolean;
     // The player's level at Coco's Candy Shop (1-6), kept between visits.
     candyLevel: number;
     // Perfect bags so far toward the next level at Coco's (0-4), kept between visits.
@@ -81,6 +91,8 @@ export function newSave(character: CharacterId = DEFAULT_CHARACTER): SaveData {
         letterRead: false,
         today: {},
         toldSleepy: false,
+        handymanBill: null,
+        handymanPaid: false,
         candyLevel: 1,
         candyPerfects: 0,
         scoopLevel: 1,
@@ -165,6 +177,12 @@ function readVersion1(stored: Record<string, unknown>): SaveData {
     }
 
     save.toldSleepy = stored.toldSleepy === true;
+    save.handymanPaid = stored.handymanPaid === true;
+
+    const bill = stored.handymanBill;
+    if (isRecord(bill) && isCents(bill.earnedCents) && isCents(bill.feeCents)) {
+        save.handymanBill = { earnedCents: bill.earnedCents, feeCents: bill.feeCents };
+    }
 
     if (typeof stored.candyLevel === 'number') {
         save.candyLevel = playerLevel(stored.candyLevel);
@@ -226,6 +244,10 @@ function readJobs(stored: unknown): Jobs {
     jobs.hired = Array.isArray(stored.hired) ? stored.hired.filter(isJobId) : [];
 
     return jobs;
+}
+
+function isCents(value: unknown): value is number {
+    return typeof value === 'number' && Number.isInteger(value) && value >= 0;
 }
 
 function isPosition(value: unknown): value is Position {
