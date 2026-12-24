@@ -1,5 +1,5 @@
-// UI scene: runs on top of the Overworld and holds the HUD (street name at the top left; clock and money at the top right,
-// with the pause button next to the weekday), the dialogue box, the letters, the handyman's bill, and, on touch screens, the joystick and A button.
+// UI scene: runs on top of the Overworld and holds the HUD (street name at the top left, with the pause tab
+// hanging below it; clock and money at the top right), the dialogue box, the letters, the handyman's bill, and, on touch screens, the joystick and A button.
 // The pause button or the P key opens the Pause scene.
 // The Overworld asks it to show dialogue and checks isBusy() before it moves the player.
 import { Scene, type Types } from 'phaser';
@@ -12,7 +12,7 @@ import { colorNumber } from '../palette.ts';
 import { DialogueBox, type DialogueRequest } from '../ui/DialogueBox.ts';
 import { HandymanFee, type HandymanFeeOptions } from '../ui/HandymanFee.ts';
 import { Letter, type LetterOptions } from '../ui/Letter.ts';
-import { Panel } from '../ui/Panel.ts';
+import { Panel, PANEL_BORDER } from '../ui/Panel.ts';
 import { TouchControls } from '../ui/TouchControls.ts';
 import { addPixelText, pixelTextWidth } from '../ui/text.ts';
 
@@ -29,10 +29,11 @@ const CLOCK_WIDTH = PADDING + pixelTextWidth(LONGEST_TIME) + 10 + pixelTextWidth
 const CLOCK = { x: GAME_WIDTH - MARGIN - CLOCK_WIDTH, y: MARGIN, width: CLOCK_WIDTH, height: BOX_HEIGHT };
 const MONEY_RIGHT = CLOCK.x + CLOCK.width - PADDING;
 const MONEY_Y = CLOCK.y + (CLOCK.height - 8) / 2;
-const PAUSE = { x: CLOCK.x + PADDING + pixelTextWidth('SAT') + 6, y: CLOCK.y + PADDING - 1, width: 15, height: 10 };
-const PAUSE_BAR = { width: 3, height: 6, gap: 3 };
-// The icon is too small for a thumb, so the day and time side of the clock box takes the tap.
-const PAUSE_TAP = { x: CLOCK.x, y: CLOCK.y, width: PADDING + pixelTextWidth(LONGEST_TIME) + 5, height: CLOCK.height };
+// The pause tab tucks under the bottom border of the street name box.
+const PAUSE = { x: LOCATION.x + 6, y: LOCATION.y + LOCATION.height - PANEL_BORDER, width: 30, height: 23 };
+const PAUSE_BAR = { width: 3, height: 9, gap: 4 };
+// The tab is small for a thumb, so the tap area reaches past it on the left, right and bottom.
+const PAUSE_TAP = { x: 0, y: LOCATION.y + LOCATION.height, width: PAUSE.x + PAUSE.width + 8, height: PAUSE.height + 8 };
 
 export class UI extends Scene {
     private dialogue?: DialogueBox;
@@ -55,6 +56,8 @@ export class UI extends Scene {
         this.letter = undefined;
         this.fee = undefined;
 
+        // Made before the street name box, so the box draws over the tab's top edge.
+        this.pauseParts = addPauseTab(this, () => this.openPause());
         new Panel(this, LOCATION.x, LOCATION.y, LOCATION.width, LOCATION.height, { shadow: true });
         this.locationText = addPixelText(this, LOCATION.x + PADDING, LOCATION.y + PADDING, '', 'ink');
 
@@ -63,7 +66,6 @@ export class UI extends Scene {
         this.timeLabel = addPixelText(this, CLOCK.x + PADDING, CLOCK.y + PADDING + LINE_HEIGHT, '', 'ink');
         this.moneyLabel = addPixelText(this, MONEY_RIGHT, MONEY_Y, '', 'ink');
 
-        this.pauseParts = addPauseButton(this, () => this.openPause());
         this.input.keyboard?.on('keydown-P', this.openPause, this);
         this.events.on('pause', this.letGoOfStick, this);
         this.events.once('shutdown', () => this.events.off('pause', this.letGoOfStick, this));
@@ -161,15 +163,14 @@ interface PausePart {
     setVisible(visible: boolean): void;
 }
 
-function addPauseButton(scene: Scene, onPress: () => void): PausePart[] {
+function addPauseTab(scene: Scene, onPress: () => void): PausePart[] {
+    const tab = new Panel(scene, PAUSE.x, PAUSE.y, PAUSE.width, PAUSE.height, { shadow: true });
     const barsWidth = PAUSE_BAR.width * 2 + PAUSE_BAR.gap;
     const left = PAUSE.x + (PAUSE.width - barsWidth) / 2;
-    const top = PAUSE.y + (PAUSE.height - PAUSE_BAR.height) / 2;
-    const ink = colorNumber('ink');
-    const frame = scene.add.rectangle(PAUSE.x, PAUSE.y, PAUSE.width, PAUSE.height, ink).setOrigin(0);
-    const face = scene.add.rectangle(PAUSE.x + 1, PAUSE.y + 1, PAUSE.width - 2, PAUSE.height - 2, colorNumber('whiteCream')).setOrigin(0);
+    // Centered in the part of the tab that shows below the street name box.
+    const top = PAUSE.y + PANEL_BORDER + Math.floor((PAUSE.height - PANEL_BORDER * 2 - PAUSE_BAR.height) / 2);
     const bars = [left, left + PAUSE_BAR.width + PAUSE_BAR.gap].map((x) =>
-        scene.add.rectangle(x, top, PAUSE_BAR.width, PAUSE_BAR.height, ink).setOrigin(0)
+        scene.add.rectangle(x, top, PAUSE_BAR.width, PAUSE_BAR.height, colorNumber('ink')).setOrigin(0)
     );
     const tap = scene.add.zone(PAUSE_TAP.x, PAUSE_TAP.y, PAUSE_TAP.width, PAUSE_TAP.height)
         .setOrigin(0)
@@ -180,5 +181,5 @@ function addPauseButton(scene: Scene, onPress: () => void): PausePart[] {
         onPress();
     });
 
-    return [frame, face, ...bars, tap];
+    return [tab, ...bars, tap];
 }
