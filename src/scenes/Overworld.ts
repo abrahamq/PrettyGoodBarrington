@@ -27,8 +27,9 @@ import { interactableAt, readMap, withOnly, zoneLabelAt, type Interactable, type
 import { TILESET_NAME } from '../map/tileset.ts';
 import { colorHex, colorNumber, type ColorName } from '../palette.ts';
 import {
-    applyCandyShopResult, applyNoodleShopResult, applyResult, applySideGameResult, isCandyShopResult, isMinigameResult, isNoodleShopResult,
-    isSideGameResult, playedToday, type CandyShopResult, type MinigameResult, type NoodleShopResult, type SideGameResult
+    applyCandyShopResult, applyNoodleShopResult, applyResult, applySideGameResult, applySushiBarResult, isCandyShopResult, isMinigameResult, isNoodleShopResult,
+    isSideGameResult, isSushiBarResult, playedToday, type CandyShopResult, type MinigameResult, type NoodleShopResult, type SideGameResult,
+    type SushiBarResult
 } from '../state/progress.ts';
 import type { SaveData } from '../state/save.ts';
 import { loadAccount } from '../state/account.ts';
@@ -46,6 +47,7 @@ interface OverworldData {
     sideGameResult?: unknown;
     candyShopResult?: unknown;
     noodleShopResult?: unknown;
+    sushiBarResult?: unknown;
     // The morning after a night: the money lost if the player passed out, or null if they slept.
     night?: { lostCents: number | null };
 }
@@ -127,6 +129,13 @@ export class Overworld extends Scene {
             saveGame(this.save);
         }
 
+        const sushiBarResult = isSushiBarResult(data?.sushiBarResult) ? data.sushiBarResult : undefined;
+        if (sushiBarResult) {
+            this.save = applySushiBarResult(this.save, sushiBarResult);
+            startSession(this, this.save);
+            saveGame(this.save);
+        }
+
         // Read again each time the street opens, so the people with schedules (src/data/schedules.ts) come and go.
         const today = weekdayName(this.save.dayMinutes);
         this.info = withOnly(readMap(this.cache.tilemap.get(MAP_KEY).data as TiledMap), (npc) => isInTown(npc, today));
@@ -167,6 +176,9 @@ export class Overworld extends Scene {
             }
             if (noodleShopResult) {
                 this.showShopPayLine('steam', noodleShopResult);
+            }
+            if (sushiBarResult) {
+                this.showShopPayLine('bizen', sushiBarResult);
             }
             if (isNewRun) {
                 this.wakeUp(() => this.showLetter());
@@ -491,8 +503,8 @@ export class Overworld extends Scene {
         }
     }
 
-    // Quitting gets no line. The line at Coco's and Steam names the pay.
-    private showShopPayLine(stopId: 'cocos' | 'steam', result: CandyShopResult | NoodleShopResult): void {
+    // Quitting gets no line. The line at Coco's, Steam and Bizen names the pay.
+    private showShopPayLine(stopId: 'cocos' | 'steam' | 'bizen', result: CandyShopResult | NoodleShopResult | SushiBarResult): void {
         const script = STOP_SCRIPTS[stopId];
 
         if (result.finished && script.kind === 'playable') {
@@ -525,7 +537,7 @@ export class Overworld extends Scene {
         this.leave();
         startShift(this, sceneKey);
         // Coco's and Scoop Stack start at the player's saved level there; the other games ignore it.
-        // So do Steam and GB Eats, and all four also get the progress toward the next level.
+        // So do Steam, GB Eats and Bizen, and all five also get the progress toward the next level.
         this.scene.start(sceneKey, { stopId, ...this.savedLevel(stopId) });
     }
 
@@ -540,6 +552,8 @@ export class Overworld extends Scene {
                 return { level: this.save.noodleLevel, progress: this.save.noodlePerfects };
             case 'gbeats':
                 return { level: this.save.breakfastLevel, progress: this.save.breakfastTips };
+            case 'bizen':
+                return { level: this.save.sushiLevel, progress: this.save.sushiPerfects };
             default:
                 return {};
         }

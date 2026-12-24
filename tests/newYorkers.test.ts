@@ -6,12 +6,14 @@ import { CANDY_SHOP } from '../src/data/candyShop.ts';
 import type { DayKind } from '../src/data/newYorkers.ts';
 import { NOODLE_SHOP } from '../src/data/noodleShop.ts';
 import { SCOOP_SHIFT } from '../src/data/scoopShift.ts';
+import { SUSHI_BAR } from '../src/data/sushiBar.ts';
 import { newBreakfast } from '../src/logic/breakfast.ts';
 import { advanceShift, newScoopShift, settleCone } from '../src/logic/scoopShift.ts';
 import { newCandyShop, updateCandyShop } from '../src/logic/candyShop.ts';
 import { dayKind } from '../src/logic/day.ts';
 import { newTicket } from '../src/logic/noodleShop.ts';
 import { random } from '../src/logic/random.ts';
+import { newOrder } from '../src/logic/sushiBar.ts';
 
 const ROUNDS = 6000;
 
@@ -67,6 +69,17 @@ const SHOPS: Record<string, { top: number; customers: Customers }> = {
         top: BREAKFAST.levels.length,
         customers: (day, level) => Array.from({ length: ROUNDS / 2 }, (_unused, seed) =>
             newBreakfast(seed * 7919, { level, day }).tickets.map((ticket) => ticket.newYorker)).flat()
+    },
+    bizen: {
+        top: SUSHI_BAR.levels.length,
+        customers: (day, level) => {
+            let seed = 7;
+            return Array.from({ length: ROUNDS }, () => {
+                const [order, next] = newOrder(seed, day, level);
+                seed = next;
+                return order.newYorker;
+            });
+        }
     }
 };
 

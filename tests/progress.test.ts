@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { addShift, noJobs } from '../src/logic/unlocks.ts';
 import {
-    addPay, dayPay, applyCandyShopResult, applyNoodleShopResult, applyResult, applySideGameResult, isCandyShopResult, isMinigameResult, isSideGameResult,
+    addPay, dayPay, applyCandyShopResult, applyNoodleShopResult, applyResult, applySideGameResult, applySushiBarResult, isCandyShopResult, isMinigameResult, isSideGameResult, isSushiBarResult,
     leaderboardProgress, passOut, payRent, sleepUntilMorning, startOverAfterEviction
 } from '../src/state/progress.ts';
 import { newSave } from '../src/state/save.ts';
@@ -234,5 +234,31 @@ describe('applyCandyShopResult', () => {
         expect(isCandyShopResult({ level: 2, perfects: 1, payCents: 300, finished: true, good: true })).toBe(true);
         expect(isCandyShopResult({ stopId: 'cocos', passed: false, score: 0 })).toBe(false);
         expect(isCandyShopResult(undefined)).toBe(false);
+    });
+});
+
+describe('applySushiBarResult', () => {
+    const result = { level: 3, perfects: 4, payCents: 4500, finished: true };
+
+    it('keeps the level and the perfect rolls, and counts a shift only when it was finished', () => {
+        const before = newSave();
+        expect(applySushiBarResult(before, result))
+            .toEqual({ ...before, sushiLevel: 3, sushiPerfects: 4, jobs: addShift(before.jobs, 'bizen', true) });
+        expect(applySushiBarResult(before, { ...result, finished: false }).jobs).toEqual(before.jobs);
+    });
+
+    it('knows its own result', () => {
+        expect(isSushiBarResult(result)).toBe(true);
+        expect(isSushiBarResult({ ...result, level: 'x' })).toBe(false);
+    });
+});
+
+describe('a shift at GB Eats', () => {
+    it('counts as good only when it was played to the end with enough tipped plates', () => {
+        const shift = { stopId: 'gbeats', score: 9 } as const;
+        const good = applyResult(newSave(), { ...shift, passed: true, finished: true });
+        expect(good.jobs.worked.gbeats).toEqual({ shifts: 1, good: 1 });
+        expect(applyResult(good, { ...shift, passed: false, finished: true }).jobs.worked.gbeats).toEqual({ shifts: 2, good: 1 });
+        expect(applyResult(good, { ...shift, passed: false, finished: false }).jobs).toEqual(good.jobs);
     });
 });

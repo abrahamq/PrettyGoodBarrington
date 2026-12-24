@@ -73,7 +73,17 @@ export const STOP_SCRIPTS: Record<StopId, StopScript> = {
         lose: ['The crowd wanted more. Come back tomorrow for an encore!']
     },
     baba: { kind: 'stub', speaker: 'PIZZA MAKER', text: ['Our dough toss contest is still rising. Come back soon!'] },
-    bizen: { kind: 'stub', speaker: 'SUSHI CHEF', text: ["{bizen}'s sushi counter isn't open yet. Come back soon!"] },
+    // After a full shift the sushi chef says `win`, with {pay} filled in; quitting gets no line.
+    bizen: {
+        kind: 'playable',
+        speaker: 'SUSHI CHEF',
+        intro: ['Welcome to {bizen}. Learn the recipes, roll slowly, and cut evenly. The book is there if you forget. You will forget.'],
+        again: ['The rice is ready. Are you?'],
+        accept: "LET'S ROLL",
+        decline: 'NOT NOW',
+        win: ['Clean cuts. The customers paid {pay}.'],
+        lose: ['Come back for another shift any time.']
+    },
     coop: { kind: 'stub', speaker: 'GROCER', text: ["We're still stocking this aisle. Come back soon!"] },
     // After a full shift the candy maker says `win`, with {pay} filled in; quitting gets no line.
     cocos: {
@@ -108,7 +118,7 @@ export const FIRST_FRIDAY_LINES: Partial<Record<StopId, string>> = {
     gbeats: '*grumble*...New Yorkers... *grumble* .... think they own the place ... always changing the goddamn menu ... get ready.',
     mahaiwe: 'We have a full house of New Yorkers tonight! One of them said we are almost as good as Broadway. Almost!',
     baba: 'Six New Yorkers came in today. All six folded their slice and told me it was the water.',
-    bizen: 'New Yorkers all day. Every one of them asked if the fish was flown in from Tokyo.',
+    bizen: 'Those New Yorkers, they love their sushi.',
     coop: 'The New Yorkers are up for the weekend. We are already out of oat milk.'
 };
 
@@ -139,6 +149,16 @@ export const JOB_LINES: Record<Exclude<JobId, 'soco'>, JobLines> = {
             cocos: "Putting candy into a bag is even less of a real job than scooping ice cream. Come back when you've been in a real kitchen."
         },
         hired: "You've worked in a kitchen before? You're hired!"
+    },
+    bizen: {
+        locked: 'No. The knives are sharp and you have never had a job.',
+        lockedAfter: {
+            soco: 'Ice cream. You cut nothing. You scoop.',
+            cocos: 'Candy goes in a bag. That is not a skill. That is a bag.',
+            steam: 'Noodles. Closer. But they gave you a ladle. I would have to give you a knife.',
+            gbeats: '{gbeats}? Hm. You are fast. Now come back when you are fast and good.'
+        },
+        hired: 'You survived {gbeats}. Fine. Wash your hands.'
     }
 };
 

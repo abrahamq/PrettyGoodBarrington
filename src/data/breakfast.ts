@@ -47,6 +47,8 @@ export const BREAKFAST = {
     ],
     // Tipped plates in a row to reach the next level.
     tipsToLevelUp: 3,
+    // A shift with at least this many tipped plates is a good shift, which counts toward opening the next shop.
+    tipsForGoodShift: 6,
     taxiMarks: 10,
     walkOutFlashSec: 5,
     flashStepSec: 0.25,

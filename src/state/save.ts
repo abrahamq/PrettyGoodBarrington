@@ -11,6 +11,7 @@ import { noodlePlayerLevel, savedPerfectBowls } from '../logic/noodleShop.ts';
 import { pipePlayerLevel } from '../logic/pipeBurst.ts';
 import { firstRentDue } from '../logic/rent.ts';
 import { savedGoodCones, scoopPlayerLevel } from '../logic/scoopShift.ts';
+import { savedPerfectRolls, sushiPlayerLevel } from '../logic/sushiBar.ts';
 import { everyJob, isJobId, noJobs, type Jobs } from '../logic/unlocks.ts';
 import { browserStore, isRecord, readJson, removeKey, writeJson, type KeyValueStore } from './storage.ts';
 
@@ -60,6 +61,9 @@ export interface SaveData {
     // The player's level at GB Eats (1-5), and the tipped plates in a row toward the next one (0-2), kept between visits.
     breakfastLevel: number;
     breakfastTips: number;
+    // The player's level at Bizen (1-5), and the perfect rolls so far toward the next one (0-5), kept between visits.
+    sushiLevel: number;
+    sushiPerfects: number;
     // The player's level at Burst Pipe (1-4), for the handyman's next visit.
     pipeLevel: number;
     // The shifts worked at each shop, which open the next ones, and the shops that have hired the player.
@@ -89,6 +93,8 @@ export function newSave(character: CharacterId = DEFAULT_CHARACTER): SaveData {
         noodlePerfects: 0,
         breakfastLevel: 1,
         breakfastTips: 0,
+        sushiLevel: 1,
+        sushiPerfects: 0,
         pipeLevel: 1,
         jobs: noJobs(),
         lastPosition: null
@@ -196,6 +202,14 @@ function readVersion1(stored: Record<string, unknown>): SaveData {
 
     if (typeof stored.breakfastTips === 'number') {
         save.breakfastTips = savedTipsInARow(stored.breakfastTips);
+    }
+
+    if (typeof stored.sushiLevel === 'number') {
+        save.sushiLevel = sushiPlayerLevel(stored.sushiLevel);
+    }
+
+    if (typeof stored.sushiPerfects === 'number') {
+        save.sushiPerfects = savedPerfectRolls(stored.sushiPerfects);
     }
 
     if (typeof stored.pipeLevel === 'number') {

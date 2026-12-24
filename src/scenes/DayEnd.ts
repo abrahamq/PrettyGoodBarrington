@@ -29,8 +29,6 @@ const STARS = [[30, 30], [62, 84], [24, 150], [70, 206], [446, 40], [418, 110], 
 const SLIDE = [100, 600];
 const FIRST_ROW = 800;
 const ROW_GAP = 500;
-const EXTRAS_AT = 2800;
-const FIRST_EXTRA = 3100;
 const COUNT_MS = 1100;
 const FADE_MS = 500;
 
@@ -75,15 +73,20 @@ export class DayEnd extends Scene {
         this.steps.push((ms) => this.cameras.main.setScroll(0, -Math.round(280 * (1 - smooth(part(SLIDE, ms))))));
 
         const passedOut = report.lostCents > 0;
-        // A night on the street and the handyman's visit each add a row, so the rows move closer together.
-        const rowHeight = [19, 16, 15][Number(passedOut) + Number(report.extras.length > 2)];
-        const extrasDoneAt = FIRST_EXTRA + report.extras.length * ROW_GAP;
-        const extrasY = PANEL.y + 38 + report.shops.length * rowHeight;
-        report.shops.forEach((line, i) => this.addRow(line, PANEL.y + 37 + i * rowHeight, FIRST_ROW + i * ROW_GAP));
-        this.addExtrasHeader(extrasY);
-        report.extras.forEach((line, i) => this.addRow(line, extrasY + 16 + i * rowHeight, FIRST_EXTRA + i * ROW_GAP));
+        // A night on the street and the handyman's visit each add a row, so the rows move closer together. With both,
+        // the EXTRAS line gives up some of its space too.
+        const moreRows = Number(passedOut) + Number(report.extras.length > 2);
+        const rowHeight = [18, 16, 14][moreRows];
+        const [headerGap, extrasGap] = moreRows === 2 ? [34, 13] : [38, 16];
+        const extrasAt = FIRST_ROW + report.shops.length * ROW_GAP;
+        const firstExtra = extrasAt + 300;
+        const extrasDoneAt = firstExtra + report.extras.length * ROW_GAP;
+        const extrasY = PANEL.y + headerGap + report.shops.length * rowHeight;
+        report.shops.forEach((line, i) => this.addRow(line, PANEL.y + headerGap - 1 + i * rowHeight, FIRST_ROW + i * ROW_GAP));
+        this.addExtrasHeader(extrasY, extrasAt);
+        report.extras.forEach((line, i) => this.addRow(line, extrasY + extrasGap + i * rowHeight, firstExtra + i * ROW_GAP));
         if (passedOut) {
-            const y = extrasY + 16 + report.extras.length * rowHeight;
+            const y = extrasY + extrasGap + report.extras.length * rowHeight;
             this.showAt(extrasDoneAt, addPixelText(this, LEFT + 24, y, 'PASSED OUT', 'red'), this.addRight(y, `-${formatDollars(report.lostCents)}`, 'red'));
         }
 
@@ -183,9 +186,9 @@ export class DayEnd extends Scene {
         }
     }
 
-    private addExtrasHeader(y: number): void {
+    private addExtrasHeader(y: number, atMs: number): void {
         this.showAt(
-            EXTRAS_AT,
+            atMs,
             addPixelText(this, LEFT, y, 'EXTRAS', 'brick'),
             this.add.rectangle(LEFT + 54, y + 3, 222, 2, colorNumber('parchment')).setOrigin(0)
         );
