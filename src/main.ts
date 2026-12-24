@@ -21,6 +21,7 @@ import { ScoopStack } from './scenes/minigames/ScoopStack.ts';
 import { SushiBar } from './scenes/minigames/SushiBar.ts';
 import { Options } from './scenes/Options.ts';
 import { Overworld } from './scenes/Overworld.ts';
+import { Pause } from './scenes/Pause.ts';
 import { Title } from './scenes/Title.ts';
 import { UI } from './scenes/UI.ts';
 
@@ -46,6 +47,7 @@ const config: Phaser.Types.Core.GameConfig = {
         CharacterSelect,
         Overworld,
         UI,
+        Pause,
         DayEnd,
         ScoopStack,
         BreakfastRush,

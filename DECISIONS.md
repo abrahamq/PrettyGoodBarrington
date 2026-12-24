@@ -372,3 +372,10 @@ A day took about 14 real minutes, so players could get bored before the week was
 
 1. **The GB bush (Monday, Wednesday, Friday), Burst Pipe (Tuesday, Thursday) and the junk truck (Saturday, Sunday) share one line on the end-of-day screen,** because each is played once a day and no two are out on the same day. The line shows the day's own job (`SIDE_JOBS` in `src/state/night.ts`). The junk truck's icon is a small road cone.
 2. **Baba Louie's has its own line with the shops, after Bizen,** every day. It was under EXTRAS, and only on a day with a shift there.
+
+## Pause button (2026-12-24)
+
+1. **A pause button sits on the street HUD, left of the clock box.** A tap on it, or the P key, opens the pause menu (`src/scenes/Pause.ts`). The button hides while a letter or a bill covers the screen; the P key still works then.
+2. **The pause menu has RESUME and QUIT TO TITLE.** Escape, Backspace or P also resumes. QUIT TO TITLE saves first, the same as Escape on the street.
+3. **Everything on the street stands still:** the clock, the walkers and the dialogue. The Pause scene pauses the Overworld and UI scenes.
+4. **Minigames have no pause.** Each one keeps its [B] QUIT button. Curtain Call follows the audio clock, so a pause there needs its own design.

@@ -582,7 +582,7 @@ export class Overworld extends Scene {
         }
     }
 
-    private backToTitle(): void {
+    backToTitle(): void {
         this.leave();
         this.scene.start('Title');
     }

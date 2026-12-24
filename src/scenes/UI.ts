@@ -1,5 +1,6 @@
-// UI scene: runs on top of the Overworld and holds the HUD (street name at the top left; clock and money at
-// the top right), the dialogue box, the letters, the handyman's bill, and, on touch screens, the joystick and A button.
+// UI scene: runs on top of the Overworld and holds the HUD (street name at the top left; the pause button, clock
+// and money at the top right), the dialogue box, the letters, the handyman's bill, and, on touch screens, the joystick and A button.
+// The pause button or the P key opens the Pause scene.
 // The Overworld asks it to show dialogue and checks isBusy() before it moves the player.
 import { Scene } from 'phaser';
 import { clockText } from '../logic/clock.ts';
@@ -7,6 +8,8 @@ import type { Direction } from '../logic/grid.ts';
 import { GAME_WIDTH } from '../layout.ts';
 import { formatDollars } from '../logic/money.ts';
 import { currentSave } from '../state/session.ts';
+import { colorNumber } from '../palette.ts';
+import { Button } from '../ui/Button.ts';
 import { DialogueBox, type DialogueRequest } from '../ui/DialogueBox.ts';
 import { HandymanFee, type HandymanFeeOptions } from '../ui/HandymanFee.ts';
 import { Letter, type LetterOptions } from '../ui/Letter.ts';
@@ -27,12 +30,16 @@ const CLOCK_WIDTH = PADDING + pixelTextWidth(LONGEST_TIME) + 10 + pixelTextWidth
 const CLOCK = { x: GAME_WIDTH - MARGIN - CLOCK_WIDTH, y: MARGIN, width: CLOCK_WIDTH, height: BOX_HEIGHT };
 const MONEY_RIGHT = CLOCK.x + CLOCK.width - PADDING;
 const MONEY_Y = CLOCK.y + (CLOCK.height - 8) / 2;
+const PAUSE_SIZE = 26;
+const PAUSE = { x: CLOCK.x - 6 - PAUSE_SIZE, y: MARGIN, size: PAUSE_SIZE };
+const PAUSE_BAR = { width: 3, height: 10, gap: 4 };
 
 export class UI extends Scene {
     private dialogue?: DialogueBox;
     private controls?: TouchControls;
     private letter?: Letter;
     private fee?: HandymanFee;
+    private pauseParts: PausePart[] = [];
     private locationText!: Phaser.GameObjects.Text;
     private dayLabel!: Phaser.GameObjects.Text;
     private timeLabel!: Phaser.GameObjects.Text;
@@ -56,6 +63,11 @@ export class UI extends Scene {
         this.timeLabel = addPixelText(this, CLOCK.x + PADDING, CLOCK.y + PADDING + LINE_HEIGHT, '', 'ink');
         this.moneyLabel = addPixelText(this, MONEY_RIGHT, MONEY_Y, '', 'ink');
 
+        this.pauseParts = addPauseButton(this, () => this.openPause());
+        this.input.keyboard?.on('keydown-P', this.openPause, this);
+        this.events.on('pause', this.letGoOfStick, this);
+        this.events.once('shutdown', () => this.events.off('pause', this.letGoOfStick, this));
+
         if (this.sys.game.device.input.touch) {
             this.input.addPointer(Math.max(0, 2 - this.input.manager.pointersTotal));
             this.controls = new TouchControls(this);
@@ -69,6 +81,7 @@ export class UI extends Scene {
         this.letter?.update(deltaMs);
         this.fee?.update(deltaMs);
         this.controls?.setVisible(!this.isBusy());
+        this.setPauseVisible(!this.isLetterOpen());
         this.refreshClock();
     }
 
@@ -112,6 +125,21 @@ export class UI extends Scene {
         return this.controls?.takeAction() ?? false;
     }
 
+    private openPause(): void {
+        this.scene.launch('Pause');
+    }
+
+    // A finger that lifts while the scene is paused sends no pointerup here.
+    private letGoOfStick(): void {
+        this.controls?.letGo();
+    }
+
+    private setPauseVisible(visible: boolean): void {
+        for (const part of this.pauseParts) {
+            part.setVisible(visible);
+        }
+    }
+
     private refreshClock(): void {
         const save = currentSave(this);
         const [day, time] = clockText(save.dayMinutes).split(/\s+/);
@@ -127,4 +155,20 @@ export class UI extends Scene {
             this.moneyLabel.setText(money).setX(MONEY_RIGHT - pixelTextWidth(money));
         }
     }
+}
+
+interface PausePart {
+    setVisible(visible: boolean): void;
+}
+
+function addPauseButton(scene: Scene, onPress: () => void): PausePart[] {
+    const button = new Button(scene, PAUSE.x, PAUSE.y, PAUSE.size, PAUSE.size, '', 'secondary', onPress);
+    const barsWidth = PAUSE_BAR.width * 2 + PAUSE_BAR.gap;
+    const left = PAUSE.x + (PAUSE.size - barsWidth) / 2;
+    const top = PAUSE.y + (PAUSE.size - 2 - PAUSE_BAR.height) / 2;
+    const bars = [left, left + PAUSE_BAR.width + PAUSE_BAR.gap].map((x) =>
+        scene.add.rectangle(Math.round(x), Math.round(top), PAUSE_BAR.width, PAUSE_BAR.height, colorNumber('ink')).setOrigin(0)
+    );
+
+    return [button, ...bars];
 }

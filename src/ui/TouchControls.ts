@@ -104,7 +104,7 @@ export class TouchControls {
         this.direction = stickDirection(dx, dy, this.direction);
     }
 
-    private letGo(): void {
+    letGo(): void {
         this.grip = null;
         this.direction = null;
         this.knob.setPosition(this.base.x, this.base.y);
