@@ -38,3 +38,14 @@ Update 2026-12-23: the good cones toward the next level now carry over between s
 ## One-minute shifts (2026-12-23)
 
 Meghan asked for Scoop Stack shifts to last 1 minute instead of 2, like Coco's. Passing the shift now takes 3 good cones instead of 6, half as many for half the time. She also asked for slightly bigger hit boxes: a scoop now stays on if it lands within 13.5 px of the scoop below, up from 12.25 (about 10% more forgiving). The neat bonus window (3.5 px) and the topple and sway numbers are unchanged. A shift now takes 1 game hour on the day clock instead of 2 (`src/data/shiftTimes.ts`).
+
+## First-shift hints (2026-12-23)
+
+Meghan tried a practice cone with pop-ups and dropped it as too much. Instead, a small hand and a few words teach during the real first shift, until the player has worked one shift to the end:
+
+1. Under the board, a hand points up at it: CHOOSE FLAVOR. The first customer is a local who doesn't start with vanilla, which is already picked.
+2. In the same spot: TAP TO DROP, until a scoop has landed. The clock and the customer's patience wait for the first drop.
+3. The hand points at the teal strip: CUSTOMERS WILL WALK OUT IF YOU DON'T FINISH THE ORDER IN TIME.
+4. After the first finished cone the next customer is a New Yorker, and the hand points at the taxi tape: NEW YORKERS HAVE LESS PATIENCE.
+
+The game holds still for 3 and 4 until a tap, or 7 seconds. `src/ui/HandSign.ts` draws the hand and the words, here and at Steam.

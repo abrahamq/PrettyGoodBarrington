@@ -3,8 +3,8 @@
 import { describe, expect, it } from 'vitest';
 import { INGREDIENTS, NOODLE_SHOP, type IngredientId } from '../src/data/noodleShop.ts';
 import {
-    dropIngredient, gradeName, isTight, newNoodleShop, newTicket, pourQuality, pullPeriodMs, pullThreshold, scoreBowl,
-    slotAt, slotLeft, streamInBowl, stretchOf, tapPull, updateNoodleShop, wantedItems, type Bowl, type NoodleShopState,
+    dropIngredient, gradeName, hangTicket, isTight, newNoodleShop, newTicket, pourQuality, pullPeriodMs, pullThreshold, scoreBowl,
+    slotAt, slotLeft, streamInBowl, stretchOf, tapPull, updateNoodleShop, wantedItems, withoutHurry, type Bowl, type NoodleShopState,
     type Ticket
 } from '../src/logic/noodleShop.ts';
 
@@ -302,5 +302,21 @@ describe('customers and the shift', () => {
     it('starts at the saved level with the saved perfect bowls', () => {
         const { level, perfects } = newNoodleShop(1, 'weekday', 4, 2);
         expect([level, perfects]).toEqual([4, 2]);
+    });
+});
+
+describe('the first shift', () => {
+    it('hangs a regular or a New Yorker right away, and New Yorkers wait less', () => {
+        const local = hangTicket(newNoodleShop(1), false).ticket!;
+        const newYorker = hangTicket(newNoodleShop(1), true).ticket!;
+        expect([local.nyVisitor, local.patienceLeftMs]).toEqual([false, NOODLE_SHOP.patienceMs]);
+        expect([newYorker.nyVisitor, newYorker.patienceLeftMs]).toEqual([true, NOODLE_SHOP.nyPatienceMs]);
+        expect(NOODLE_SHOP.nyPatienceMs).toBeLessThan(NOODLE_SHOP.patienceMs);
+    });
+
+    it('does not run the clock or the patience down while there is no hurry', () => {
+        const state = withoutHurry(run(hangTicket(newNoodleShop(1), false), 5000));
+        expect(state.shiftLeftMs).toBe(NOODLE_SHOP.shiftMs);
+        expect(state.ticket!.patienceLeftMs).toBe(NOODLE_SHOP.patienceMs);
     });
 });

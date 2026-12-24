@@ -4,6 +4,8 @@
 //   pull: tap (or press Space) when the dough goes tight and TAP shows.
 //   pour: hold anywhere (or hold Space) to push the jug right; let go and it drifts left.
 //   top:  tap an ingredient in the row (or press 1-8) to drop it into the sliding bowl.
+// Until the player has worked a shift to the end, the first bowl has no time limit. Once one is served, a hand points at
+// the patience strip on a regular's ticket and then on a New Yorker's, and the shift starts with that New Yorker.
 // Quit: tap [B] QUIT, or press Escape, Backspace, X, or B.
 // Back on the street, the noodle cook names the pay after a full shift (NoodleShopResult).
 import { Scene, type GameObjects, type Input } from 'phaser';
@@ -14,8 +16,8 @@ import { INGREDIENT_TEXTURES, TEXTURES } from '../../art/textures.ts';
 import { INGREDIENTS, INGREDIENT_NAMES, NOODLE_SHOP } from '../../data/noodleShop.ts';
 import { GAME_HEIGHT, GAME_WIDTH } from '../../layout.ts';
 import {
-    dropIngredient, gradeName, isTight, newNoodleShop, slotAt, slotLeft, stretchOf, tapPull, updateNoodleShop,
-    wantedItems, type NoodleEvent, type NoodleShopState, type Ticket
+    dropIngredient, gradeName, hangTicket, isTight, newNoodleShop, slotAt, slotLeft, stretchOf, tapPull, updateNoodleShop,
+    wantedItems, withoutHurry, type NoodleEvent, type NoodleShopState, type Ticket
 } from '../../logic/noodleShop.ts';
 import { dayKind } from '../../logic/day.ts';
 import { colorHex, colorNumber, type ColorName } from '../../palette.ts';
@@ -23,6 +25,7 @@ import type { NoodleShopResult } from '../../state/progress.ts';
 import { bankPay, currentSave } from '../../state/session.ts';
 import { Button } from '../../ui/Button.ts';
 import { addCenteredWeekday } from '../../ui/WeekdayLabel.ts';
+import { HandSign, type SignSpec } from '../../ui/HandSign.ts';
 import { addPixelText, centeredX } from '../../ui/text.ts';
 
 type Mode = 'title' | 'play' | 'end';
@@ -38,12 +41,23 @@ const DROP_KEYS = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', '
 const TICKET = { x: 12, y: 12, width: 112, height: 76 };
 const STEPS = [{ id: 'pull', label: 'PULL' }, { id: 'pour', label: 'POUR' }, { id: 'top', label: 'TOP' }];
 const HELP: Record<string, string> = {
-    pull: 'TAP TO HANDPULL NOODLES.',
-    drop: 'TAP TO HANDPULL NOODLES.',
-    pour: 'HOLD TO POUR',
-    top: 'CLICK TO DROP TOPPINGS.'
+    pull: 'TAP TO PULL NOODLES',
+    drop: 'TAP TO PULL NOODLES',
+    pour: 'PRESS AND HOLD TO KEEP\n    BROTH IN BOWL',
+    top: 'TAP TO ADD INGREDIENTS'
 };
 const HELP_CENTER_X = 226;
+
+// The two messages after the first bowl. The hand points at the strip along the ticket's bottom edge.
+type Lesson = 'patience' | 'newYorker';
+const STRIP_HAND = { x: TICKET.x + TICKET.width + 4, y: TICKET.y + TICKET.height - 3, points: 'left' } as const;
+const SIGNS: Record<Lesson, SignSpec> = {
+    patience: {
+        words: ["BE MINDFUL OF CUSTOMERS'", 'PATIENCE. FINISH BEFORE', 'THEY LEAVE.'],
+        centerX: 240, y: 108, size: 8, hand: STRIP_HAND
+    },
+    newYorker: { words: ['NEW YORKERS HAVE', 'EVEN LESS PATIENCE.'], centerX: 240, y: 108, size: 8, hand: STRIP_HAND }
+};
 
 const PULL_CENTER = { x: 240, y: 168 };
 const PULL_AREA_TOP = 92;
@@ -73,11 +87,16 @@ interface NoodleShopData {
     // The player's saved level (1-6), and the perfect bowls so far toward the next one.
     level?: number;
     progress?: number;
+    skipTutorial?: boolean;
 }
 
 export class NoodleShop extends Scene {
     private state!: NoodleShopState;
     private mode: Mode = 'title';
+    // The first shift: no hurry until a bowl is served and both messages are read.
+    private warmUp = false;
+    private bowlServed = false;
+    private lesson: { kind: Lesson; sign: HandSign } | null = null;
     private holdingPointer = false;
     private holdingKey = false;
     private best = 0;
@@ -118,6 +137,9 @@ export class NoodleShop extends Scene {
 
     create(data: NoodleShopData): void {
         this.state = newNoodleShop(Date.now() | 0, dayKind(currentSave(this).dayMinutes), data?.level ?? 1, data?.progress ?? 0);
+        this.warmUp = !data?.skipTutorial && !currentSave(this).jobs.worked.steam?.shifts;
+        this.bowlServed = false;
+        this.lesson = null;
         this.mode = 'title';
         this.holdingPointer = false;
         this.holdingKey = false;
@@ -168,8 +190,13 @@ export class NoodleShop extends Scene {
     update(_time: number, deltaMs: number): void {
         const dt = Math.min(deltaMs, MAX_FRAME_MS);
         if (this.mode === 'play') {
-            this.state = updateNoodleShop(this.state, dt, this.holdingPointer || this.holdingKey);
-            this.handleEvents(this.state.events);
+            if (this.lesson) {
+                this.updateLesson(dt);
+            } else {
+                this.state = updateNoodleShop(this.state, dt, this.holdingPointer || this.holdingKey);
+                this.handleEvents(this.state.events);
+                this.keepWarmUp();
+            }
             if (this.state.stage === 'done') {
                 this.showEnd();
             }
@@ -185,6 +212,12 @@ export class NoodleShop extends Scene {
                 this.mode === 'title' ? this.start() : this.finish(true);
             } else if (!event.repeat && QUIT_KEYS.includes(event.code)) {
                 this.finish(this.mode === 'end');
+            }
+            return;
+        }
+        if (this.lesson && !QUIT_KEYS.includes(event.code)) {
+            if (!event.repeat && START_KEYS.includes(event.code)) {
+                this.dismissLesson();
             }
             return;
         }
@@ -224,6 +257,10 @@ export class NoodleShop extends Scene {
         if (this.mode !== 'play') {
             return;
         }
+        if (this.lesson) {
+            this.dismissLesson();
+            return;
+        }
         switch (this.state.stage) {
             case 'pull':
                 if (y > PULL_AREA_TOP && y < COUNTER_Y + 20) {
@@ -254,9 +291,69 @@ export class NoodleShop extends Scene {
 
     private start(): void {
         this.state = newNoodleShop(Date.now() | 0, dayKind(currentSave(this).dayMinutes), this.state.level, this.state.perfects);
+        if (this.warmUp) {
+            this.state = hangTicket(this.state, false);
+        }
         this.mode = 'play';
         this.overlay.removeAll(true);
         this.spills = [];
+    }
+
+    // The first shift's messages
+
+    private keepWarmUp(): void {
+        if (!this.warmUp) {
+            return;
+        }
+        this.bowlServed ||= this.state.events.some((event) => event.kind === 'served' && event.result.payCents > 0);
+        this.state = withoutHurry(this.state);
+        if (this.state.ticket) {
+            return;
+        }
+        // The first ticket is off the rail: another regular, with the message once a bowl has been served.
+        this.state = hangTicket(this.state, false);
+        if (this.bowlServed) {
+            this.teach('patience');
+        }
+    }
+
+    private teach(kind: Lesson): void {
+        this.lesson?.sign.destroy();
+        this.lesson = { kind, sign: new HandSign(this, SIGNS[kind]) };
+    }
+
+    // The game holds still; the regular's strip runs down to show what it does.
+    private updateLesson(dt: number): void {
+        const lesson = this.lesson!;
+        lesson.sign.update(dt);
+        const { ticket } = this.state;
+        if (ticket) {
+            const left = lesson.kind === 'patience' ? 1 - 0.8 * lesson.sign.readShare : 1;
+            this.state = { ...this.state, ticket: { ...ticket, ageMs: ticket.ageMs + dt, patienceLeftMs: ticket.patienceMs * left } };
+        }
+        if (lesson.sign.readLongEnough) {
+            this.nextLesson();
+        }
+    }
+
+    private dismissLesson(): void {
+        if (this.lesson?.sign.canDismiss) {
+            this.nextLesson();
+        }
+    }
+
+    // From the regular to the New Yorker, then the real shift, starting with that New Yorker's bowl.
+    private nextLesson(): void {
+        if (this.lesson?.kind === 'patience') {
+            this.state = hangTicket(this.state, true);
+            this.teach('newYorker');
+            return;
+        }
+        this.lesson?.sign.destroy();
+        this.lesson = null;
+        this.warmUp = false;
+        this.holdingPointer = false;
+        this.holdingKey = false;
     }
 
     private finish(finished: boolean): void {
@@ -362,7 +459,7 @@ export class NoodleShop extends Scene {
             const x = 140 + i * 62;
             this.stepTexts.push(addPixelText(this, centeredX(step.label, x + 28), 22, step.label, 'ink').setDepth(DEPTH.hud));
         });
-        this.help = addPixelText(this, 0, 50, '', 'ink').setDepth(DEPTH.hud);
+        this.help = addPixelText(this, 0, 50, '', 'ink').setLineSpacing(4).setDepth(DEPTH.hud);
         this.grade = addPixelText(this, 0, 100, '', 'ink', 16).setDepth(DEPTH.hud);
         this.tap = addPixelText(this, centeredX('TAP', PULL_CENTER.x, 16), 0, 'TAP', 'ink', 16).setDepth(DEPTH.hud);
         this.hold = addPixelText(this, centeredX('HOLD', PULL_CENTER.x, 16), 140, 'HOLD', 'whiteCream', 16)
@@ -457,7 +554,7 @@ export class NoodleShop extends Scene {
         this.renderBowlItems(showBowl);
         this.renderEffects(dt);
 
-        this.grade.setVisible(stage === 'pull' && this.mode === 'play');
+        this.grade.setVisible(stage === 'pull' && this.mode === 'play' && !this.lesson);
         const name = gradeName(state.pull.strands);
         this.grade.setText(name).setX(centeredX(name, PULL_CENTER.x, 16))
             .setColor(colorHex(state.pull.strands >= 64 ? 'whiteCream' : 'ink'));
@@ -486,7 +583,7 @@ export class NoodleShop extends Scene {
             this.stepTexts[i].setColor(colorHex(on ? 'ink' : 'steamOrange'));
         });
         const help = HELP[state.stage] ?? '';
-        this.help.setText(help).setX(centeredX(help, HELP_CENTER_X)).setVisible(state.stage !== 'done');
+        this.help.setText(help).setX(centeredX(help.split('\n')[0], HELP_CENTER_X)).setVisible(state.stage !== 'done' && !this.lesson);
     }
 
     private renderTicket(ticket: Ticket | null): void {
