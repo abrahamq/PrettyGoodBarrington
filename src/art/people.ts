@@ -261,6 +261,15 @@ export const JACK = {
     frameHeight: 29
 } as const;
 
+// Townsfolk who walk Main Street on some days of the week (src/map/downtown.ts says which). Like Jack, each exists
+// only as a painted PNG in public/assets/sprites/<key>.png: 16 px wide and up to 26 px tall, feet on the bottom row,
+// with a ground shadow.
+export const TOWNSFOLK_KEYS = ['npc-meghan', 'npc-candice', 'npc-jacob', 'npc-abraham'] as const;
+
+// The two cats in the top left corner of town, a black one sitting and an orange one lying down with its paw over the
+// black cat's tail. One painted PNG of both, exactly as Meghan drew them (36x14), feet on the bottom row over a shadow.
+export const CAT_KEYS = ['npc-cats'] as const;
+
 export function spriteUrl(key: string): string {
     return `assets/sprites/${key}.png`;
 }
@@ -419,11 +428,20 @@ export const NPC_ART = {
         { color: 'denimDark', path: 'M5 21h2v1h-2z M9 21h2v1h-2z' },
         { color: 'whiteCream', path: PERSON_SHOES }
     ],
+    // A lean grey dog with a teal collar, side on and facing left.
     'npc-dog': [
         SHADOW,
-        { color: 'ink', path: 'M3 15h2v1h-2z M2 16h1v1h-1z M5 16h1v1h-1z M13 16h1v1h-1z M1 17h1v2h-1z M6 17h6v1h-6z M2 18h1v2h-1z M13 18h1v3h-1z M3 19h1v1h-1z M4 20h1v4h-1z M6 21h5v1h-5z M12 21h1v2h-1z M6 22h1v1h-1z M10 22h1v2h-1z M5 23h1v1h-1z M11 23h1v1h-1z' },
-        { color: 'dogFur', path: 'M3 16h2v3h-2z M2 17h1v1h-1z M5 17h1v6h-1z M13 17h1v1h-1z M6 18h7v3h-7z M4 19h1v1h-1z M11 21h1v2h-1z' },
-        { color: 'red', path: 'M12 17h1v1h-1z' }
+        { color: 'ink', path: 'M3 12h2v1h-2z M2 13h1v1h-1z M5 13h1v1h-1z M1 14h1v1h-1z M3 14h1v1h-1z M6 14h1v1h-1z M15 14h1v1h-1z M0 15h1v1h-1z M6 15h1v1h-1z M14 15h1v1h-1z M1 16h3v1h-3z M6 16h9v1h-9z M3 17h1v1h-1z M14 17h1v1h-1z M3 18h1v1h-1z M14 18h1v1h-1z M3 19h1v1h-1z M6 19h6v1h-6z M14 19h1v1h-1z M4 20h1v1h-1z M6 20h1v1h-1z M11 20h1v1h-1z M13 20h1v1h-1z M4 21h1v1h-1z M6 21h1v1h-1z M11 21h1v1h-1z M13 21h1v1h-1z M4 22h1v1h-1z M6 22h1v1h-1z M11 22h1v1h-1z M13 22h1v1h-1z M4 23h2v1h-2z M11 23h2v1h-2z' },
+        { color: 'dogGrey', path: 'M4 13h1v1h-1z M2 14h1v1h-1z M4 14h2v1h-2z M1 15h5v1h-5z M4 16h1v1h-1z M4 17h10v1h-10z M4 18h10v1h-10z M4 19h2v1h-2z M12 19h2v1h-2z M5 20h1v1h-1z M12 20h1v1h-1z M5 21h1v1h-1z M12 21h1v1h-1z M5 22h1v1h-1z M12 22h1v1h-1z' },
+        { color: 'dogGreyDark', path: 'M3 13h1v1h-1z' },
+        { color: 'teal', path: 'M5 16h1v1h-1z' }
+    ],
+    // A German shepherd: tan with a black saddle and muzzle and two pointed ears, side on and facing left.
+    'npc-shepherd': [
+        SHADOW,
+        { color: 'ink', path: 'M3 9h1v1h-1z M5 9h1v1h-1z M2 10h1v1h-1z M4 10h1v1h-1z M6 10h1v1h-1z M2 11h1v1h-1z M6 11h1v1h-1z M1 12h1v1h-1z M4 12h1v1h-1z M6 12h1v1h-1z M0 13h1v1h-1z M6 13h1v1h-1z M1 14h3v1h-3z M7 14h7v1h-7z M3 15h1v1h-1z M14 15h1v1h-1z M3 16h1v1h-1z M14 16h2v1h-2z M3 17h1v1h-1z M14 17h1v1h-1z M3 18h1v1h-1z M14 18h1v1h-1z M3 19h1v1h-1z M6 19h6v1h-6z M14 19h2v1h-2z M4 20h1v1h-1z M6 20h1v1h-1z M11 20h1v1h-1z M13 20h1v1h-1z M4 21h1v1h-1z M6 21h1v1h-1z M11 21h1v1h-1z M13 21h1v1h-1z M4 22h1v1h-1z M6 22h1v1h-1z M11 22h1v1h-1z M13 22h1v1h-1z M4 23h2v1h-2z M11 23h2v1h-2z' },
+        { color: 'shepTan', path: 'M4 11h1v1h-1z M2 12h2v1h-2z M5 12h1v1h-1z M2 13h4v1h-4z M4 14h2v1h-2z M4 15h1v1h-1z M4 16h2v1h-2z M4 17h3v1h-3z M12 17h2v1h-2z M4 18h10v1h-10z M15 18h1v1h-1z M4 19h2v1h-2z M12 19h2v1h-2z M5 20h1v1h-1z M12 20h1v1h-1z M5 21h1v1h-1z M12 21h1v1h-1z M5 22h1v1h-1z M12 22h1v1h-1z' },
+        { color: 'shepBlack', path: 'M3 10h1v1h-1z M5 10h1v1h-1z M3 11h1v1h-1z M5 11h1v1h-1z M1 13h1v1h-1z M6 14h1v1h-1z M5 15h9v1h-9z M6 16h8v1h-8z M7 17h5v1h-5z M15 17h1v1h-1z' }
     ]
 } satisfies Record<string, Layer[]>;
 

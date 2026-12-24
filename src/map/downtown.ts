@@ -367,7 +367,21 @@ function layStreetLife(map: MapBuilder): void {
 
     addNpc(map, 'npc-ranger', 20, 21, { stopId: 'riverwalk' });
     addNpc(map, 'npc-local', 37, 16, { dialogueId: 'local', facing: 'up' });
+    // The grey dog is on the Main Street sidewalk. The German shepherd stands on the grass just below and to the right,
+    // drawn 8 px left and 4 px up so the two overlap.
     addNpc(map, 'npc-dog', 27, 16, { dialogueId: 'dog' });
+    // Two cats on the grass in the top left corner of town, next to a tree: a black one sitting, an orange one lying down.
+    // They are one sprite across two tiles; talking to either tile gets a meow.
+    map.addObject('interactables', 'npc', 'npc-cats', tileArea(2, 3, 2), { npc: 'npc-cats', dialogueId: 'cat' });
+    addNpc(map, 'npc-shepherd', 28, 17, { dialogueId: 'shepherd', drawOffsetX: '-8', drawOffsetY: '-4' });
+    // Townsfolk who are only out on some days of the week. On Mondays and Tuesdays Jacob stands across Main Street from GB Eats,
+    // between the planter and the Bridge Street sign. On Wednesdays and Sundays Candice stands between Coco's door and the green
+    // apartment door. On Fridays and Saturdays, Meghan and Abraham stand side by side just west of Bizen, clear of
+    // its walls, so the way in stays open.
+    addNpc(map, 'npc-jacob', 44, 16, { dialogueId: 'jacob', days: 'MON,TUE' });
+    addNpc(map, 'npc-candice', 33, 13, { dialogueId: 'candice', days: 'WED,SUN' });
+    addNpc(map, 'npc-meghan', 13, 5, { dialogueId: 'meghan', days: 'FRI,SAT' });
+    addNpc(map, 'npc-abraham', 14, 5, { dialogueId: 'abraham', days: 'FRI,SAT' });
 
     // A new game starts at the player's own front door.
     map.addObject('interactables', 'spawn', 'start', tileArea(35, 13));

@@ -103,6 +103,11 @@ export interface Interactable {
     home?: boolean;
     npc?: string;
     facing?: string;
+    // The weekdays ('MON', 'TUE', ...) it is there. Without it, it is there every day.
+    days?: string[];
+    // Where its sprite is drawn, in pixels from the usual spot. It still stands on (and blocks) its own tile.
+    drawOffsetX?: number;
+    drawOffsetY?: number;
 }
 
 export interface Zone {
@@ -137,7 +142,8 @@ export interface MapInfo {
 // These layers can block movement. Decor never blocks: it is drawn above the player.
 const BLOCKING_LAYERS = ['ground', 'buildings'];
 
-export function readMap(map: TiledMap): MapInfo {
+// With `weekday` ('MON', 'TUE', ...), NPCs that are not out on that day are left off the map.
+export function readMap(map: TiledMap, weekday?: string): MapInfo {
     const tileSize = map.tilewidth;
     const blockingGids = blockingTileGids(map);
     const tileLayers = map.layers.filter(
@@ -149,7 +155,8 @@ export function readMap(map: TiledMap): MapInfo {
 
     const interactables = objectsIn(map, 'interactables')
         .filter((object) => ['door', 'npc', 'sign'].includes(object.type))
-        .map((object) => toInteractable(object, tileSize));
+        .map((object) => toInteractable(object, tileSize))
+        .filter((item) => !weekday || !item.days || item.days.includes(weekday));
 
     for (const item of interactables.filter((entry) => entry.kind === 'npc')) {
         setBlocked(grid, item, true);
@@ -224,6 +231,16 @@ function toInteractable(object: TiledObject, tileSize: number): Interactable {
     const sideGameId = propertyOf(object, 'sideGameId');
     if (isSideGameId(sideGameId)) {
         item.sideGameId = sideGameId;
+    }
+    for (const key of ['drawOffsetX', 'drawOffsetY'] as const) {
+        const offset = Number(propertyOf(object, key));
+        if (Number.isFinite(offset) && offset !== 0) {
+            item[key] = offset;
+        }
+    }
+    const days = propertyOf(object, 'days');
+    if (typeof days === 'string') {
+        item.days = days.split(',');
     }
     if (propertyOf(object, 'home') === 'true') {
         item.home = true;

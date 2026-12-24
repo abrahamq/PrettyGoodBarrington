@@ -1,7 +1,7 @@
 // Checks the generated downtown map: its size and layers, that every stop can be reached on foot
 // from the start point, and that every place the player can stand has a street name.
 import { describe, expect, it } from 'vitest';
-import { JACK, NPC_KEYS } from '../src/art/people.ts';
+import { CAT_KEYS, JACK, NPC_KEYS, TOWNSFOLK_KEYS } from '../src/art/people.ts';
 import { LINES } from '../src/data/dialogue.ts';
 import { STOPS } from '../src/data/stops.ts';
 import { DIRECTIONS, findPath, isWalkable, neighbor, type Tile } from '../src/logic/grid.ts';
@@ -73,6 +73,12 @@ describe('buildDowntownMap', () => {
             ['npc', 'riverwalk', 20, 21, 1, 1],
             ['npc', 'local', 37, 16, 1, 1],
             ['npc', 'dog', 27, 16, 1, 1],
+            ['npc', 'cat', 2, 3, 2, 1],
+            ['npc', 'shepherd', 28, 17, 1, 1],
+            ['npc', 'jacob', 44, 16, 1, 1],
+            ['npc', 'candice', 33, 13, 1, 1],
+            ['npc', 'meghan', 13, 5, 1, 1],
+            ['npc', 'abraham', 14, 5, 1, 1],
             ['sign', 'gb-hedge', 51, 10, 6, 3],
             ['npc', 'hedgeTrim', 58, 11, 1, 1]
         ]);
@@ -133,7 +139,7 @@ describe('buildDowntownMap', () => {
     it('only uses NPC textures and dialogue lines that exist', () => {
         for (const item of info.interactables) {
             if (item.npc) {
-                expect([...NPC_KEYS, JACK.key]).toContain(item.npc);
+                expect([...NPC_KEYS, ...TOWNSFOLK_KEYS, ...CAT_KEYS, JACK.key]).toContain(item.npc);
             }
             if (item.dialogueId) {
                 expect(Object.keys(LINES)).toContain(item.dialogueId);
@@ -152,5 +158,38 @@ describe('buildDowntownMap', () => {
         const boards = info.nameplates.map((plate) => plate.stopId);
 
         expect(boards.sort()).toEqual(['baba', 'bizen', 'cocos', 'coop', 'gbeats', 'mahaiwe', 'soco', 'steam']);
+    });
+});
+
+describe('townsfolk on Main Street', () => {
+    const npcsOn = (weekday: string) =>
+        readMap(map, weekday).interactables.filter((item) => item.kind === 'npc').map((item) => item.npc);
+
+    it.each([
+        ['MON', 'npc-jacob'], ['TUE', 'npc-jacob'],
+        ['WED', 'npc-candice'], ['SUN', 'npc-candice'],
+        ['FRI', 'npc-meghan'], ['SAT', 'npc-meghan'],
+        ['FRI', 'npc-abraham'], ['SAT', 'npc-abraham']
+    ])('on %s, %s is out', (weekday, npc) => {
+        expect(npcsOn(weekday)).toContain(npc);
+    });
+
+    it('leaves each one off the map on the other days', () => {
+        for (const weekday of ['SAT', 'SUN', 'WED', 'THU', 'FRI']) {
+            expect(npcsOn(weekday)).not.toContain('npc-jacob');
+        }
+        for (const weekday of ['SAT', 'MON', 'TUE', 'THU', 'FRI']) {
+            expect(npcsOn(weekday)).not.toContain('npc-candice');
+        }
+        for (const weekday of ['SUN', 'MON', 'TUE', 'WED', 'THU']) {
+            expect(npcsOn(weekday)).not.toContain('npc-meghan');
+            expect(npcsOn(weekday)).not.toContain('npc-abraham');
+        }
+    });
+
+    it('keeps the everyday NPCs out every day', () => {
+        for (const weekday of ['SAT', 'SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI']) {
+            expect(npcsOn(weekday)).toEqual(expect.arrayContaining(['npc-local', 'npc-dog', 'npc-ranger']));
+        }
     });
 });

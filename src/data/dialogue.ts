@@ -6,9 +6,16 @@ import type { SideGameId } from './sideGames.ts';
 import { STOPS, type StopId } from './stops.ts';
 import type { JobId } from './unlocks.ts';
 
+// A street line. When `text` holds more than one line, each talk shows just one of them, and talking again moves on to
+// the next, back to the first after the last (see lineForTalk).
 export interface Line {
     speaker: string;
     text: string[];
+}
+
+// The line to show the `talks`-th time (counting from 0) the player talks to someone with these lines.
+export function lineForTalk(text: string[], talks: number): string {
+    return text[((talks % text.length) + text.length) % text.length];
 }
 
 export interface PlayableScript {
@@ -201,7 +208,41 @@ export const RENT_SCRIPT = {
 
 export const LINES: Record<string, Line> = {
     local: { speaker: 'LOCAL', text: ['I walk up Railroad Street every day. The ice cream is worth the trip.'] },
-    dog: { speaker: 'DOG', text: ['Woof! It looks like it wants you to go earn some money.'] },
+    dog: { speaker: 'DOG', text: ['Woof!'] },
+    shepherd: { speaker: 'DOG', text: ['Woof!'] },
+    cat: { speaker: 'CAT', text: ['Meow!'] },
+    meghan: {
+        speaker: 'MEGHAN',
+        text: [
+            "Stop being a numnut and get to work.",
+            "AirBNB's are why you can't afford your rent. And why business owners can't find employees.",
+            "F*cking c**ts. This wait time for sushi is stupid."
+        ]
+    },
+    candice: {
+        speaker: 'CANDICE',
+        text: [
+            "Make good choices. Don't cause a ruckus in town.",
+            "Stop rage baiting me and go get a job.",
+            "I don't even know what this town is going to look like in 10 years. It's insane."
+        ]
+    },
+    jacob: {
+        speaker: 'JACOB',
+        text: [
+            "Bruv, watch where you are stepping. These are Gucci.",
+            "Is your apartment building for sale? I could turn that into an AirBNB...",
+            "Bro - did you hear that they are putting litter boxes in schools now? Furries man..."
+        ]
+    },
+    abraham: {
+        speaker: 'ABRAHAM',
+        text: [
+            "Cars are dangerous. They should close off Railroad St just for pedestrians.",
+            "Raising rents... that's really bad for your health.",
+            "I need a booth. I can't sit on the floor with my back."
+        ]
+    },
     'sign-railroad': { speaker: 'SIGN', text: ['RAILROAD ST. Shops, a cinema, and ice cream to the north.'] },
     'sign-river': { speaker: 'SIGN', text: ['{riverwalk}. Please stay on the path.'] },
     'sign-bridge': { speaker: 'SIGN', text: ['BRIDGE ST. The {coop} is down by the river.'] },
