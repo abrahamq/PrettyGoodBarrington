@@ -97,33 +97,6 @@ function crosswalk(left: number): TileArt {
     return { blocks: false, layers: [...ROAD, { color: 'whiteCream', path: bars }] };
 }
 
-// The parked car is 48x19, seen from the side, and sits at the bottom of a 48x32 picture: it spans three tiles of
-// the near lane and its roof reaches into the lane above.
-const CAR: Layer[] = [
-    { color: 'ink', path: 'M3 29h42v3h-42z', alpha: 0.25 },
-    ...pixels([
-        '...........########################.............',
-        '..........#BBBBBBBBBBBBBBBBBBBBBBBB#............',
-        '..........#BGGGGGGGGGBBBGGGGGGGGGBB#............',
-        '..........#BGGGGGGGGGBBBGGGGGGGGGBB#............',
-        '..........#BGGGGGGGGGBBBGGGGGGGGGBB#............',
-        '..........#BGGGGGGGGGBBBGGGGGGGGGBB#............',
-        '..........#BGGGGGGGGGBBBGGGGGGGGGBB#............',
-        '..#########BBBBBBBBBBBBBBBBBBBBBBBB############.',
-        '.#rBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBByy#',
-        '.#rBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBByy#',
-        '.#rBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBByy#',
-        '.#DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD#',
-        '.#DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD#',
-        '.#BBBB#########BBBBBBBBBBBBBBBBB#########BBBBBB#',
-        '.###############################################',
-        '......###sss###.................###sss###.......',
-        '......#########.................#########.......',
-        '......#########.................#########.......',
-        '........######...................######.........'
-    ], 13)
-];
-
 // The tree is 16x32: the top tile is the canopy the player walks behind, the bottom tile is the trunk that blocks.
 const TREE: Layer[] = [
     { color: 'ink', path: 'M2 29h12v3h-12z', alpha: 0.25 },
@@ -437,12 +410,6 @@ export const TILE_ART = {
     wallMustard: wall('facadeMustard', { color: 'facadeMustardLine', path: SIDING }),
     treeTrunk: { blocks: true, layers: piece(TREE, 0, 1) },
     lampPost: { blocks: true, layers: [{ color: 'ink', path: 'M7 0h2v14h-2z M5 14h6v2h-6z' }] },
-    carTopLeft: { blocks: true, layers: piece(CAR, 0, 0) },
-    carTopMiddle: { blocks: true, layers: piece(CAR, 1, 0) },
-    carTopRight: { blocks: true, layers: piece(CAR, 2, 0) },
-    carLeft: { blocks: true, layers: piece(CAR, 0, 1) },
-    carMiddle: { blocks: true, layers: piece(CAR, 1, 1) },
-    carRight: { blocks: true, layers: piece(CAR, 2, 1) },
     streetSign: {
         blocks: true,
         layers: [

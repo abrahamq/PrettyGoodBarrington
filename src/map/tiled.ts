@@ -108,6 +108,15 @@ export interface Interactable {
     drawOffsetY?: number;
 }
 
+// A parked car or truck: its sprite key, and the tiles that it blocks.
+export interface Vehicle {
+    key: string;
+    col: number;
+    row: number;
+    width: number;
+    height: number;
+}
+
 export interface Zone {
     label: string;
     col: number;
@@ -132,6 +141,7 @@ export interface MapInfo {
     tileSize: number;
     grid: Grid;
     interactables: Interactable[];
+    vehicles: Vehicle[];
     zones: Zone[];
     nameplates: Nameplate[];
     spawn: Tile;
@@ -158,6 +168,14 @@ export function readMap(map: TiledMap): MapInfo {
         setBlocked(grid, item, true);
     }
 
+    const vehicles = objectsIn(map, 'interactables')
+        .filter((object) => object.type === 'vehicle')
+        .map((object) => ({ key: object.name, ...toTiles(object, tileSize) }));
+
+    for (const vehicle of vehicles) {
+        tilesOf(vehicle).forEach((tile) => setBlocked(grid, tile, true));
+    }
+
     const spawnObject = objectsIn(map, 'interactables').find((object) => object.type === 'spawn');
 
     return {
@@ -166,22 +184,28 @@ export function readMap(map: TiledMap): MapInfo {
         tileSize,
         grid,
         interactables,
+        vehicles,
         zones: objectsIn(map, 'zones').map((object) => ({ label: object.name, ...toTiles(object, tileSize) })),
         nameplates: objectsIn(map, 'labels').flatMap((object) => toNameplate(object)),
         spawn: spawnObject ? { col: spawnObject.x / tileSize, row: spawnObject.y / tileSize } : { col: 0, row: 0 }
     };
 }
 
-// The map without the people who are not in town today. Their tiles are free to walk on.
-export function withOnly(info: MapInfo, isInTown: (npc: string) => boolean): MapInfo {
+// The map without the people and vehicles that are not in town today. Their tiles are free to walk on.
+export function withOnly(info: MapInfo, isInTown: (key: string) => boolean): MapInfo {
     const isAway = (item: Interactable) => item.kind === 'npc' && item.npc !== undefined && !isInTown(item.npc);
     const grid = { ...info.grid, blocked: [...info.grid.blocked] };
+
+    const vehicles = info.vehicles.filter((vehicle) => isInTown(vehicle.key));
 
     for (const item of info.interactables.filter(isAway)) {
         setBlocked(grid, item, false);
     }
+    for (const vehicle of info.vehicles.filter((entry) => !vehicles.includes(entry))) {
+        tilesOf(vehicle).forEach((tile) => setBlocked(grid, tile, false));
+    }
 
-    return { ...info, grid, interactables: info.interactables.filter((item) => !isAway(item)) };
+    return { ...info, grid, vehicles, interactables: info.interactables.filter((item) => !isAway(item)) };
 }
 
 export function interactableAt(info: MapInfo, tile: Tile): Interactable | undefined {
@@ -199,6 +223,13 @@ export function propertyOf(object: TiledObject, name: string): string | boolean 
 function covers(area: { col: number; row: number; width: number; height: number }, tile: Tile): boolean {
     return tile.col >= area.col && tile.col < area.col + area.width
         && tile.row >= area.row && tile.row < area.row + area.height;
+}
+
+function tilesOf(area: { col: number; row: number; width: number; height: number }): Tile[] {
+    return Array.from({ length: area.width * area.height }, (_, index) => ({
+        col: area.col + index % area.width,
+        row: area.row + Math.floor(index / area.width)
+    }));
 }
 
 function blockingTileGids(map: TiledMap): Set<number> {

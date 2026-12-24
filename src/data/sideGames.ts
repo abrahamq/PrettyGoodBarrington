@@ -6,7 +6,9 @@
 export const SIDE_GAMES = {
     hedgeTrim: { name: 'Trim the GB', scene: 'HedgeTrim', greatScore: 1000 },
     // The score of a round where the water stayed just low enough (PIPE_BURST.lowWaterPx in src/data/pipeBurst.ts).
-    pipeBurst: { name: 'Burst Pipe', scene: 'PipeBurst', greatScore: 581 }
+    pipeBurst: { name: 'Burst Pipe', scene: 'PipeBurst', greatScore: 581 },
+    // The score of a full load in just under 30 seconds (packScore in src/logic/packTruck.ts).
+    packTruck: { name: 'Pack the Truck', scene: 'PackTruck', greatScore: 855 }
 } as const;
 
 export type SideGameId = keyof typeof SIDE_GAMES;

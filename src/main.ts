@@ -14,6 +14,7 @@ import { CurtainCall } from './scenes/minigames/CurtainCall.ts';
 import { CandyShop } from './scenes/minigames/CandyShop.ts';
 import { HedgeTrim } from './scenes/minigames/HedgeTrim.ts';
 import { NoodleShop } from './scenes/minigames/NoodleShop.ts';
+import { PackTruck } from './scenes/minigames/PackTruck.ts';
 import { PipeBurst } from './scenes/minigames/PipeBurst.ts';
 import { ScoopStack } from './scenes/minigames/ScoopStack.ts';
 import { SushiBar } from './scenes/minigames/SushiBar.ts';
@@ -52,7 +53,8 @@ const config: Phaser.Types.Core.GameConfig = {
         NoodleShop,
         SushiBar,
         HedgeTrim,
-        PipeBurst
+        PipeBurst,
+        PackTruck
     ]
 };
 

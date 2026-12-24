@@ -14,6 +14,7 @@ Each minigame has its own file. Add a new minigame decision to that file, not he
 - [Steam noodle bar](docs/decisions/steam-noodle-bar.md)
 - [Bizen sushi bar](docs/decisions/bizen-sushi-bar.md)
 - [Burst Pipe](docs/decisions/burst-pipe.md)
+- [Pack the Truck](docs/decisions/pack-the-truck.md)
 
 ## Phase 0: Scaffold (2026-09-27)
 
@@ -358,3 +359,11 @@ A day took about 14 real minutes, so players could get bored before the week was
 
 1. **On a pull request's preview site, starting or continuing a game opens every shop** (`src/logic/preview.ts`), so a change can be tried on a phone. It goes by the preview's address (`pr-86-....workers.dev`). The real site is not affected.
 2. **To check the locked lines,** use the dev server, where shops start locked as usual.
+3. **`?day=sat` at the end of a preview's address starts or continues the game on a Saturday,** or on any other day, for people who are only in town on some days. Rent moves along with it.
+
+## Weekend vehicles (2026-12-24, decided with Meghan)
+
+1. **On Saturdays and Sundays the junk truck replaces the blue car,** and a red car faces the other way in front of Coco's. The days are in `src/data/schedules.ts`.
+2. **The truck parks one tile east of the blue car's spot,** so its load stays clear of the usher at the Mahaiwe.
+3. **The driver stands on the near sidewalk, below the cab door,** on the same days. Meghan drew his final sprite (`npc-junkman.png`).
+4. **He starts Pack the Truck** (`docs/decisions/pack-the-truck.md`).

@@ -194,6 +194,9 @@ describe('applySideGameResult', () => {
         const quit = applySideGameResult(won, { sideGameId: 'pipeBurst', passed: false, score: 0, payCents: 0 });
 
         expect([won.pipeLevel, quit.pipeLevel, startOverAfterEviction(quit).pipeLevel]).toEqual([2, 2, 2]);
+
+        const packed = applySideGameResult(quit, { sideGameId: 'packTruck', passed: true, score: 900, payCents: 1000, packLevel: 3 });
+        expect([packed.packLevel, packed.pipeLevel, startOverAfterEviction(packed).packLevel]).toEqual([3, 2, 3]);
     });
 });
 

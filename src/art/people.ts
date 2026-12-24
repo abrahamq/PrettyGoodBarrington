@@ -281,6 +281,9 @@ export const CAT_KEYS = ['npc-cats'] as const;
 // He is in town on some days only (src/data/schedules.ts).
 export const HANDYMAN_KEY = 'npc-handyman';
 
+// The junk guy, next to his truck at weekends. Meghan's PNG too, 16x31: he is the tallest person in town.
+export const JUNK_GUY_KEY = 'npc-junkman';
+
 export function spriteUrl(key: string): string {
     return `assets/sprites/${key}.png`;
 }

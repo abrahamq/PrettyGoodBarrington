@@ -1,6 +1,10 @@
 // Pull request previews (.github/workflows/preview.yml) open every shop, so a change can be tried on a phone without
 // working up to it first. The real site is never at such an address, and its shops stay locked.
 import { GOOD_SHIFTS_TO_OPEN_NEXT, JOB_ORDER } from '../data/unlocks.ts';
+import { DAY } from '../data/day.ts';
+import { HOUSING } from '../data/housing.ts';
+import { MINUTES_PER_DAY, weekdayName } from './clock.ts';
+import { firstRentDue } from './rent.ts';
 import type { Jobs } from './unlocks.ts';
 
 export function isPreviewSite(hostname: string): boolean {
@@ -17,4 +21,23 @@ export function openEveryShop(jobs: Jobs): Jobs {
     }
 
     return { worked, hired: JOB_ORDER.slice(1) };
+}
+
+// The day asked for at the end of a preview's address (?day=sat), or null. It is for trying things that are only in town
+// on some days.
+export function previewDay(search: string): string | null {
+    return new URLSearchParams(search).get('day')?.slice(0, 3).toUpperCase() ?? null;
+}
+
+// What changes in a save to make it the morning of the next such day: nothing if it is that day already, or if there is
+// no such day. The rent moves along, so skipping days never evicts anyone.
+export function skipToDay(dayMinutes: number, weekday: string): { dayMinutes: number; rentDueMinutes: number; today: Record<string, never> } | null {
+    const today = Math.floor(dayMinutes / MINUTES_PER_DAY);
+    const days = [0, 1, 2, 3, 4, 5, 6].find((ahead) => weekdayName((today + ahead) * MINUTES_PER_DAY) === weekday);
+    if (!days) {
+        return null;
+    }
+
+    const morning = (today + days) * MINUTES_PER_DAY + DAY.wakeUp;
+    return { dayMinutes: morning, rentDueMinutes: firstRentDue(morning, { ...HOUSING, minNoticeMinutes: 0 }), today: {} };
 }
