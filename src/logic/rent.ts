@@ -7,6 +7,8 @@ const MINUTES_PER_WEEK = 7 * MINUTES_PER_DAY;
 
 export interface RentTerms {
     weeklyRentCents: number;
+    weeksBeforeRise: number;
+    risenRentCents: number;
     dueWeekday: string;
     minNoticeMinutes: number;
 }
@@ -32,6 +34,15 @@ export function firstRentDue(nowMinutes: number, terms: RentTerms): number {
     return due;
 }
 
+export function hasRentRisen(weeksPaid: number, terms: RentTerms): boolean {
+    return weeksPaid >= terms.weeksBeforeRise;
+}
+
+// The next rent, for a player who has paid this many weeks.
+export function rentAfter(weeksPaid: number, terms: RentTerms): number {
+    return hasRentRisen(weeksPaid, terms) ? terms.risenRentCents : terms.weeklyRentCents;
+}
+
 export function isRentDue(nowMinutes: number, rentDueMinutes: number): boolean {
     return nowMinutes >= rentDueMinutes;
 }
@@ -40,11 +51,12 @@ export function settleRent(account: RentAccount, nowMinutes: number, terms: Rent
     let current = account;
 
     while (isRentDue(nowMinutes, current.rentDueMinutes)) {
-        if (current.moneyCents < terms.weeklyRentCents) {
+        const rentCents = rentAfter(current.weeksPaid, terms);
+        if (current.moneyCents < rentCents) {
             return { outcome: 'evicted', account: current };
         }
         current = {
-            moneyCents: current.moneyCents - terms.weeklyRentCents,
+            moneyCents: current.moneyCents - rentCents,
             rentDueMinutes: current.rentDueMinutes + MINUTES_PER_WEEK,
             weeksPaid: current.weeksPaid + 1
         };

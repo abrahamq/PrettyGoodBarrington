@@ -17,6 +17,7 @@ describe('newSave', () => {
             rentDueMinutes: 9 * 1440,
             weeksPaid: 0,
             letterRead: false,
+            riseLetterRead: false,
             today: {},
             toldSleepy: false,
             handymanBill: null,

@@ -205,14 +205,16 @@ export class DayEnd extends Scene {
         const feeAt = countedMs + 400;
         const feeTakenMs = lostCents > 0 ? feeAt + 400 + FEE_MS : countedMs;
         const settleMs = feeTakenMs + 700;
-        const label = addPixelText(this, LEFT, y, '', 'ink');
+        // Saturday night: the last warning, in red.
+        const dueTomorrow = rent.kind === 'later' && rent.days === 1;
+        const due = rent.kind !== 'later' ? 'RENT DUE TONIGHT:' : dueTomorrow ? 'RENT DUE TOMORROW:' : `RENT DUE IN ${rent.days} DAYS:`;
+        const label = addPixelText(this, LEFT, y, '', dueTomorrow ? 'red' : 'ink');
         const amount = this.addRight(y, shortDollars(rentCents), 'red');
         this.showAt(atMs, this.add.rectangle(LEFT, RENT_LINE_Y, RIGHT - LEFT, 2, colorNumber('wood')).setOrigin(0), label, amount);
 
         const total = this.addRight(PANEL.y + 235, '', 'teal', 16);
         this.showAt(totalAt, addPixelText(this, LEFT, PANEL.y + 235, 'TOTAL:', 'ink', 16), total);
 
-        const due = rent.kind !== 'later' ? 'RENT DUE TONIGHT:' : `RENT DUE IN ${rent.days} ${rent.days === 1 ? 'DAY' : 'DAYS'}:`;
         this.steps.push((ms) => {
             const paid = rent.kind === 'paid' && ms >= settleMs;
             const earned = openingCents + (closingCents + lostCents - openingCents) * smooth(part([totalAt + 100, countedMs], ms));
@@ -235,16 +237,14 @@ export class DayEnd extends Scene {
 
     private addEvictedStamp(atMs: number): void {
         const middle = GAME_WIDTH / 2;
-        const y = PANEL.y + 66;
-        const lines = ["YOU CAN'T PAY THE RENT.", 'YOU KEEP YOUR LEVELS AND JOBS.'];
+        const y = PANEL.y + 80;
 
         this.showAt(
             atMs,
-            this.add.rectangle(middle - 134, y, 268, 84, colorNumber('ink')).setOrigin(0),
-            this.add.rectangle(middle - 132, y + 2, 264, 80, colorNumber('red')).setOrigin(0),
-            this.add.rectangle(middle - 130, y + 4, 260, 76, colorNumber('whiteCream')).setOrigin(0),
-            addPixelText(this, centeredX('EVICTED!', middle, 24), y + 14, 'EVICTED!', 'red', 24),
-            ...lines.map((line, i) => addPixelText(this, centeredX(line, middle), y + 48 + i * 14, line, 'ink'))
+            this.add.rectangle(middle - 134, y, 268, 56, colorNumber('ink')).setOrigin(0),
+            this.add.rectangle(middle - 132, y + 2, 264, 52, colorNumber('red')).setOrigin(0),
+            this.add.rectangle(middle - 130, y + 4, 260, 48, colorNumber('whiteCream')).setOrigin(0),
+            addPixelText(this, centeredX('EVICTED!', middle, 24), y + 16, 'EVICTED!', 'red', 24)
         );
     }
 }

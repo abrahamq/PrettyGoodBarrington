@@ -21,7 +21,7 @@ import {
     DIRECTIONS, directionBetween, findPath, isWalkable, neighbor, sameTile, type Direction, type Tile
 } from '../logic/grid.ts';
 import { isJobId, markHired, nextShopTalk, shopTalk } from '../logic/unlocks.ts';
-import { shortDollars } from '../logic/rent.ts';
+import { hasRentRisen, rentAfter, shortDollars } from '../logic/rent.ts';
 import { HOME_WINDOW, MAP_KEY } from '../map/files.ts';
 import { interactableAt, readMap, withOnly, zoneLabelAt, type Interactable, type MapInfo, type TiledMap } from '../map/tiled.ts';
 import { TILESET_NAME } from '../map/tileset.ts';
@@ -198,12 +198,12 @@ export class Overworld extends Scene {
             if (isNewRun) {
                 this.wakeUp(() => this.showLetter());
             } else if (data?.night) {
-                this.wakeUp(() => this.showHandymanLetter());
+                this.wakeUp(() => this.showMorningLetters());
             } else if (!this.save.letterRead && !this.ui.isBusy()) {
                 this.showLetter();
             } else if (!this.ui.isBusy()) {
-                // The page was closed before the player read it.
-                this.showHandymanLetter();
+                // The page was closed before the player read them.
+                this.showMorningLetters();
             }
         });
     }
@@ -710,7 +710,7 @@ export class Overworld extends Scene {
     // The end-of-day screen, over the street. The save moves on first: closing the page there loses nothing.
     private showDayEnd(passedOut: boolean): void {
         this.leave();
-        const { report, save } = settleNight(this.save, passedOut, HOUSING.weeklyRentCents);
+        const { report, save } = settleNight(this.save, passedOut, rentAfter(this.save.weeksPaid, HOUSING));
         const evicted = report.rent.kind === 'evicted';
         const { col, row } = this.info.spawn;
 
@@ -747,9 +747,29 @@ export class Overworld extends Scene {
         });
     }
 
+    // The letters waiting this morning, one after the other: the handyman's, then the landlord's about the rent going up.
+    private showMorningLetters(): void {
+        if (this.save.handymanBill) {
+            this.showHandymanLetter(() => this.showMorningLetters());
+        } else if (hasRentRisen(this.save.weeksPaid, HOUSING) && !this.save.riseLetterRead) {
+            this.showRiseLetter();
+        }
+    }
+
+    private showRiseLetter(): void {
+        const { weeklyRentCents, risenRentCents } = HOUSING;
+        const lines = RENT_SCRIPT.riseLetter.map((line) =>
+            line.replace('{rise}', shortDollars(risenRentCents - weeklyRentCents)).replace('{rent}', shortDollars(risenRentCents)));
+
+        this.ui.showLetter({ lines, button: '[A] GET TO WORK', from: 'landlord' }, () => {
+            this.save.riseLetterRead = true;
+            saveGame(this.save);
+        });
+    }
+
     // After the first night on the street: the handyman's letter, then his fee coming off the player's money. The save
     // pays as the letter closes, so closing the page during the bill changes nothing.
-    private showHandymanLetter(): void {
+    private showHandymanLetter(onDone: () => void): void {
         const bill = this.save.handymanBill;
         if (!bill) {
             return;
@@ -760,7 +780,7 @@ export class Overworld extends Scene {
             this.save = payHandyman(this.save);
             startSession(this, this.save);
             saveGame(this.save);
-            this.ui.showHandymanFee({ ...bill, share: DAY.passOutShare, fromCents: before, toCents: this.save.tips }, () => undefined);
+            this.ui.showHandymanFee({ ...bill, share: DAY.passOutShare, fromCents: before, toCents: this.save.tips }, onDone);
         });
     }
 
