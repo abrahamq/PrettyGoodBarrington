@@ -17,7 +17,6 @@ import { settleRent, type RentSettlement } from '../logic/rent.ts';
 import { savedGoodCones, scoopPlayerLevel } from '../logic/scoopShift.ts';
 import { savedPerfectRolls, sushiPlayerLevel } from '../logic/sushiBar.ts';
 import { addShift, isJobId } from '../logic/unlocks.ts';
-import type { Progress } from '../net/leaderboardClient.ts';
 import { newSave, type DayWork, type SaveData } from './save.ts';
 import { isRecord } from './storage.ts';
 
@@ -186,9 +185,29 @@ export function isSushiBarResult(value: unknown): value is SushiBarResult {
         && typeof value.finished === 'boolean';
 }
 
-// A shift's pay goes to the player's money and to the minigame's line on the end-of-day screen.
+// A shift's pay goes to the player's money, to the minigame's line on the end-of-day screen, and to the player's records.
 export function addPay(save: SaveData, minigame: MinigameKey, cents: number): SaveData {
-    return cents > 0 ? { ...save, tips: save.tips + cents, today: addWork(save, minigame, { shifts: 0, payCents: cents }) } : save;
+    if (cents <= 0) {
+        return save;
+    }
+
+    const tips = save.tips + cents;
+    const { records } = save;
+    return {
+        ...save,
+        tips,
+        today: addWork(save, minigame, { shifts: 0, payCents: cents }),
+        records: {
+            ...records,
+            moneyCents: Math.max(records.moneyCents, tips),
+            shiftPay: { ...records.shiftPay, [minigame]: Math.max(records.shiftPay[minigame] ?? 0, cents) }
+        }
+    };
+}
+
+// The day that ends now counts, also when it ends in an eviction.
+export function recordDays(save: SaveData, days: number): SaveData {
+    return { ...save, records: { ...save.records, days: Math.max(save.records.days, days) } };
 }
 
 // Counts one more shift today, whether it was finished or not.
@@ -245,15 +264,11 @@ export function payRent(save: SaveData): { outcome: RentSettlement['outcome']; s
     return { outcome: 'paid', save: { ...save, tips: moneyCents, rentDueMinutes, weeksPaid } };
 }
 
-// Back to the first Monday morning with no money and no bill. Everything the player has learned stays: levels, jobs, best scores.
+// Back to the first Monday morning with no money and no bill. Everything the player has learned stays: levels, jobs, best scores, records.
 export function startOverAfterEviction(save: SaveData): SaveData {
     const { tips, dayMinutes, today, rentDueMinutes, weeksPaid, letterRead, riseLetterRead, handymanBill, lastPosition } = newSave(save.character);
 
     return { ...save, tips, dayMinutes, today, rentDueMinutes, weeksPaid, letterRead, riseLetterRead, handymanBill, lastPosition };
-}
-
-export function leaderboardProgress(save: SaveData): Progress {
-    return { tipsCents: save.tips };
 }
 
 export function isStopId(value: unknown): value is StopId {

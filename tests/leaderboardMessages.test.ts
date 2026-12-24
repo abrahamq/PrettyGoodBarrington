@@ -7,7 +7,7 @@ import type { LeaderboardError, NameProblem } from '../src/net/leaderboardClient
 
 const ERRORS: LeaderboardError[] = [
     'name_taken', 'name_not_allowed', 'name_invalid', 'password_invalid', 'bad_login', 'too_many_tries',
-    'bad_score', 'bad_save', 'save_conflict', 'unknown_player', 'busy', 'server', 'offline'
+    'bad_save', 'save_conflict', 'unknown_player', 'busy', 'server', 'offline'
 ];
 const PASSWORD_PROBLEMS: PasswordProblem[] = ['password_too_short', 'password_too_long'];
 const NAME_PROBLEMS: NameProblem[] = ['too_short', 'too_long', 'bad_characters'];

@@ -386,3 +386,14 @@ A day took about 14 real minutes, so players could get bored before the week was
 2. **After a shift, the shopkeeper points to the next shop,** in Meghan's words (`NEXT_SHOP_LINES` in `src/data/dialogue.ts`). A shift that was not good enough gets its own line, where Coco's, Steam and Baba Louie's used to say "Nice shift!" regardless.
 3. **The shopkeepers say this after every finished shift until the next shop hires the player,** then go back to their normal lines. Bizen is last, so its lines have not changed.
 4. **Previews still open every shop, but no longer skip the "hired" lines,** so all of this can be read there.
+
+## Twelve automatic leaderboards (2026-12-24, designed with Meghan)
+
+1. **Order:** most money at one time, then each game (SoCo, Coco's, Steam, Baba Louie's, GB Eats, Bizen, Mahaiwe, GB bush, burst pipe, junk truck), then the longest game. An arrow on each side goes through them, and each shows the top 5. The list is in `src/data/leaderboards.ts`. Each title strip has the place's own color, with its icon from the end-of-day screen on both sides; money and the longest game have a coin and a calendar.
+2. **No SUBMIT.** Scores go to the server with each save (`scoresOf` in `src/state/records.ts`), so a logged-in player is always on the boards. The server keeps the best of each in a new table, `bests` (migration 0004), and money sent to the old board moves there.
+3. **The shops go by the most pay from one shift.** The Mahaiwe and the side jobs go by their own points, because their pay stops at $10 and everyone would tie.
+4. **The longest game is in days lasted.** The day of an eviction counts, so losing on the first Sunday is 7 days.
+5. **An eviction opens the longest-game board** ("YOU LASTED 7 DAYS"), then the new Monday starts.
+6. **The sandwich board outside SoCo opens the leaderboards,** and the local talks about it.
+7. **A shift that beats everyone's best** makes the shopkeeper, or whoever gave the job, say "Wow! That is an all time record.", then point to the board next to SoCo, before the usual lines. The game asks the server for the record as the shift starts; with no answer, nobody says it.
+8. **The $1,000 limit is gone.** New save field: `records`. Shop boards start empty, because the old best scores there counted cones and plates. The columns `tips_cents` and `submitted_at` stay in D1, unused, so that older previews on the shared test database keep working.

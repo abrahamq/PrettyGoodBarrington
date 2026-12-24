@@ -1,6 +1,7 @@
 // The icons on the end-of-day screen, one character per pixel ('.' is clear): SoCo's cone, Coco's lollipop, Steam's
 // bowl, the GB Eats egg, Bizen's sushi, the Mahaiwe's note, a slice from Baba Louie's, the handyman's wrench, and the
-// junk truck's road cone. The GB bush uses the clippers from src/art/hedge.ts.
+// junk truck's road cone. The GB bush uses the clippers from src/art/hedge.ts. The coin and the calendar are only on the
+// leaderboards, for the most money and the longest game.
 import type { ColorName } from '../palette.ts';
 import type { Layer } from './paint.ts';
 import { rectPath } from './svgPath.ts';
@@ -62,6 +63,14 @@ export const DAY_ICONS = {
     roadCone: icon({ i: 'ink', o: 'steamOrange', w: 'whiteCream' }, [
         '.....iii.....', '.....ioi.....', '....ioooi....', '....ioooi....', '....iwwwi....', '...iwwwwwi...', '...ioooooi...', '...ioooooi...',
         '..ioooooooi..', 'iiiiiiiiiiiii', 'ioooooooooooi', 'iiiiiiiiiiiii'
+    ]),
+    coin: icon({ i: 'ink', g: 'amber', l: 'gold', d: 'plank' }, [
+        '....iiiii....', '..iillllgii..', '.illggdgggdi.', '.ilggdddggdi.', 'ilggdgdggggdi', 'ilggdgdggggdi', 'ilgggdddgggdi',
+        'ilggggdgdggdi', 'ilggggdgdggdi', '.igggdddggdi.', '.idgggdgggdi.', '..iidddddii..', '....iiiii....'
+    ]),
+    calendar: icon({ i: 'ink', r: 'awning', w: 'whiteCream', g: 'road' }, [
+        '...ii...ii...', '...ii...ii...', 'iiiiiiiiiiiii', 'irrrrrrrrrrri', 'irrrrrrrrrrri', 'iiiiiiiiiiiii', 'iwwwwwwwwwwwi',
+        'iwggwggwggwwi', 'iwwwwwwwwwwwi', 'iwggwggwggwwi', 'iwwwwwwwwwwwi', 'iwggwrrwwwwwi', 'iwwwwwwwwwwwi', 'iiiiiiiiiiiii'
     ]),
     wrench: icon({ i: 'ink', s: 'steelLight', d: 'steel', r: 'bizenRed' }, [
         '..iii..iii..', '.isi....isi.', '.isi....isi.', '.issiiiissi.', '..isssssdi..', '...iisdii...', '....irri....', '....irri....',

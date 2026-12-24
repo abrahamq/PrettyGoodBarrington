@@ -246,6 +246,8 @@ function layBuildings(map: MapBuilder): void {
     addTall(map, 16, 12, 'shopSocoRightTall');
     addTall(map, 17, 12, 'doorBlackTall');
     map.set('buildings', 20, 12, 'sandwichBoard');
+    // The sign on the sidewalk opens the leaderboards.
+    map.addObject('interactables', 'sign', 'leaderboard', tileArea(20, 12), { leaderboard: 'true' });
     addStopDoor(map, 'soco', 'npc-scooper', 17, 12);
     addNameplate(map, 'soco', 'ink', soco, 9);
 

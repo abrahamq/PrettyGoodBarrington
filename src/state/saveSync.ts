@@ -1,9 +1,11 @@
-// Saves the game on this device and, for a logged-in player, sends the save to the server too.
+// Saves the game on this device and, for a logged-in player, sends the save to the server too, with their scores for the
+// leaderboards.
 // The game never waits for the server: uploads run in the background, one at a time, and a failed one is dropped
 // (the next save tries again). The Overworld saves at every step, so uploads keep a gap between them.
 // If another device stored a newer save, the server refuses this one, and uploads stop until the player picks a save.
 import { accountClient, type AccountClient } from '../net/accountClient.ts';
 import { forgetAccount, loadAccount, saveAccount } from './account.ts';
+import { scoresOf } from './records.ts';
 import { writeSave, type SaveData } from './save.ts';
 import { browserStore, type KeyValueStore } from './storage.ts';
 
@@ -70,7 +72,7 @@ export async function uploadSave(save: SaveData, storeSave: StoreSave, store: Ke
         return;
     }
 
-    const result = await storeSave(account.token, save, account.saveUpdatedAt);
+    const result = await storeSave(account.token, save, account.saveUpdatedAt, scoresOf(save));
     if (loadAccount(store)?.token !== account.token) {
         return;
     }
@@ -86,7 +88,7 @@ export async function uploadSave(save: SaveData, storeSave: StoreSave, store: Ke
     }
 }
 
-const uploader = new SaveUploader((save) => uploadSave(save, (token, body, base) => accountClient().storeSave(token, body, base)));
+const uploader = new SaveUploader((save) => uploadSave(save, (...sent) => accountClient().storeSave(...sent)));
 
 export function saveGame(save: SaveData): void {
     writeSave(save);

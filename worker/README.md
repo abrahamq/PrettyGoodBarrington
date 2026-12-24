@@ -1,6 +1,6 @@
 # Main Street Quest server (Cloudflare Worker)
 
-A Cloudflare Worker in TypeScript, with a D1 (SQLite) database, that keeps the game's player accounts, their saves, and the leaderboard. When hosted, the same Worker also serves the game's files at https://prettygoodbarrington.app. A player signs up with a username and a password. There is no email, so there is no password reset. Log-in returns a session token, and the game keeps it in `localStorage`. Ranking: most money first, then whoever got there first.
+A Cloudflare Worker in TypeScript, with a D1 (SQLite) database, that keeps the game's player accounts, their saves, and the leaderboard. When hosted, the same Worker also serves the game's files at https://prettygoodbarrington.app. A player signs up with a username and a password. There is no email, so there is no password reset. Log-in returns a session token, and the game keeps it in `localStorage`. There are 12 leaderboards (`src/boards.ts`): most money, one for each game, and the longest game. On each, the best score is first, then whoever got there first.
 
 ## Run it
 
@@ -31,22 +31,21 @@ To empty the local database, stop the Worker and delete `worker/.wrangler/`.
 
 ## API
 
-Every route is under `/api`. All bodies are JSON. Entries look like `{ "rank": 1, "name": "ABE", "tipsCents": 1250 }`. `tipsCents` is the player's money, in cents.
+Every route is under `/api`. All bodies are JSON. Entries look like `{ "rank": 1, "name": "ABE", "value": 1250 }`. `value` is in cents for money and the shops, days for the longest game, and the game's own points for the rest.
 
 | Request | Answer |
 |---|---|
-| `GET /api/leaderboard` | `{ "players": [top 10 entries], "you": entry or null }`. Send the session token to get `you`. |
-| `POST /api/accounts` with `{ "username", "password" }` | 201 `{ "token", "username", "you" }`. The token is a new session. 422 `{ "error" }` for a bad name or password. |
-| `POST /api/sessions` with `{ "username", "password" }` | 201 `{ "token", "username", "you" }`. 401 `bad_login` for a wrong name or password (the same answer for both). 429 `too_many_tries` while the name is locked. |
+| `GET /api/leaderboard` | `{ "boards": { "money": { "top": [top 5 entries], "you": entry or null }, ... } }`. Send the session token to get `you`. |
+| `POST /api/accounts` with `{ "username", "password" }` | 201 `{ "token", "username" }`. The token is a new session. 422 `{ "error" }` for a bad name or password. |
+| `POST /api/sessions` with `{ "username", "password" }` | 201 `{ "token", "username" }`. 401 `bad_login` for a wrong name or password (the same answer for both). 429 `too_many_tries` while the name is locked. |
 | `DELETE /api/sessions/me` | 204. Ends this session. |
 | `GET /api/saves/me` | 200 `{ "save": object or null, "updatedAt" }`. |
-| `PUT /api/saves/me` with `{ "save", "baseUpdatedAt" }` | 200 `{ "updatedAt" }`. 422 `bad_save` if the save is not an object with a whole-number `version`, or is over 16 KB. 409 `save_conflict` if the stored save is not the one from `baseUpdatedAt`. |
-| `PATCH /api/players/me` with `{ "tipsCents" }` | 200 `{ "you" }`. The score only goes up. |
+| `PUT /api/saves/me` with `{ "save", "baseUpdatedAt", "scores" }` | 200 `{ "updatedAt" }`. `scores` is optional, such as `{ "money": 31000, "days": 14 }`; each one only goes up, and one that makes no sense is left out. 422 `bad_save` if the save is not an object with a whole-number `version`, or is over 16 KB. 409 `save_conflict` if the stored save is not the one from `baseUpdatedAt`. |
 | `GET /api/up` | 200 when the Worker is running. |
 
 Send the session token as `Authorization: Bearer <token>`. Every route with `me` in it, and no known session, answers 401 `unknown_player`.
 
-Error codes: `name_taken`, `name_not_allowed`, `name_invalid`, `password_invalid`, `bad_login`, `too_many_tries`, `bad_score`, `bad_save`, `save_conflict`, `unknown_player`.
+Error codes: `name_taken`, `name_not_allowed`, `name_invalid`, `password_invalid`, `bad_login`, `too_many_tries`, `bad_save`, `save_conflict`, `unknown_player`.
 
 Rules:
 
@@ -54,8 +53,8 @@ Rules:
 - **Passwords** are 4-72 characters. The database keeps a PBKDF2-SHA256 digest (100,000 rounds) and a random salt for each account, never the password.
 - **Sessions** end after 30 days. The database keeps only the SHA-256 digest of each token.
 - **Wrong passwords:** 5 wrong tries lock that name for 15 minutes, also for the right password. The count is taken before the password check, in one SQL statement, so tries that arrive together cannot pass the limit.
-- **Scores:** money is 0-100,000 cents ($1,000).
-- **Rate limits:** `POST` and `PATCH` allow 10 requests per minute from each IP address. `PUT /api/saves/me` allows 10 per minute for each player. After that the answer is 429.
+- **Scores:** each board has its largest value in `src/boards.ts`; for money it is $100,000.
+- **Rate limits:** `POST` allows 10 requests per minute from each IP address. `PUT /api/saves/me` allows 10 per minute for each player. After that the answer is 429.
 - **The save** is not read by the server. A new save version in the game needs no change here.
 - **Two devices.** `baseUpdatedAt` is the `updatedAt` that the device last saw (`null` for no save). The write happens only if the stored save still has that time, so a device with an old save cannot replace a newer one. A request with no `baseUpdatedAt` always writes; the game sends that only when the player picked which save to keep.
 - **Bodies** over 32 KB, or with no `Content-Length`, are not read.
@@ -70,7 +69,8 @@ src/accounts.ts   sign up, log in, log out, sessions, and the lock after wrong p
 src/passwords.ts  password rules and PBKDF2 hashing
 src/saves.ts      the save that each account keeps
 src/tokens.ts     random tokens and their digests
-src/players.ts    the leaderboard: record progress, top 10, rank
+src/boards.ts     the leaderboards: record scores, top 5, your rank
+src/players.ts    a player's row
 src/names.ts      name clean-up and name rules
 src/cors.ts       which origins can call the API
 migrations/       D1 migrations (SQL), applied in order

@@ -1,5 +1,7 @@
-// Talks to the leaderboard routes of the server in worker/, and holds the name rules that the server also checks.
-// Only a logged-in player (src/state/account.ts) can send scores.
+// Reads the leaderboards from the server in worker/, and holds the name rules that the server also checks.
+// Nothing is sent from here: a player's scores go to the server with each save (src/state/saveSync.ts).
+import { BOARDS, type BoardId } from '../data/leaderboards.ts';
+import type { Board, BoardEntry } from '../logic/leaderboard.ts';
 import { isRecord } from '../state/storage.ts';
 import { ApiClient, apiBaseUrl, browserBaseUrl, type ApiError, type Result } from './api.ts';
 
@@ -9,20 +11,7 @@ export const NAME_MIN_LENGTH = 3;
 export const NAME_MAX_LENGTH = 10;
 const NAME_FORMAT = /^[A-Z0-9]+( [A-Z0-9]+)*$/;
 
-export interface BoardEntry {
-    rank: number;
-    name: string;
-    tipsCents: number;
-}
-
-export interface Board {
-    players: BoardEntry[];
-    you: BoardEntry | null;
-}
-
-export interface Progress {
-    tipsCents: number;
-}
+export type Boards = Record<BoardId, Board>;
 
 export type LeaderboardError = ApiError;
 
@@ -51,12 +40,9 @@ export function nameProblem(name: string): NameProblem | null {
 export const leaderboardBaseUrl = apiBaseUrl;
 
 export class LeaderboardClient extends ApiClient {
-    board(token: string | null): Promise<Result<Board>> {
-        return this.request('GET', '/leaderboard', token, null, readBoard);
-    }
-
-    submit(token: string, progress: Progress): Promise<Result<BoardEntry>> {
-        return this.request('PATCH', '/players/me', token, progress, (body) => (isRecord(body) ? readEntry(body.you) : null));
+    // With a session token, each board also has that player's own place.
+    boards(token: string | null): Promise<Result<Boards>> {
+        return this.request('GET', '/leaderboard', token, null, readBoards);
     }
 }
 
@@ -64,28 +50,30 @@ export function leaderboardClient(): LeaderboardClient {
     return new LeaderboardClient(browserBaseUrl());
 }
 
-function readBoard(body: unknown): Board | null {
-    if (!isRecord(body) || !Array.isArray(body.players)) {
+function readBoards(body: unknown): Boards | null {
+    const sent = isRecord(body) ? body.boards : null;
+    if (!isRecord(sent)) {
         return null;
     }
 
-    const players = body.players.map(readEntry);
-    if (players.some((entry) => entry === null)) {
-        return null;
-    }
-
-    return { players: players as BoardEntry[], you: readEntry(body.you) };
+    const boards = BOARDS.map(({ id }) => [id, readBoard(sent[id])] as const);
+    return boards.every(([, board]) => board !== null) ? (Object.fromEntries(boards) as Boards) : null;
 }
 
-export function readEntry(value: unknown): BoardEntry | null {
-    if (!isRecord(value)) {
+function readBoard(value: unknown): Board | null {
+    if (!isRecord(value) || !Array.isArray(value.top)) {
         return null;
     }
 
-    const { rank, name, tipsCents } = value;
-    if (typeof rank !== 'number' || typeof name !== 'string' || typeof tipsCents !== 'number') {
+    const top = value.top.map(readEntry);
+    return top.every((entry) => entry !== null) ? { top, you: readEntry(value.you) } : null;
+}
+
+function readEntry(entry: unknown): BoardEntry | null {
+    if (!isRecord(entry)) {
         return null;
     }
 
-    return { rank, name, tipsCents };
+    const { rank, name, value } = entry;
+    return typeof rank === 'number' && typeof name === 'string' && typeof value === 'number' ? { rank, name, value } : null;
 }

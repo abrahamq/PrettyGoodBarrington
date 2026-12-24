@@ -465,6 +465,7 @@ export const SCENERY = {
     bizenTile: '#38333d',
     bizenNight: '#120f15',
     bizenRed: '#c8262c',
+    bizenRedMid: '#a82026',
     bizenRedDark: '#8f1a1f',
     // Inside it: the fillings, the rice, the bamboo mat, the cutting board and the knife.
     cucumber: '#8fc766',

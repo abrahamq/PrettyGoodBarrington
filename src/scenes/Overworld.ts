@@ -6,7 +6,7 @@
 import { Scene, type GameObjects, type Input, type Tilemaps } from 'phaser';
 import { JACK, idleFrame, playerTextureKey, walkAnimationKey } from '../art/people.ts';
 import { TEXTURES } from '../art/textures.ts';
-import { BEDTIME, FIRST_FRIDAY_LINES, HANDYMAN_LETTER, LINES, NEXT_VISIT, PLAYED_TODAY, RENT_SCRIPT, SIDE_GAME_SCRIPTS, STOP_SCRIPTS, fillNames, lineForTalk, type SideGameScript } from '../data/dialogue.ts';
+import { BEDTIME, FIRST_FRIDAY_LINES, HANDYMAN_LETTER, LINES, NEXT_VISIT, PLAYED_TODAY, RECORD_LINES, RENT_SCRIPT, SIDE_GAME_SCRIPTS, STOP_SCRIPTS, fillNames, lineForTalk, type SideGameScript } from '../data/dialogue.ts';
 import { CURTAIN_CALL_PAY } from '../data/extrasPay.ts';
 import { isMinigameKey, isOnceADay, shiftGameMinutes } from '../data/shiftTimes.ts';
 import { DAY } from '../data/day.ts';
@@ -35,6 +35,7 @@ import type { SaveData } from '../state/save.ts';
 import { loadAccount } from '../state/account.ts';
 import { saveGame } from '../state/saveSync.ts';
 import { endDay as settleNight } from '../state/night.ts';
+import { brokeRecord, watchForRecord } from '../state/records.ts';
 import { currentSave, endShift, startSession, startShift } from '../state/session.ts';
 import { SleepyBubble } from '../ui/SleepyBubble.ts';
 import { addPixelText } from '../ui/text.ts';
@@ -100,6 +101,8 @@ export class Overworld extends Scene {
     private dayOver = false;
     // In the morning the player stands right at the green door. It does nothing until they have stepped away from it.
     private justWokeUp = false;
+    // The shift that just ended broke the all-time record.
+    private newRecord = false;
 
     constructor() {
         super('Overworld');
@@ -146,6 +149,8 @@ export class Overworld extends Scene {
             startSession(this, this.save);
             saveGame(this.save);
         }
+
+        this.newRecord = brokeRecord(this, this.save);
 
         // Read again each time the street opens, so the people with schedules (src/data/schedules.ts) come and go.
         const today = weekdayName(this.save.dayMinutes);
@@ -426,6 +431,12 @@ export class Overworld extends Scene {
             return;
         }
 
+        if (item.leaderboard) {
+            this.leave();
+            this.scene.start('Leaderboard', { returnTo: 'Overworld' });
+            return;
+        }
+
         const line = item.dialogueId ? LINES[item.dialogueId] : undefined;
         if (line && item.dialogueId) {
             // Each talk shows the next of their lines.
@@ -497,6 +508,7 @@ export class Overworld extends Scene {
                 return;
             }
             this.leave();
+            watchForRecord(this, sceneKey, this.save);
             startShift(this, sceneKey);
             this.scene.start(sceneKey);
         });
@@ -522,19 +534,24 @@ export class Overworld extends Scene {
             const good = result.passed || result.goodEarlier === true;
             const next = (result.finished || result.goodEarlier) && isJobId(result.stopId) ? nextShopTalk(this.save.jobs, result.stopId, good) : null;
             const lines = (next ?? (good ? script.win : script.lose)).map((line) => fillNames(line).replace('{pay}', pay));
-            this.ui.showDialogue({ speaker: script.speaker, paragraphs: lines });
+            this.showAfterShift(script.speaker, lines);
         }
     }
 
-    // Quitting gets no line. Until the next shop has hired the player, the line points there. After that, the line at
+    // Quitting gets no line, unless the pay so far is a record. Until the next shop has hired the player, the line points there. After that, the line at
     // Coco's, Steam, Baba Louie's and Bizen names the pay.
     private showShopPayLine(stopId: 'cocos' | 'steam' | 'baba' | 'bizen', result: CandyShopResult | NoodleShopResult | PizzaShopResult | SushiBarResult): void {
         const script = STOP_SCRIPTS[stopId];
 
-        if (result.finished && script.kind === 'playable') {
+        if (script.kind !== 'playable') {
+            return;
+        }
+        if (result.finished) {
             const next = nextShopTalk(this.save.jobs, stopId, 'good' in result && result.good);
             const pay = `$${(result.payCents / 100).toFixed(2)}`;
-            this.ui.showDialogue({ speaker: script.speaker, paragraphs: (next ?? script.win).map((line) => fillNames(line).replace('{pay}', pay)) });
+            this.showAfterShift(script.speaker, (next ?? script.win).map((line) => fillNames(line).replace('{pay}', pay)));
+        } else if (this.newRecord) {
+            this.showAfterShift(script.speaker, []);
         }
     }
 
@@ -548,7 +565,11 @@ export class Overworld extends Scene {
         const great = result.passed && result.score >= SIDE_GAMES[result.sideGameId].greatScore;
         const ending = great ? script.endings.great : result.passed ? script.endings.finished : script.endings.lost;
 
-        this.ui.showDialogue({ speaker: script.speaker, paragraphs: [ending.replace('{score}', String(result.score)).replace('{pay}', shortDollars(result.payCents))] });
+        this.showAfterShift(script.speaker, [ending.replace('{score}', String(result.score)).replace('{pay}', shortDollars(result.payCents))]);
+    }
+
+    private showAfterShift(speaker: string, paragraphs: string[]): void {
+        this.ui.showDialogue({ speaker, paragraphs: this.newRecord ? [...RECORD_LINES, ...paragraphs] : paragraphs });
     }
 
     // Leaving the street
@@ -560,6 +581,7 @@ export class Overworld extends Scene {
         }
 
         this.leave();
+        watchForRecord(this, sceneKey, this.save);
         startShift(this, sceneKey);
         // Coco's and Scoop Stack start at the player's saved level there; the other games ignore it.
         // So do Steam, GB Eats and Bizen, and all five also get the progress toward the next level.

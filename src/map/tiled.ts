@@ -101,6 +101,8 @@ export interface Interactable {
     dialogueId?: string;
     // The door to the player's apartment.
     home?: boolean;
+    // The sign that opens the leaderboards.
+    leaderboard?: boolean;
     npc?: string;
     facing?: string;
     // Where its sprite is drawn, in pixels from the usual spot. It still stands on (and blocks) its own tile.
@@ -283,6 +285,9 @@ function toInteractable(object: TiledObject, tileSize: number): Interactable {
     }
     if (propertyOf(object, 'home') === 'true') {
         item.home = true;
+    }
+    if (propertyOf(object, 'leaderboard') === 'true') {
+        item.leaderboard = true;
     }
     for (const key of ['dialogueId', 'npc', 'facing'] as const) {
         const value = propertyOf(object, key);

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { addShift, noJobs } from '../src/logic/unlocks.ts';
 import {
     addPay, dayPay, applyCandyShopResult, applyNoodleShopResult, applyResult, applySideGameResult, applySushiBarResult, isCandyShopResult, isMinigameResult, isSideGameResult, isSushiBarResult,
-    leaderboardProgress, passOut, payRent, sleepUntilMorning, startOverAfterEviction
+    passOut, payRent, sleepUntilMorning, startOverAfterEviction
 } from '../src/state/progress.ts';
 import { newSave } from '../src/state/save.ts';
 
@@ -155,9 +155,13 @@ describe('the end of the day', () => {
     });
 });
 
-describe('leaderboardProgress', () => {
-    it('sends the money', () => {
-        expect(leaderboardProgress({ ...newSave(), tips: 1250 })).toEqual({ tipsCents: 1250 });
+describe('records', () => {
+    it('keep the most money at one time and the best shift of each game', () => {
+        const rich = addPay(addPay({ ...newSave(), tips: 1000 }, 'ScoopStack', 2400), 'ScoopStack', 900);
+        const after = addPay({ ...rich, tips: 0 }, 'CandyShop', 500);
+
+        expect(after.records).toEqual({ moneyCents: 4300, days: 0, shiftPay: { ScoopStack: 2400, CandyShop: 500 } });
+        expect(startOverAfterEviction(after).records).toEqual(after.records);
     });
 });
 

@@ -14,7 +14,6 @@ const ERROR_MESSAGES: Record<LeaderboardError, string> = {
     too_many_tries: 'TOO MANY TRIES. WAIT 15 MINUTES.',
     bad_save: 'THE SERVER REFUSED THE SAVE',
     save_conflict: 'ANOTHER DEVICE HAS A NEWER SAVE',
-    bad_score: 'THE BOARD SAID NO',
     unknown_player: 'PLEASE LOG IN AGAIN',
     busy: 'TOO MANY TRIES. WAIT A BIT.',
     server: 'SOMETHING WENT WRONG',

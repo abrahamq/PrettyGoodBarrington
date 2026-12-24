@@ -46,8 +46,9 @@ export class AccountClient extends ApiClient {
 
     // `base` is the updatedAt that this device last saw. The server then refuses the save ('save_conflict') if
     // another device stored a newer one. Leave `base` out only when the player picked this save over the other.
-    storeSave(token: string, save: object, base?: string | null): Promise<Result<{ updatedAt: string }>> {
-        const body = base === undefined ? { save } : { save, baseUpdatedAt: base };
+    // `scores` go on the leaderboards.
+    storeSave(token: string, save: object, base?: string | null, scores?: object): Promise<Result<{ updatedAt: string }>> {
+        const body = { save, ...(base === undefined ? {} : { baseUpdatedAt: base }), ...(scores ? { scores } : {}) };
         return this.request('PUT', '/saves/me', token, body, (answer) =>
             isRecord(answer) && typeof answer.updatedAt === 'string' ? { updatedAt: answer.updatedAt } : null
         );

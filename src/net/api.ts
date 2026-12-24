@@ -10,7 +10,7 @@ const API_PATH = '/api';
 // The server sends the codes in SERVER_ERRORS (see worker/src/index.ts); the client decides the last three.
 export type ApiError =
     | 'name_taken' | 'name_not_allowed' | 'name_invalid' | 'password_invalid' | 'bad_login' | 'too_many_tries'
-    | 'bad_score' | 'bad_save' | 'save_conflict' | 'unknown_player'
+    | 'bad_save' | 'save_conflict' | 'unknown_player'
     | 'busy' | 'server' | 'offline';
 
 export type Result<T> = { ok: true; value: T } | { ok: false; error: ApiError };
@@ -19,7 +19,7 @@ export type FetchLike = (url: string, init?: RequestInit) => Promise<Response>;
 
 const SERVER_ERRORS: readonly ApiError[] = [
     'name_taken', 'name_not_allowed', 'name_invalid', 'password_invalid', 'bad_login', 'too_many_tries',
-    'bad_score', 'bad_save', 'save_conflict', 'unknown_player'
+    'bad_save', 'save_conflict', 'unknown_player'
 ];
 
 // The hosted game and its API share one origin: the Worker in worker/ serves both, with the API under /api.

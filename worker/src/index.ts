@@ -1,6 +1,7 @@
 import { findBySession, logIn, logOut, signUp } from './accounts.ts';
+import { allBoards, recordScores } from './boards.ts';
 import { preflight, withCors } from './cors.ts';
-import { rankOf, recordProgress, toEntry, topPlayers, type Player } from './players.ts';
+import type { Player } from './players.ts';
 import { isValidSave, readSave, writeSave } from './saves.ts';
 
 type Handler = (request: Request, env: Env) => Promise<Response>;
@@ -15,7 +16,6 @@ const BODY_MAX_LENGTH = 32 * 1024;
 const ROUTES: Record<string, Route> = {
     'GET /api/up': { handler: up, limited: false },
     'GET /api/leaderboard': { handler: showLeaderboard, limited: false },
-    'PATCH /api/players/me': { handler: updatePlayer, limited: true },
     'POST /api/accounts': { handler: createAccount, limited: true },
     'POST /api/sessions': { handler: createSession, limited: true },
     'DELETE /api/sessions/me': { handler: deleteSession, limited: false },
@@ -49,25 +49,9 @@ async function up(): Promise<Response> {
 }
 
 async function showLeaderboard(request: Request, env: Env): Promise<Response> {
-    const [players, player] = await Promise.all([topPlayers(env.DB), findBySession(env.DB, bearerToken(request))]);
-    const you = player ? toEntry(player, await rankOf(env.DB, player)) : null;
-
-    return json({ players, you });
-}
-
-async function updatePlayer(request: Request, env: Env): Promise<Response> {
     const player = await findBySession(env.DB, bearerToken(request));
-    if (!player) {
-        return unknownPlayer();
-    }
 
-    const body = await readBody(request);
-    const recorded = await recordProgress(env.DB, player, { tipsCents: body.tipsCents });
-    if (!recorded.ok) {
-        return json({ error: recorded.error }, 422);
-    }
-
-    return json({ you: toEntry(recorded.player, await rankOf(env.DB, recorded.player)) });
+    return json({ boards: await allBoards(env.DB, player?.id ?? null) });
 }
 
 async function createAccount(request: Request, env: Env): Promise<Response> {
@@ -77,7 +61,7 @@ async function createAccount(request: Request, env: Env): Promise<Response> {
         return json({ error: opened.error }, 422);
     }
 
-    return json(await session(env, opened.token, opened.player), 201);
+    return json(session(opened.token, opened.player), 201);
 }
 
 async function createSession(request: Request, env: Env): Promise<Response> {
@@ -87,7 +71,7 @@ async function createSession(request: Request, env: Env): Promise<Response> {
         return opened.error === 'too_many_tries' ? json({ error: opened.error }, 429) : json({ error: opened.error }, 401);
     }
 
-    return json(await session(env, opened.token, opened.player), 201);
+    return json(session(opened.token, opened.player), 201);
 }
 
 async function deleteSession(request: Request, env: Env): Promise<Response> {
@@ -120,11 +104,16 @@ async function storeSave(request: Request, env: Env): Promise<Response> {
     }
 
     const updatedAt = await writeSave(env.DB, player.id, body.save, base);
-    return updatedAt ? json({ updatedAt }) : json({ error: 'save_conflict' }, 409);
+    if (!updatedAt) {
+        return json({ error: 'save_conflict' }, 409);
+    }
+    await recordScores(env.DB, player.id, body.scores);
+
+    return json({ updatedAt });
 }
 
-async function session(env: Env, token: string, player: Player): Promise<{ token: string; username: string; you: unknown }> {
-    return { token, username: player.name, you: toEntry(player, await rankOf(env.DB, player)) };
+function session(token: string, player: Player): { token: string; username: string } {
+    return { token, username: player.name };
 }
 
 function json(body: unknown, status = 200): Response {

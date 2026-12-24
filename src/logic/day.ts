@@ -40,6 +40,14 @@ export function nextMorning(dayMinutes: number): number {
     return morning > dayMinutes ? morning : morning + MINUTES_PER_DAY;
 }
 
+// The first Monday of a run.
+const FIRST_DAY = 2;
+
+// The days of this run that are over. A clock between midnight and dawn still counts as the day before.
+export function daysLasted(dayMinutes: number): number {
+    return Math.max(0, Math.floor((dayMinutes - DAY.nightEnds) / MINUTES_PER_DAY) - FIRST_DAY);
+}
+
 export function passOutCost(dayPayCents: number): number {
     return Math.round(dayPayCents * DAY.passOutShare);
 }
