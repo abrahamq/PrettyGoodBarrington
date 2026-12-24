@@ -14,10 +14,10 @@ export interface PipeLevel {
 
 // A win moves the player up a level for the handyman's next visit; a loss repeats the level. The last one is the top.
 export const PIPE_LEVELS: readonly PipeLevel[] = [
-    { lastGapMs: 805, burstAfterMs: 1975, bigRise: 1.42, mostLeaks: 4 },
-    { lastGapMs: 752, burstAfterMs: 1810, bigRise: 1.59, mostLeaks: 4 },
-    { lastGapMs: 704, burstAfterMs: 1710, bigRise: 1.79, mostLeaks: 4 },
-    { lastGapMs: 650, burstAfterMs: 1650, bigRise: 1.95, mostLeaks: 5 }
+    { lastGapMs: 778, burstAfterMs: 1885, bigRise: 1.51, mostLeaks: 4 },
+    { lastGapMs: 725, burstAfterMs: 1753, bigRise: 1.705, mostLeaks: 4 },
+    { lastGapMs: 674, burstAfterMs: 1672, bigRise: 1.885, mostLeaks: 4 },
+    { lastGapMs: 622, burstAfterMs: 1610, bigRise: 2.05, mostLeaks: 5 }
 ];
 
 export const PIPE_BURST = {
