@@ -14,6 +14,7 @@ import {
 import { CHARACTER_IDS } from '../data/characters.ts';
 import type { CandyId } from '../data/candyShop.ts';
 import type { IngredientId } from '../data/noodleShop.ts';
+import { FILLINGS, type FillingId } from '../data/sushiBar.ts';
 import type { Flavor } from '../logic/scoopStack.ts';
 import { BREAKFAST_SPRITES, KITCHEN_BACKDROP, type BreakfastSpriteName } from './breakfast.ts';
 import { BAG_HEIGHT, BAG_WIDTH, CANDY_ART, CANDY_BAG, CANDY_SHOP_BACKGROUND, CANDY_SIZE } from './candyShop.ts';
@@ -22,6 +23,7 @@ import { LANE_COLORS, LANE_SHADES, SPARKLE, STAGE_BACKGROUND, STAGE_VALANCE, STA
 import { BOWL, INGREDIENT_ART, JUG, NOODLE_SHOP_BACKGROUND } from './noodleShop.ts';
 import { CONE, SCOOPS, SHOP_BACKGROUND } from './scoopShop.ts';
 import { discPath, rectPath } from './svgPath.ts';
+import { BOOK_ICON, FILLING_HEIGHT, FILLING_WIDTH, KNIFE, paintBookIcon, paintFilling, paintKnife, paintSushiBar } from './sushiBar.ts';
 import { TITLE_BACKGROUND } from './titleBackground.ts';
 
 export const TEXTURES = {
@@ -48,6 +50,9 @@ export const TEXTURES = {
     noodleShopBackground: 'steam-bg',
     noodleBowl: 'steam-bowl',
     noodleJug: 'steam-jug',
+    sushiBarBackground: 'bizen-bg',
+    recipeBook: 'bizen-book',
+    sushiKnife: 'bizen-knife',
     basement: 'pipes-bg',
     pipeJoint: 'pipes-joint',
     pipeTapedJoint: 'pipes-joint-taped',
@@ -62,6 +67,7 @@ export const DAY_ICON_TEXTURES: Record<DayIcon, [string, string?]> = {
     lollipop: ['day-lollipop'],
     bowl: ['day-bowl', 'day-bowlSway'],
     friedEgg: ['day-friedEgg'],
+    sushi: ['day-sushi'],
     clippers: [TEXTURES.clippers],
     note: ['day-note'],
     wrench: ['day-wrench']
@@ -81,6 +87,11 @@ export const CANDY_TEXTURES = Object.fromEntries(
 export const INGREDIENT_TEXTURES = Object.fromEntries(
     Object.keys(INGREDIENT_ART).map((id) => [id, `steam-${id}`])
 ) as Record<IngredientId, string>;
+
+// One 32x24 sprite per filling at Bizen, for the trays and the recipe book.
+export const FILLING_TEXTURES = Object.fromEntries(
+    FILLINGS.map((id) => [id, `bizen-${id}`])
+) as Record<FillingId, string>;
 
 // One note color per lane: left, down, up, right.
 export const NOTE_TEXTURES = ['note-left', 'note-down', 'note-up', 'note-right'];
@@ -156,6 +167,13 @@ export function generatePlaceholderTextures(scene: Scene): void {
     for (const id of Object.keys(INGREDIENT_ART) as IngredientId[]) {
         const art = INGREDIENT_ART[id];
         makeTexture(scene, INGREDIENT_TEXTURES[id], art.width, art.height, (graphics) => paintArt(graphics, art.layers));
+    }
+
+    makeTexture(scene, TEXTURES.sushiBarBackground, 480, 270, (graphics) => paintSushiBar(graphicsTarget(graphics)));
+    makeTexture(scene, TEXTURES.recipeBook, BOOK_ICON.width, BOOK_ICON.height, (graphics) => paintBookIcon(graphicsTarget(graphics)));
+    makeTexture(scene, TEXTURES.sushiKnife, KNIFE.width, KNIFE.height, (graphics) => paintKnife(graphicsTarget(graphics)));
+    for (const filling of FILLINGS) {
+        makeTexture(scene, FILLING_TEXTURES[filling], FILLING_WIDTH, FILLING_HEIGHT, (graphics) => paintFilling(graphicsTarget(graphics), filling));
     }
 
     for (const character of CHARACTER_IDS) {

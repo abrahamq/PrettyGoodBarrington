@@ -10,7 +10,7 @@ import { isOpen } from '../logic/unlocks.ts';
 import { dayPay, passOut, passOutFirstTime, payRent, sleepUntilMorning, startOverAfterEviction } from './progress.ts';
 import type { SaveData } from './save.ts';
 
-export type DayIcon = 'cone' | 'lollipop' | 'bowl' | 'friedEgg' | 'clippers' | 'note' | 'wrench';
+export type DayIcon = 'cone' | 'lollipop' | 'bowl' | 'friedEgg' | 'sushi' | 'clippers' | 'note' | 'wrench';
 
 export interface DayLine {
     icon: DayIcon;
@@ -37,7 +37,8 @@ const SHOPS = [
     { minigame: 'ScoopStack', stopId: 'soco', icon: 'cone' },
     { minigame: 'CandyShop', stopId: 'cocos', icon: 'lollipop' },
     { minigame: 'NoodleShop', stopId: 'steam', icon: 'bowl' },
-    { minigame: 'BreakfastRush', stopId: 'gbeats', icon: 'friedEgg' }
+    { minigame: 'BreakfastRush', stopId: 'gbeats', icon: 'friedEgg' },
+    { minigame: 'SushiBar', stopId: 'bizen', icon: 'sushi' }
 ] as const;
 
 function endNight(save: SaveData, passedOut: boolean): { save: SaveData; lostCents: number } {

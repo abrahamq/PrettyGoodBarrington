@@ -566,6 +566,12 @@ describe('levels', () => {
         expect(state.tickets.at(-1)?.patienceSec).not.toBeNull();
     });
 
+    it('counts every tipped plate over the shift, at the top level too', () => {
+        const from = (level: number) => wait(start(newBreakfast(1, { level })), 60);
+        expect(serveAll(from(3), ['perfect', 'small', 'noTip']).tipped).toBe(2);
+        expect(serveAll(from(5), ['perfect']).tipped).toBe(1);
+    });
+
     it('stops at level 5, and reads a broken saved level safely', () => {
         expect(serveAll(start(newBreakfast(1, { level: 5 })), ['perfect', 'perfect', 'perfect', 'perfect']).level).toBe(5);
         expect(newBreakfast(1, { level: 99, tipsInARow: 9 })).toMatchObject({ level: 5, tipsInARow: 2 });

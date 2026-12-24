@@ -125,6 +125,8 @@ export interface BreakfastState {
     // The plate with the gold frame; tapping the trash can with nothing held empties it.
     active: number;
     served: number;
+    // Plates with a tip, over the whole shift.
+    tipped: number;
     unpaid: number;
     payCents: number;
     nextNumber: number;
@@ -167,6 +169,7 @@ export function newBreakfast(seed: number, { level = 1, tipsInARow = 0, day = 'w
         held: null,
         active: 0,
         served: 0,
+        tipped: 0,
         unpaid: 0,
         payCents: 0,
         nextNumber: BREAKFAST.firstTicketNumber,
@@ -624,7 +627,8 @@ function serve(state: BreakfastState, plateIndex: number): BreakfastState {
 
 // Counts a served plate toward the next level. A new level's extra ticket comes at once. The practice order
 // (no refill) doesn't count.
-function countTip(state: BreakfastState, tipped: boolean): BreakfastState {
+function countTip(before: BreakfastState, tipped: boolean): BreakfastState {
+    const state = { ...before, tipped: before.tipped + (tipped ? 1 : 0) };
     if (!state.refill || state.level === BREAKFAST.levels.length) {
         return state;
     }

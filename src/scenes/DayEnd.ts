@@ -8,7 +8,6 @@ import { formatDollars } from '../logic/money.ts';
 import { shortDollars } from '../logic/rent.ts';
 import { colorHex, colorNumber, type ColorName } from '../palette.ts';
 import type { DayLine, DayReport } from '../state/night.ts';
-import { Button } from '../ui/Button.ts';
 import { Panel } from '../ui/Panel.ts';
 import { addPixelText, centeredX, pixelTextWidth, type PixelSize } from '../ui/text.ts';
 
@@ -18,19 +17,23 @@ export interface DayEndData {
     morning: object;
 }
 
-const PANEL = { x: 88, y: 12, width: 304, height: 246 };
+// Nearly the whole screen, so every business fits.
+const PANEL = { x: 40, y: 4, width: 400, height: 262 };
 const LEFT = PANEL.x + 14;
-const RIGHT = PANEL.x + 290;
-const SHIFTS_RIGHT = PANEL.x + 200;
+const RIGHT = PANEL.x + PANEL.width - 14;
+const SHIFTS_RIGHT = PANEL.x + 264;
+// The list goes from here down to the line over the rent, with the rows as far apart as fits, up to MAX_ROW.
+const LIST_TOP = PANEL.y + 32;
+const RENT_LINE_Y = PANEL.y + 206;
+const EXTRAS_GAP = 16;
+const MAX_ROW = 20;
 const ACTION_KEYS = ['Space', 'Enter', 'NumpadEnter', 'KeyZ'];
-const STARS = [[30, 30], [62, 84], [24, 150], [70, 206], [446, 40], [418, 110], [452, 176], [410, 232]];
+const STARS = [[14, 30], [24, 84], [10, 150], [28, 206], [458, 40], [468, 110], [450, 176], [462, 232]];
 
 // When things happen, in ms.
 const SLIDE = [100, 600];
 const FIRST_ROW = 800;
 const ROW_GAP = 500;
-const EXTRAS_AT = 2800;
-const FIRST_EXTRA = 3100;
 const COUNT_MS = 1100;
 const FEE_MS = 1000;
 const FADE_MS = 500;
@@ -48,7 +51,6 @@ export class DayEnd extends Scene {
     private morning!: object;
     private elapsedMs = 0;
     private leaving = false;
-    private button?: Button;
     // Each one draws a part of the screen as it stands at a moment.
     private steps: ((ms: number) => void)[] = [];
     private readyMs = 0;
@@ -62,7 +64,6 @@ export class DayEnd extends Scene {
         this.morning = morning;
         this.elapsedMs = 0;
         this.leaving = false;
-        this.button = undefined;
         this.steps = [];
         this.scene.bringToTop();
 
@@ -77,16 +78,18 @@ export class DayEnd extends Scene {
 
         // The first night on the street is free here: the handyman's letter takes the money in the morning.
         const hasFee = report.lostCents > 0;
-        // The handyman's fee and the handyman's visit each add a row, so the rows move closer together.
-        const rowHeight = [19, 16, 14][Number(hasFee) + Number(report.extras.length > 2)];
-        const extrasDoneAt = FIRST_EXTRA + report.extras.length * ROW_GAP;
-        const extrasY = PANEL.y + 38 + report.shops.length * rowHeight;
-        report.shops.forEach((line, i) => this.addRow(line, PANEL.y + 37 + i * rowHeight, FIRST_ROW + i * ROW_GAP));
-        this.addExtrasHeader(extrasY);
-        report.extras.forEach((line, i) => this.addRow(line, extrasY + 16 + i * rowHeight, FIRST_EXTRA + i * ROW_GAP));
+        const rows = report.shops.length + report.extras.length + Number(hasFee);
+        const rowHeight = Math.min(MAX_ROW, Math.floor((RENT_LINE_Y - 12 - LIST_TOP - EXTRAS_GAP) / (rows - 1)));
+        const extrasAt = FIRST_ROW + report.shops.length * ROW_GAP;
+        const firstExtra = extrasAt + 300;
+        const extrasDoneAt = firstExtra + report.extras.length * ROW_GAP;
+        const extrasY = LIST_TOP + report.shops.length * rowHeight;
+        report.shops.forEach((line, i) => this.addRow(line, LIST_TOP + i * rowHeight, FIRST_ROW + i * ROW_GAP));
+        this.addExtrasHeader(extrasY, extrasAt);
+        report.extras.forEach((line, i) => this.addRow(line, extrasY + EXTRAS_GAP + i * rowHeight, firstExtra + i * ROW_GAP));
         const totals = this.addTotals(extrasDoneAt + 200);
         if (hasFee) {
-            const y = extrasY + 16 + report.extras.length * rowHeight;
+            const y = extrasY + EXTRAS_GAP + report.extras.length * rowHeight;
             this.showAt(
                 totals.feeAt,
                 this.add.image(LEFT + 8, y + 4, DAY_ICON_TEXTURES.wrench[0]),
@@ -105,11 +108,6 @@ export class DayEnd extends Scene {
 
         this.elapsedMs += deltaMs;
         this.steps.forEach((step) => step(this.elapsedMs));
-        if (this.elapsedMs >= this.readyMs && !this.button) {
-            const evicted = this.report.rent.kind === 'evicted';
-            const label = evicted ? '[A] START OVER' : '[A] NEXT DAY';
-            this.button = new Button(this, GAME_WIDTH / 2 - 68, PANEL.y + 219, 136, 22, label, 'primary', () => this.next());
-        }
     }
 
     private setUpInput(): void {
@@ -189,11 +187,11 @@ export class DayEnd extends Scene {
         }
     }
 
-    private addExtrasHeader(y: number): void {
+    private addExtrasHeader(y: number, atMs: number): void {
         this.showAt(
-            EXTRAS_AT,
+            atMs,
             addPixelText(this, LEFT, y, 'EXTRAS', 'brick'),
-            this.add.rectangle(LEFT + 54, y + 3, 222, 2, colorNumber('parchment')).setOrigin(0)
+            this.add.rectangle(LEFT + 54, y + 3, RIGHT - LEFT - 54, 2, colorNumber('parchment')).setOrigin(0)
         );
     }
 
@@ -201,7 +199,7 @@ export class DayEnd extends Scene {
     // before the rent does on rent night. Gives the moment for the fee's row.
     private addTotals(atMs: number): { feeAt: number } {
         const { rent, rentCents, openingCents, lostCents, closingCents } = this.report;
-        const y = PANEL.y + 178;
+        const y = RENT_LINE_Y + 10;
         const totalAt = atMs + 600;
         const countedMs = totalAt + 100 + COUNT_MS;
         const feeAt = countedMs + 400;
@@ -209,10 +207,10 @@ export class DayEnd extends Scene {
         const settleMs = feeTakenMs + 700;
         const label = addPixelText(this, LEFT, y, '', 'ink');
         const amount = this.addRight(y, shortDollars(rentCents), 'red');
-        this.showAt(atMs, this.add.rectangle(LEFT, y - 10, 276, 2, colorNumber('wood')).setOrigin(0), label, amount);
+        this.showAt(atMs, this.add.rectangle(LEFT, RENT_LINE_Y, RIGHT - LEFT, 2, colorNumber('wood')).setOrigin(0), label, amount);
 
-        const total = this.addRight(PANEL.y + 197, '', 'teal', 16);
-        this.showAt(totalAt, addPixelText(this, LEFT, PANEL.y + 197, 'TOTAL:', 'ink', 16), total);
+        const total = this.addRight(PANEL.y + 235, '', 'teal', 16);
+        this.showAt(totalAt, addPixelText(this, LEFT, PANEL.y + 235, 'TOTAL:', 'ink', 16), total);
 
         const due = rent.kind !== 'later' ? 'RENT DUE TONIGHT:' : `RENT DUE IN ${rent.days} ${rent.days === 1 ? 'DAY' : 'DAYS'}:`;
         this.steps.push((ms) => {

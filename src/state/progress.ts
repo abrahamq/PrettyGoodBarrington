@@ -13,6 +13,7 @@ import { noodlePlayerLevel, savedPerfectBowls } from '../logic/noodleShop.ts';
 import { pipePlayerLevel } from '../logic/pipeBurst.ts';
 import { settleRent, type RentSettlement } from '../logic/rent.ts';
 import { savedGoodCones, scoopPlayerLevel } from '../logic/scoopShift.ts';
+import { savedPerfectRolls, sushiPlayerLevel } from '../logic/sushiBar.ts';
 import { addShift, isJobId } from '../logic/unlocks.ts';
 import type { Progress } from '../net/leaderboardClient.ts';
 import { newSave, type DayWork, type SaveData } from './save.ts';
@@ -22,7 +23,7 @@ export interface MinigameResult {
     stopId: StopId;
     passed: boolean;
     score: number;
-    // Scoop Stack only: true for a shift played to the end, not a quit. With `passed`, it counts as a good shift.
+    // Scoop Stack and Breakfast Rush: true for a shift played to the end, not a quit. With `passed`, it counts as a good shift.
     finished?: boolean;
     // Scoop Stack only: the player's level at the end of the shift, and the good cones so far toward the next one,
     // kept for the next visit.
@@ -132,6 +133,33 @@ export function applyNoodleShopResult(save: SaveData, result: NoodleShopResult):
 
 export function isNoodleShopResult(value: unknown): value is NoodleShopResult {
     return isCandyShopResult(value);
+}
+
+// Bizen hands back { level, perfects, payCents, finished }: the same as Steam, without `good`, because no shop opens
+// after it.
+export interface SushiBarResult {
+    level: number;
+    perfects: number;
+    payCents: number;
+    // False when the player quit before the end of the shift.
+    finished: boolean;
+}
+
+export function applySushiBarResult(save: SaveData, result: SushiBarResult): SaveData {
+    return {
+        ...save,
+        sushiLevel: sushiPlayerLevel(result.level),
+        sushiPerfects: savedPerfectRolls(result.perfects),
+        jobs: result.finished ? addShift(save.jobs, 'bizen', true) : save.jobs
+    };
+}
+
+export function isSushiBarResult(value: unknown): value is SushiBarResult {
+    return isRecord(value)
+        && typeof value.level === 'number'
+        && typeof value.perfects === 'number'
+        && typeof value.payCents === 'number'
+        && typeof value.finished === 'boolean';
 }
 
 // A shift's pay goes to the player's money and to the minigame's line on the end-of-day screen.

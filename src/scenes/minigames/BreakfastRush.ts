@@ -26,8 +26,8 @@ import { allowed, newTutorial, nextStep, updateTutorial, type Card, type Learned
 import { formatDollars } from '../../logic/money.ts';
 import { dayKind, fitsBeforeBed } from '../../logic/day.ts';
 import { colorNumber, type ColorName } from '../../palette.ts';
-import { bankPay, currentSave, endShift, startShift } from '../../state/session.ts';
-import type { MinigameResult } from '../../state/progress.ts';
+import { bankPay, currentSave, endShift, startSession, startShift } from '../../state/session.ts';
+import { applyResult, type MinigameResult } from '../../state/progress.ts';
 import { Button } from '../../ui/Button.ts';
 import { addWeekday } from '../../ui/WeekdayLabel.ts';
 import { Panel } from '../../ui/Panel.ts';
@@ -913,6 +913,7 @@ export class BreakfastRush extends Scene {
 
     // Another round is another shift, so the clock moves on first.
     private playAgain(): void {
+        startSession(this, applyResult(currentSave(this), this.result()));
         endShift(this);
         startShift(this, this.scene.key);
         this.scene.restart({ stopId: this.stopId, skipTutorial: true, level: this.state.level, progress: this.state.tipsInARow });
@@ -926,14 +927,21 @@ export class BreakfastRush extends Scene {
         this.finish();
     }
 
-    // Hands back plates served as the score, and the level. The practice order changes neither.
     private finish(): void {
+        const result = this.result();
         this.ended = true;
-        const result: MinigameResult = { stopId: this.stopId, passed: false, score: this.tutorial ? 0 : this.state.served,
+        this.scene.start('Overworld', { result });
+    }
+
+    // Plates served as the score, the level, and whether a shift played to the end was a good one (passed). The
+    // practice order changes none of them.
+    private result(): MinigameResult {
+        return {
+            stopId: this.stopId, passed: this.ended && this.state.tipped >= BREAKFAST.tipsForGoodShift, finished: this.ended,
+            score: this.tutorial ? 0 : this.state.served,
             breakfastLevel: this.tutorial ? this.saved.level : this.state.level,
             breakfastTips: this.tutorial ? this.saved.tipsInARow : this.state.tipsInARow
         };
-        this.scene.start('Overworld', { result });
     }
 }
 

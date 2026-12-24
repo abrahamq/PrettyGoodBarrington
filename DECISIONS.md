@@ -12,6 +12,7 @@ Each minigame has its own file. Add a new minigame decision to that file, not he
 - [Trim the GB](docs/decisions/trim-the-gb.md)
 - [Coco's Candy Shop](docs/decisions/cocos-candy-shop.md)
 - [Steam noodle bar](docs/decisions/steam-noodle-bar.md)
+- [Bizen sushi bar](docs/decisions/bizen-sushi-bar.md)
 - [Burst Pipe](docs/decisions/burst-pipe.md)
 
 ## Phase 0: Scaffold (2026-09-27)
@@ -345,3 +346,15 @@ A day took about 14 real minutes, so players could get bored before the week was
 3. **The clock stands still during dialogue,** as it already did for the landlord's letter. Reading costs no game time.
 4. **Breakfast Rush pays $2 a plate, down from $3.** Tips and New Yorker pay are worked out from it, so a perfect plate is $3, or $6 for a New Yorker. At $3 it paid far more per game hour than the other shops.
 5. **Rent is $250 a week, down from $500,** because fewer shifts fit in a week. This is an estimate: a playtest on a new save should confirm it.
+
+## Bizen opens last (2026-12-24, decided with Meghan)
+
+1. **The order is now SoCo, Coco's, Steam, GB Eats, Bizen.** Two shifts at GB Eats with at least 6 tipped plates each open it. The sushi chef has a different "no" after each shop before his.
+2. **His first-Friday line** is now "Those New Yorkers, they love their sushi."
+3. **The end-of-day screen lists five shops, so it is now almost as big as the screen.** Its rows spread out to fill the space, with room for a sixth shop. The [A] NEXT DAY and [A] START OVER buttons are gone: a tap or key press goes on.
+4. **Save version stays 1.** New fields: `sushiLevel` and `sushiPerfects`. A save from before shops could be locked has Bizen open too. Shifts at GB Eats from before this were not counted, so they do not help to open it.
+
+## Previews have every shop open (2026-12-24, at Meghan's request)
+
+1. **On a pull request's preview site, starting or continuing a game opens every shop** (`src/logic/preview.ts`), so a change can be tried on a phone. It goes by the preview's address (`pr-86-....workers.dev`). The real site is not affected.
+2. **To check the locked lines,** use the dev server, where shops start locked as usual.

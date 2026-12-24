@@ -27,6 +27,8 @@ describe('newSave', () => {
             scoopGood: 0,
             noodleLevel: 1,
             noodlePerfects: 0,
+            sushiLevel: 1,
+            sushiPerfects: 0,
             breakfastLevel: 1,
             breakfastTips: 0,
             pipeLevel: 1,
@@ -51,8 +53,8 @@ describe('writeSave and loadSave', () => {
         store.data.set(SAVE_KEY, JSON.stringify(oldSave));
         expect(loadSave(store)).toEqual(newSave());
 
-        store.data.set(SAVE_KEY, JSON.stringify({ ...newSave(), scoopGood: 9, noodleLevel: 9, noodlePerfects: 9 }));
-        expect(loadSave(store)).toMatchObject({ scoopGood: 2, noodleLevel: 6, noodlePerfects: 2 });
+        store.data.set(SAVE_KEY, JSON.stringify({ ...newSave(), scoopGood: 9, noodleLevel: 9, noodlePerfects: 9, sushiLevel: 9, sushiPerfects: 9 }));
+        expect(loadSave(store)).toMatchObject({ scoopGood: 2, noodleLevel: 6, noodlePerfects: 2, sushiLevel: 5, sushiPerfects: 5 });
     });
 
     it('keeps the shifts worked, opens every shop for a save from before shops could be locked, and drops broken values', () => {

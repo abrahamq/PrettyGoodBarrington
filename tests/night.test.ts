@@ -23,7 +23,7 @@ describe('endDay', () => {
 
         expect(report.weekday).toBe('MONDAY');
         expect(report.shops.map((line) => [line.name, line.shifts, line.payCents, line.locked])).toEqual([
-            ['SOCO', 2, 2500, false], ["COCO'S", 0, 0, true], ['STEAM', 0, 0, true], ['GB EATS', 0, 0, true]
+            ['SOCO', 2, 2500, false], ["COCO'S", 0, 0, true], ['STEAM', 0, 0, true], ['GB EATS', 0, 0, true], ['BIZEN', 0, 0, true]
         ]);
         expect(report.extras.map((line) => [line.name, line.shifts])).toEqual([['GB BUSH', 1], ['MAHAIWE', 0]]);
         expect([report.openingCents, report.lostCents, report.closingCents]).toEqual([700, 0, 3200]);
