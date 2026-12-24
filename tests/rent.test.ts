@@ -10,8 +10,8 @@ const TERMS: RentTerms = { weeklyRentCents: 20_000, dueWeekday: 'SUN', minNotice
 const END_OF_FIRST_SUNDAY = 2 * DAY;
 
 describe('HOUSING', () => {
-    it('charges $300 a week, due on Sunday night, with at least 5 days of notice', () => {
-        expect(HOUSING).toEqual({ weeklyRentCents: 30_000, dueWeekday: 'SUN', minNoticeMinutes: 5 * 1440 });
+    it('charges $250 a week, due on Sunday night, with at least 5 days of notice', () => {
+        expect(HOUSING).toEqual({ weeklyRentCents: 25_000, dueWeekday: 'SUN', minNoticeMinutes: 5 * 1440 });
     });
 });
 

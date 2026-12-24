@@ -545,7 +545,7 @@ The first step of the daily loop. See `docs/ARCHITECTURE.md` for how the code is
 
 ### Phase 12 — Rent and where you live
 
-**Status (2026-12-23):** the first part is built ahead of Phase 11, for issue #3: one home, $300 a week ($500 until 2026-12-24), a letter from the landlord, rent taken at the end of Sunday, and eviction when the money is short. The housing ladder, the lease, the choice screen, the landlord on the map and the numbers below are not built. See "Weekly rent" in `DECISIONS.md`.
+**Status (2026-12-23):** the first part is built ahead of Phase 11, for issue #3: one home, $250 a week ($500 until 2026-12-24), a letter from the landlord, rent taken at the end of Sunday, and eviction when the money is short. The housing ladder, the lease, the choice screen, the landlord on the map and the numbers below are not built. See "Weekly rent" in `DECISIONS.md`.
 
 - **Rent is weekly.** Rent is due every Sunday night, on the DayEnd screen. The game starts on a Monday, so the first rent comes after a full week of work. All rent numbers go in `src/data/housing.ts` and the math in `src/logic/rent.ts`.
 - **Housing.** The player lives in one of a short ladder of places. Closer costs more; farther costs less but leaves less play time each day, because the commute comes out of the day. The first two places have their numbers; the rest are to be tuned with the economy model (see "Starting numbers" below).
