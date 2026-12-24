@@ -131,10 +131,11 @@ export class Overworld extends Scene {
 
         // Read again each time the street opens, so the people with schedules (src/data/schedules.ts) come and go.
         const today = weekdayName(this.save.dayMinutes);
-        this.info = withOnly(readMap(this.cache.tilemap.get(MAP_KEY).data as TiledMap), (npc) => isInTown(npc, today));
+        this.info = withOnly(readMap(this.cache.tilemap.get(MAP_KEY).data as TiledMap), (key) => isInTown(key, today));
         this.drawMap();
         this.drawNameplates();
         this.drawNpcs();
+        this.drawVehicles();
 
         this.tile = this.startTile();
         this.facing = (this.registry.get(FACING_KEY) as Direction | undefined) ?? 'down';
@@ -816,6 +817,14 @@ export class Overworld extends Scene {
             const y = (item.row + item.height) * TILE_SIZE + (item.drawOffsetY ?? 0);
             const x = item.centerX + (item.drawOffsetX ?? 0);
             this.add.image(x, y, item.npc, frame).setOrigin(0.5, 1).setDepth(this.characterDepth(y));
+        }
+    }
+
+    // Sorted with the characters by its wheels, so the player on the sidewalk is partly hidden behind them.
+    private drawVehicles(): void {
+        for (const { key, col, row, width, height } of this.info.vehicles) {
+            const y = (row + height) * TILE_SIZE;
+            this.add.image((col + width / 2) * TILE_SIZE, y, key).setOrigin(0.5, 1).setDepth(this.characterDepth(y));
         }
     }
 

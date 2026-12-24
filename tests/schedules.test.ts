@@ -56,3 +56,20 @@ describe('withOnly', () => {
         expect(interactableAt(here, SPOT)?.sideGameId).toBe('pipeBurst');
     });
 });
+
+describe('parked vehicles', () => {
+    const info = readMap(buildDowntownMap());
+    const parkedOn = (day: string) => withOnly(info, (key) => isInTown(key, day));
+
+    it.each(WEEK)('parks the right ones on %s, and frees the tiles of the others', (day) => {
+        const isWeekend = ['SAT', 'SUN'].includes(day);
+        const today = parkedOn(day);
+
+        expect(today.vehicles.map((vehicle) => vehicle.key)).toEqual(isWeekend ? ['junk-truck', 'car-red'] : ['car-blue']);
+        expect(isWalkable(today.grid, { col: 6, row: 15 })).toBe(isWeekend);
+        expect(isWalkable(today.grid, { col: 14, row: 15 })).toBe(!isWeekend);
+        expect(isWalkable(today.grid, { col: 30, row: 14 })).toBe(!isWeekend);
+        // The sidewalk in front of Coco's stays open.
+        expect(isWalkable(today.grid, { col: 30, row: 13 })).toBe(true);
+    });
+});

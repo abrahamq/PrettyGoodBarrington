@@ -22,7 +22,7 @@ const TOWN_TILES_BEFORE_THE_REDRAW = [
     'paverCurbSouthEast', 'paverCurbSouthWest', 'paverCurbNorthEast', 'paverCurbNorthWest', 'road', 'roadLine',
     'crosswalkWest', 'crosswalkEast', 'water', 'waterBank', 'boardwalk', 'roofPurple', 'roofRed', 'roofTeal',
     'roofGreen', 'roofSlate', 'wallCream', 'wallBrick', 'wallPink', 'wallWhite', 'wallSage', 'wallNavy',
-    'wallMustard', 'treeTrunk', 'lampPost', 'carTopLeft', 'carTopMiddle', 'carTopRight', 'carLeft', 'carMiddle', 'carRight', 'streetSign', 'planter', 'sandwichBoard',
+    'wallMustard', 'treeTrunk', 'lampPost', 'streetSign', 'planter', 'sandwichBoard',
     'treeCanopy', 'lampHead', 'window', 'windowLit', 'door', 'doorGlass', 'awningRed', 'awningMint',
     'grassMowed', 'flagPole', 'flagTop'
 ];

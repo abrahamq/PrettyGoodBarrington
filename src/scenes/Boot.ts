@@ -3,6 +3,7 @@
 // finish loading here.
 import { Scene } from 'phaser';
 import { CAT_KEYS, CHARACTER_HEIGHT, CHARACTER_WIDTH, HANDYMAN_KEY, JACK, NPC_KEYS, TOWNSFOLK_KEYS, playerTextureKey, spriteUrl } from '../art/people.ts';
+import { VEHICLE_KEYS } from '../art/vehicles.ts';
 import { createWalkAnimations, generatePlaceholderTextures } from '../art/textures.ts';
 import { CHARACTER_IDS } from '../data/characters.ts';
 import { MAP_KEY, MAP_URL } from '../map/files.ts';
@@ -25,7 +26,7 @@ export class Boot extends Scene {
             const key = playerTextureKey(character);
             this.load.spritesheet(key, spriteUrl(key), { frameWidth: CHARACTER_WIDTH, frameHeight: CHARACTER_HEIGHT });
         }
-        for (const key of [...NPC_KEYS, ...TOWNSFOLK_KEYS, ...CAT_KEYS, HANDYMAN_KEY]) {
+        for (const key of [...NPC_KEYS, ...TOWNSFOLK_KEYS, ...CAT_KEYS, HANDYMAN_KEY, ...VEHICLE_KEYS]) {
             this.load.image(key, spriteUrl(key));
         }
         this.load.spritesheet(JACK.key, JACK.url, { frameWidth: JACK.frameWidth, frameHeight: JACK.frameHeight });
