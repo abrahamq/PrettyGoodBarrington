@@ -245,9 +245,9 @@ export function payRent(save: SaveData): { outcome: RentSettlement['outcome']; s
 
 // Back to the first Monday morning with no money and no bill. Everything the player has learned stays: levels, jobs, best scores.
 export function startOverAfterEviction(save: SaveData): SaveData {
-    const { tips, dayMinutes, today, rentDueMinutes, weeksPaid, letterRead, handymanBill, lastPosition } = newSave(save.character);
+    const { tips, dayMinutes, today, rentDueMinutes, weeksPaid, letterRead, riseLetterRead, handymanBill, lastPosition } = newSave(save.character);
 
-    return { ...save, tips, dayMinutes, today, rentDueMinutes, weeksPaid, letterRead, handymanBill, lastPosition };
+    return { ...save, tips, dayMinutes, today, rentDueMinutes, weeksPaid, letterRead, riseLetterRead, handymanBill, lastPosition };
 }
 
 export function leaderboardProgress(save: SaveData): Progress {

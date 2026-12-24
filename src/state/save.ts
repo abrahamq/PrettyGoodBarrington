@@ -51,6 +51,8 @@ export interface SaveData {
     weeksPaid: number;
     // Whether the player has read the landlord's letter about the rent.
     letterRead: boolean;
+    // Whether the player has read his second letter, about the rent going up.
+    riseLetterRead: boolean;
     // The shifts since the player woke up, and their pay in cents, by minigame. The end-of-day screen shows them.
     today: Partial<Record<MinigameKey, DayWork>>;
     // Whether the player has seen the message about getting sleepy, which shows on the first night only.
@@ -100,6 +102,7 @@ export function newSave(character: CharacterId = DEFAULT_CHARACTER): SaveData {
         rentDueMinutes: firstRentDue(START_DAY_MINUTES, HOUSING),
         weeksPaid: 0,
         letterRead: false,
+        riseLetterRead: false,
         today: {},
         toldSleepy: false,
         handymanBill: null,
@@ -185,6 +188,7 @@ function readVersion1(stored: Record<string, unknown>): SaveData {
     }
 
     save.letterRead = stored.letterRead === true;
+    save.riseLetterRead = stored.riseLetterRead === true;
 
     for (const [key, work] of Object.entries(isRecord(stored.today) ? stored.today : {})) {
         if (isMinigameKey(key) && isRecord(work) && typeof work.shifts === 'number' && typeof work.payCents === 'number') {

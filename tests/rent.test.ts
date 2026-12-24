@@ -1,17 +1,21 @@
 // Checks the rent rules: when rent is due, and what a due date does to the player's money.
 import { describe, expect, it } from 'vitest';
 import { HOUSING } from '../src/data/housing.ts';
-import { firstRentDue, isRentDue, settleRent, type RentTerms } from '../src/logic/rent.ts';
+import { firstRentDue, isRentDue, rentAfter, settleRent, type RentTerms } from '../src/logic/rent.ts';
 
 const DAY = 1440;
 const WEEK = 7 * DAY;
 const at = (hours: number, minutes = 0, day = 0) => day * DAY + hours * 60 + minutes;
-const TERMS: RentTerms = { weeklyRentCents: 20_000, dueWeekday: 'SUN', minNoticeMinutes: DAY };
+const TERMS: RentTerms = { weeklyRentCents: 20_000, weeksBeforeRise: 10, risenRentCents: 30_000, dueWeekday: 'SUN', minNoticeMinutes: DAY };
 const END_OF_FIRST_SUNDAY = 2 * DAY;
 
 describe('HOUSING', () => {
-    it('charges $200 a week, due on Sunday night, with at least 5 days of notice', () => {
-        expect(HOUSING).toEqual({ weeklyRentCents: 20_000, dueWeekday: 'SUN', minNoticeMinutes: 5 * 1440 });
+    it('is due on Sunday night, with at least 5 days of notice', () => {
+        expect(HOUSING).toMatchObject({ dueWeekday: 'SUN', minNoticeMinutes: 5 * 1440 });
+    });
+
+    it('charges $200 for two weeks, then $250', () => {
+        expect([0, 1, 2, 3, 10].map((weeksPaid) => rentAfter(weeksPaid, HOUSING))).toEqual([20_000, 20_000, 25_000, 25_000, 25_000]);
     });
 });
 
@@ -80,6 +84,14 @@ describe('settleRent', () => {
             outcome: 'paid',
             account: { moneyCents: 5_000, rentDueMinutes: END_OF_FIRST_SUNDAY + 3 * WEEK, weeksPaid: 3 }
         });
+    });
+
+    it('charges the higher rent from the week it goes up', () => {
+        const terms = { ...TERMS, weeksBeforeRise: 2 };
+        const third = { ...account, weeksPaid: 2 };
+
+        expect(settleRent({ ...account, moneyCents: 70_000 }, END_OF_FIRST_SUNDAY + 2 * WEEK, terms).account.moneyCents).toBe(0);
+        expect(settleRent({ ...third, moneyCents: 29_999 }, END_OF_FIRST_SUNDAY, terms).outcome).toBe('evicted');
     });
 
     it('evicts at the first week the money runs out, and keeps the weeks paid before it', () => {

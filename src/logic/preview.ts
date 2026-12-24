@@ -7,6 +7,14 @@ import { MINUTES_PER_DAY, weekdayName } from './clock.ts';
 import { firstRentDue } from './rent.ts';
 import type { Jobs } from './unlocks.ts';
 
+interface SkippedWeeks {
+    dayMinutes: number;
+    rentDueMinutes: number;
+    weeksPaid: number;
+    letterRead: true;
+    today: Record<string, never>;
+}
+
 export function isPreviewSite(hostname: string): boolean {
     return /^pr-\d+-[a-z0-9-]+\.[a-z0-9.-]+\.workers\.dev$/.test(hostname);
 }
@@ -27,6 +35,24 @@ export function openEveryShop(jobs: Jobs): Jobs {
 // on some days.
 export function previewDay(search: string): string | null {
     return new URLSearchParams(search).get('day')?.slice(0, 3).toUpperCase() ?? null;
+}
+
+// The week asked for at the end of a preview's address (?week=3), or null. It is for trying things that come weeks into a run.
+export function previewWeek(search: string): number | null {
+    const week = Number(new URLSearchParams(search).get('week'));
+
+    return Number.isInteger(week) && week > 1 ? week : null;
+}
+
+// What changes in a save to make it the first morning of that week of a run, with every rent before it paid. Nothing if
+// the run is that far already.
+export function skipToWeek(weeksPaid: number, week: number, firstMorning: number): SkippedWeeks | null {
+    if (weeksPaid >= week - 1) {
+        return null;
+    }
+
+    const dayMinutes = firstMorning + (week - 1) * 7 * MINUTES_PER_DAY;
+    return { dayMinutes, rentDueMinutes: firstRentDue(dayMinutes, HOUSING), weeksPaid: week - 1, letterRead: true, today: {} };
 }
 
 // What changes in a save to make it the morning of the next such day: nothing if it is that day already, or if there is

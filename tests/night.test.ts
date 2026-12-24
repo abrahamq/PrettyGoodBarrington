@@ -92,6 +92,15 @@ describe('endDay', () => {
         expect(endDay({ ...save, dayMinutes: at(9, 22) }, false, RENT).report.rent).toEqual({ kind: 'later', days: 6 });
     });
 
+    it('charges $250 on the third Sunday, and goes back to $200 with both letters after an eviction', () => {
+        const third = { ...dayWith(SUNDAY, 30_000), weeksPaid: 2, riseLetterRead: true };
+        expect(endDay(third, false, 25_000).report).toMatchObject({ rent: { kind: 'paid' }, rentCents: 25_000 });
+
+        const { report, save } = endDay({ ...third, tips: 24_999 }, false, 25_000);
+        expect(report.rent.kind).toBe('evicted');
+        expect(save).toMatchObject({ weeksPaid: 0, letterRead: false, riseLetterRead: false });
+    });
+
     it('evicts a player who is short on Sunday night, and passing out can be what makes them short', () => {
         expect(endDay(dayWith(SUNDAY, 15_000), false, RENT).report.rent.kind).toBe('evicted');
         expect(endDay(dayWith(SUNDAY, 17_500), false, RENT).report.rent.kind).toBe('paid');

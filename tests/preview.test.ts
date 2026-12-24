@@ -41,6 +41,15 @@ describe('previewSave', () => {
         expect(save.rentDueMinutes).toBeGreaterThan(save.dayMinutes);
     });
 
+    it('starts on the Monday of the week in the address, with the rents before it paid', () => {
+        const save = previewSave(newSave(), '?week=3');
+
+        expect(save).toMatchObject({ dayMinutes: 16 * 1440 + 540, rentDueMinutes: 23 * 1440, weeksPaid: 2, letterRead: true, riseLetterRead: false });
+        expect(previewSave({ ...save, dayMinutes: 18 * 1440 }, '?week=3').dayMinutes).toBe(18 * 1440);
+        expect(weekdayName(previewSave(newSave(), '?week=3&day=sun').dayMinutes)).toBe('SUN');
+        expect(previewSave(newSave(), '?week=soon').weeksPaid).toBe(0);
+    });
+
     it('leaves the day alone without one, with a wrong one, or when it is that day already', () => {
         const saturday = { ...previewSave(newSave(), '?day=sat'), dayMinutes: 7 * 1440 + 800 };
 

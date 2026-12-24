@@ -285,7 +285,7 @@ export const BEDTIME = {
     }
 };
 
-// Rent. The landlord writes a letter and never appears. {name} and {rent} are filled in by the Overworld.
+// Rent. The landlord writes letters and never appears. {name}, {rent} and {rise} are filled in by the Overworld.
 export const RENT_SCRIPT = {
     // One string for each line of the letter.
     letter: [
@@ -300,6 +300,15 @@ export const RENT_SCRIPT = {
         'money.',
         '',
         '-Your Landlord'
+    ],
+    // On the Monday after the last week at the first rent (src/data/housing.ts).
+    riseLetter: [
+        'Dear Resident,',
+        'Your rent has increased {rise} a week.',
+        'I will now expect {rent} each Sunday',
+        'night.',
+        '',
+        '-Your landlord'
     ]
 };
 
