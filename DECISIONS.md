@@ -332,5 +332,6 @@ The numbers are in `src/data/housing.ts`, the rules in `src/logic/rent.ts`, and 
 ## Weekend vehicles (2026-12-24, decided with Meghan)
 
 1. **On Saturdays and Sundays the junk truck replaces the blue car,** and a red car faces the other way in front of Coco's. The days are in `src/data/schedules.ts`.
-2. **The truck parks just east of the blue car's spot,** so its load does not cover the Mahaiwe's doors.
-3. **Not built yet:** the truck's driver and his minigame.
+2. **The truck parks one tile east of the blue car's spot,** so its load stays clear of the usher at the Mahaiwe.
+3. **The driver stands on the near sidewalk, below the cab door,** on the same days. Meghan drew his final sprite (`npc-junkman.png`).
+4. **Not built yet:** his lines and his minigame.

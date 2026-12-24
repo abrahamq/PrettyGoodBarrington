@@ -13,6 +13,7 @@ const DAYS_IN_TOWN: Record<string, readonly Weekday[]> = {
     // At the weekend the junk truck takes the blue car's place, and a red car parks in front of Coco's.
     'car-blue': ['MON', 'TUE', 'WED', 'THU', 'FRI'],
     'junk-truck': ['SAT', 'SUN'],
+    'npc-junkman': ['SAT', 'SUN'],
     'car-red': ['SAT', 'SUN']
 };
 

@@ -44,7 +44,7 @@ describe('withOnly', () => {
         expect(isWalkable(without.grid, SPOT)).toBe(true);
         expect(interactableAt(without, SPOT)).toBeUndefined();
         const away = info.interactables.filter((item) => item.kind === 'npc' && item.npc !== undefined && !isInTown(item.npc, 'MON'));
-        expect(away.map((item) => item.npc).sort()).toEqual(['npc-abraham', 'npc-candice', 'npc-chris', 'npc-handyman', 'npc-meghan']);
+        expect(away.map((item) => item.npc).sort()).toEqual(['npc-abraham', 'npc-candice', 'npc-chris', 'npc-handyman', 'npc-junkman', 'npc-meghan']);
         expect(without.interactables).toHaveLength(info.interactables.length - away.length);
         expect(isWalkable(info.grid, SPOT)).toBe(false);
     });
@@ -67,7 +67,9 @@ describe('parked vehicles', () => {
 
         expect(today.vehicles.map((vehicle) => vehicle.key)).toEqual(isWeekend ? ['junk-truck', 'car-red'] : ['car-blue']);
         expect(isWalkable(today.grid, { col: 6, row: 15 })).toBe(isWeekend);
-        expect(isWalkable(today.grid, { col: 14, row: 15 })).toBe(!isWeekend);
+        expect(isWalkable(today.grid, { col: 12, row: 15 })).toBe(!isWeekend);
+        // The junk truck's driver stands below its cab.
+        expect(isWalkable(today.grid, { col: 11, row: 16 })).toBe(!isWeekend);
         expect(isWalkable(today.grid, { col: 30, row: 14 })).toBe(!isWeekend);
         // The sidewalk in front of Coco's stays open.
         expect(isWalkable(today.grid, { col: 30, row: 13 })).toBe(true);

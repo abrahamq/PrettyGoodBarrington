@@ -262,9 +262,9 @@ export const JACK = {
 } as const;
 
 // Townsfolk who walk Main Street on some days of the week (src/map/downtown.ts says which). Like Jack, each exists
-// only as a painted PNG in public/assets/sprites/<key>.png: 16 px wide and up to 26 px tall, feet on the bottom row,
+// only as a painted PNG in public/assets/sprites/<key>.png: 16 px wide and up to 31 px tall, feet on the bottom row,
 // with a ground shadow.
-export const TOWNSFOLK_KEYS = ['npc-meghan', 'npc-candice', 'npc-jacob', 'npc-abraham', 'npc-chris'] as const;
+export const TOWNSFOLK_KEYS = ['npc-meghan', 'npc-candice', 'npc-jacob', 'npc-abraham', 'npc-chris', 'npc-junkman'] as const;
 
 // The two cats in the top left corner of town, a black one sitting and an orange one lying down with its paw over the
 // black cat's tail. One painted PNG of both, exactly as Meghan drew them (36x14), feet on the bottom row over a shadow.

@@ -11,7 +11,7 @@
   "tilewidth": 16,
   "tileheight": 16,
   "nextlayerid": 7,
-  "nextobjectid": 43,
+  "nextobjectid": 44,
   "tilesets": [
     {
       "firstgid": 1,
@@ -2143,7 +2143,7 @@
           "id": 19,
           "name": "junk-truck",
           "type": "vehicle",
-          "x": 144,
+          "x": 112,
           "y": 224,
           "width": 96,
           "height": 32,
@@ -2163,6 +2163,24 @@
         },
         {
           "id": 21,
+          "name": "npc-junkman",
+          "type": "npc",
+          "x": 176,
+          "y": 256,
+          "width": 16,
+          "height": 16,
+          "rotation": 0,
+          "visible": true,
+          "properties": [
+            {
+              "name": "npc",
+              "type": "string",
+              "value": "npc-junkman"
+            }
+          ]
+        },
+        {
+          "id": 22,
           "name": "sign-railroad",
           "type": "sign",
           "x": 336,
@@ -2180,7 +2198,7 @@
           ]
         },
         {
-          "id": 22,
+          "id": 23,
           "name": "sign-river",
           "type": "sign",
           "x": 368,
@@ -2198,7 +2216,7 @@
           ]
         },
         {
-          "id": 23,
+          "id": 24,
           "name": "sign-bridge",
           "type": "sign",
           "x": 736,
@@ -2216,7 +2234,7 @@
           ]
         },
         {
-          "id": 24,
+          "id": 25,
           "name": "npc-ranger",
           "type": "npc",
           "x": 320,
@@ -2239,7 +2257,7 @@
           ]
         },
         {
-          "id": 25,
+          "id": 26,
           "name": "npc-local",
           "type": "npc",
           "x": 592,
@@ -2267,7 +2285,7 @@
           ]
         },
         {
-          "id": 26,
+          "id": 27,
           "name": "npc-dog",
           "type": "npc",
           "x": 432,
@@ -2290,7 +2308,7 @@
           ]
         },
         {
-          "id": 27,
+          "id": 28,
           "name": "npc-cats",
           "type": "npc",
           "x": 32,
@@ -2313,7 +2331,7 @@
           ]
         },
         {
-          "id": 28,
+          "id": 29,
           "name": "npc-shepherd",
           "type": "npc",
           "x": 448,
@@ -2346,7 +2364,7 @@
           ]
         },
         {
-          "id": 29,
+          "id": 30,
           "name": "npc-jacob",
           "type": "npc",
           "x": 704,
@@ -2369,7 +2387,7 @@
           ]
         },
         {
-          "id": 30,
+          "id": 31,
           "name": "npc-candice",
           "type": "npc",
           "x": 528,
@@ -2392,7 +2410,7 @@
           ]
         },
         {
-          "id": 31,
+          "id": 32,
           "name": "npc-meghan",
           "type": "npc",
           "x": 208,
@@ -2415,7 +2433,7 @@
           ]
         },
         {
-          "id": 32,
+          "id": 33,
           "name": "npc-abraham",
           "type": "npc",
           "x": 224,
@@ -2438,7 +2456,7 @@
           ]
         },
         {
-          "id": 33,
+          "id": 34,
           "name": "npc-chris",
           "type": "npc",
           "x": 240,
@@ -2461,7 +2479,7 @@
           ]
         },
         {
-          "id": 34,
+          "id": 35,
           "name": "npc-handyman",
           "type": "npc",
           "x": 672,
@@ -2484,7 +2502,7 @@
           ]
         },
         {
-          "id": 35,
+          "id": 36,
           "name": "start",
           "type": "spawn",
           "x": 560,
@@ -2495,7 +2513,7 @@
           "visible": true
         },
         {
-          "id": 36,
+          "id": 37,
           "name": "gb-hedge",
           "type": "sign",
           "x": 816,
@@ -2513,7 +2531,7 @@
           ]
         },
         {
-          "id": 37,
+          "id": 38,
           "name": "npc-jack",
           "type": "npc",
           "x": 928,
@@ -2548,7 +2566,7 @@
       "visible": true,
       "objects": [
         {
-          "id": 38,
+          "id": 39,
           "name": "RAILROAD ST",
           "type": "zone",
           "x": 208,
@@ -2559,7 +2577,7 @@
           "visible": true
         },
         {
-          "id": 39,
+          "id": 40,
           "name": "CASTLE ST",
           "type": "zone",
           "x": 0,
@@ -2570,7 +2588,7 @@
           "visible": true
         },
         {
-          "id": 40,
+          "id": 41,
           "name": "BRIDGE ST",
           "type": "zone",
           "x": 736,
@@ -2581,7 +2599,7 @@
           "visible": true
         },
         {
-          "id": 41,
+          "id": 42,
           "name": "RIVER WALK",
           "type": "zone",
           "x": 0,
@@ -2592,7 +2610,7 @@
           "visible": true
         },
         {
-          "id": 42,
+          "id": 43,
           "name": "MAIN ST",
           "type": "zone",
           "x": 0,

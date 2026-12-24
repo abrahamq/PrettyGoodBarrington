@@ -68,6 +68,8 @@ describe('buildDowntownMap', () => {
             ['door', 'steam', 38, 12, 2, 1],
             ['door', 'gbeats', 44, 12, 1, 1],
             ['door', 'coop', 55, 19, 1, 1],
+            // The junk truck's driver has no lines yet.
+            ['npc', '', 11, 16, 1, 1],
             ['sign', 'sign-railroad', 21, 12, 1, 1],
             ['sign', 'sign-river', 23, 19, 1, 1],
             ['sign', 'sign-bridge', 46, 17, 1, 1],
