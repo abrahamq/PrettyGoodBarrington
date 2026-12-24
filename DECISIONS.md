@@ -311,7 +311,7 @@ The numbers are in `src/data/housing.ts`, the rules in `src/logic/rent.ts`, and 
 
 1. **Rent is $500 a week, due on Sunday night.** Meghan set the amount from her playtests: a full day of mixed shifts pays more than the $71 a day it takes.
 2. **The first rent is due at the end of the first week.** A new game starts on Monday at 9:00 AM.
-3. **The landlord never appears or speaks.** A new game opens with a card (MONDAY, 9:00 AM) and the player walking out of the green door (`src/scenes/morning.ts`). Then a letter arrives (`src/ui/RentLetter.ts`), with the player's username in the greeting. The clock waits until the player has read it. The game does not explain why a kid pays rent; that is the joke.
+3. **The landlord never appears or speaks.** A new game opens with a card (MONDAY, 9:00 AM) and the player walking out of the green door (`src/scenes/morning.ts`). Then a letter arrives (`src/ui/Letter.ts`), with the player's username in the greeting. The clock waits until the player has read it. The game does not explain why a kid pays rent; that is the joke.
 4. **No rent on the HUD.** The end-of-day screen counts down to rent day.
 5. **The end-of-day screen takes the rent on Sunday night,** and the game adds 1 to `weeksPaid`. If the clock passes more than one due date at once, each week is paid in order.
 6. **A player without the rent is evicted, right away.** They start over on Monday at 9:00 AM with $0 and get the letter again. Levels, unlocked shops and best scores stay. No money is taken at an eviction.
@@ -328,3 +328,20 @@ The numbers are in `src/data/housing.ts`, the rules in `src/logic/rent.ts`, and 
 
 1. **1 in 10 customers Monday to Thursday; Friday to Sunday, 1 in 3 at a shop's top level and 1 in 5 below it.** This holds at SoCo (top level 5), Coco's (6), Steam (6) and GB Eats (5). Meghan set the 1 in 10 and the 1 in 3; the 1 in 5 comes from her first GB Eats plan. The numbers are in `src/data/newYorkers.ts`, and `dayKind` (`src/logic/day.ts`) reads the day from the save.
 2. **Before,** SoCo, Coco's and Steam always used 1 in 10, and level 5 at GB Eats also raised weekdays to 1 in 5.
+
+## The handyman drags you home (2026-12-24, story by Meghan)
+
+1. **At 11:00 PM on the street the player falls asleep** (`src/scenes/fallingAsleep.ts`): their eyes droop, they sway, tip over, and "Z"s float up. A tap or a key skips it. The closed eyes are drawn over the player's own sprite, at the pixels in `PLAYER_EYES` (`src/art/people.ts`); a redrawn face needs new numbers there.
+2. **The first time, the end-of-day screen takes nothing.** The next morning a letter comes from the handyman, then a bill shows 0.25 x the day's pay = the fee, and the player sees it leave their money, on the bill and on the HUD. The save keeps the bill (`handymanBill`) until the letter is read, so closing the page does not skip it.
+3. **Every later time, the fee comes off the total on the end-of-day screen,** and the morning has no message. This replaces the two "You passed out" messages.
+4. **If the first time is a Sunday, the rent is paid first,** and the fee takes at most what is left. So a hidden fee never evicts anyone. An eviction drops the bill, and the letter still comes the next time.
+
+## Shorter days (2026-12-24, at Meghan's request)
+
+A day took about 14 real minutes, so players could get bored before the week was over. Now it takes about 5 to 7. The day still runs from 9:00 AM to 11:00 PM, and every shift is as long as before in real time. These replace the older numbers in this file.
+
+1. **Shop shifts take more game time:** Scoop Stack and Coco's 3 hours, Steam 5, Breakfast Rush 6. That is up to 4 shifts a day, and one shift at each of the four shops (17 hours) does not fit. Curtain Call, Trim the GB and Burst Pipe keep their times.
+2. **On the street, 1 real second is 3 game minutes.** The HUD moves about every 3 real seconds.
+3. **The clock stands still during dialogue,** as it already did for the landlord's letter. Reading costs no game time.
+4. **Breakfast Rush pays $2 a plate, down from $3.** Tips and New Yorker pay are worked out from it, so a perfect plate is $3, or $6 for a New Yorker. At $3 it paid far more per game hour than the other shops.
+5. **Rent is $250 a week, down from $500,** because fewer shifts fit in a week. This is an estimate: a playtest on a new save should confirm it.

@@ -233,6 +233,13 @@ export function playerTextureKey(character: CharacterId): string {
 }
 
 // The frame of a character standing still.
+// Each boy's eyes on his front-facing standing frame, in pixels, to draw him asleep (src/scenes/fallingAsleep.ts).
+export const PLAYER_EYES: Record<CharacterId, readonly (readonly [number, number])[]> = {
+    five: [[6, 11], [9, 11]],
+    eleven: [[5, 9], [10, 9]],
+    fifteen: [[6, 5], [10, 5]]
+};
+
 export function idleFrame(row: PlayerRow): number {
     return PLAYER_ROWS.indexOf(row) * PLAYER_FRAMES_PER_ROW;
 }

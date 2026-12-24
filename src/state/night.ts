@@ -7,7 +7,7 @@ import { isInTown } from '../data/schedules.ts';
 import { stopById } from '../data/stops.ts';
 import { fullWeekdayName, MINUTES_PER_DAY, weekdayName } from '../logic/clock.ts';
 import { isOpen } from '../logic/unlocks.ts';
-import { dayPay, passOut, payRent, sleepUntilMorning, startOverAfterEviction } from './progress.ts';
+import { dayPay, passOut, passOutFirstTime, payRent, sleepUntilMorning, startOverAfterEviction } from './progress.ts';
 import type { SaveData } from './save.ts';
 
 export type DayIcon = 'cone' | 'lollipop' | 'bowl' | 'friedEgg' | 'clippers' | 'note' | 'wrench';
@@ -25,7 +25,7 @@ export interface DayReport {
     weekday: string;
     shops: DayLine[];
     extras: DayLine[];
-    // The money in the morning, what passing out cost, and the money before the rent.
+    // The money in the morning, the handyman's fee (0 on the first night on the street), and the money before the rent.
     openingCents: number;
     lostCents: number;
     closingCents: number;
@@ -40,13 +40,21 @@ const SHOPS = [
     { minigame: 'BreakfastRush', stopId: 'gbeats', icon: 'friedEgg' }
 ] as const;
 
+function endNight(save: SaveData, passedOut: boolean): { save: SaveData; lostCents: number } {
+    if (passedOut && save.handymanPaid) {
+        return passOut(save);
+    }
+
+    return { save: passedOut ? passOutFirstTime(save) : sleepUntilMorning(save), lostCents: 0 };
+}
+
 // Ends the day. Gives the save for the next morning, or for a new run after an eviction.
 export function endDay(save: SaveData, passedOut: boolean, rentCents: number): { report: DayReport; save: SaveData } {
     const line = (minigame: MinigameKey, icon: DayIcon, name: string, locked = false): DayLine =>
         ({ icon, name, shifts: 0, payCents: 0, ...save.today[minigame], locked });
     // Between midnight and dawn it is still the day before.
     const day = Math.floor((save.dayMinutes - DAY.nightEnds) / MINUTES_PER_DAY);
-    const night = passedOut ? passOut(save) : { save: sleepUntilMorning(save), lostCents: 0 };
+    const night = endNight(save, passedOut);
     const settled = payRent(night.save);
     const rentDay = Math.floor(save.rentDueMinutes / MINUTES_PER_DAY) - 1;
 
