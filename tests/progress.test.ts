@@ -70,8 +70,8 @@ describe('payRent', () => {
         expect(payRent(save)).toEqual({ outcome: 'notDue', save });
     });
 
-    it('takes $250 from the money at the end of Sunday and counts the week', () => {
-        const save = { ...newSave(), tips: 28_000, dayMinutes: sundayNight };
+    it('takes $200 from the money at the end of Sunday and counts the week', () => {
+        const save = { ...newSave(), tips: 23_000, dayMinutes: sundayNight };
 
         expect(payRent(save)).toEqual({
             outcome: 'paid',
@@ -80,7 +80,7 @@ describe('payRent', () => {
     });
 
     it('evicts a player without the rent, and leaves the save as it was', () => {
-        const save = { ...newSave(), tips: 24_900, dayMinutes: sundayNight + 30 };
+        const save = { ...newSave(), tips: 19_900, dayMinutes: sundayNight + 30 };
 
         expect(payRent(save)).toEqual({ outcome: 'evicted', save });
     });

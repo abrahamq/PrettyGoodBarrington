@@ -205,14 +205,16 @@ export class DayEnd extends Scene {
         const feeAt = countedMs + 400;
         const feeTakenMs = lostCents > 0 ? feeAt + 400 + FEE_MS : countedMs;
         const settleMs = feeTakenMs + 700;
-        const label = addPixelText(this, LEFT, y, '', 'ink');
+        // Saturday night: the last warning, in red.
+        const dueTomorrow = rent.kind === 'later' && rent.days === 1;
+        const due = rent.kind !== 'later' ? 'RENT DUE TONIGHT:' : dueTomorrow ? 'RENT DUE TOMORROW:' : `RENT DUE IN ${rent.days} DAYS:`;
+        const label = addPixelText(this, LEFT, y, '', dueTomorrow ? 'red' : 'ink');
         const amount = this.addRight(y, shortDollars(rentCents), 'red');
         this.showAt(atMs, this.add.rectangle(LEFT, RENT_LINE_Y, RIGHT - LEFT, 2, colorNumber('wood')).setOrigin(0), label, amount);
 
         const total = this.addRight(PANEL.y + 235, '', 'teal', 16);
         this.showAt(totalAt, addPixelText(this, LEFT, PANEL.y + 235, 'TOTAL:', 'ink', 16), total);
 
-        const due = rent.kind !== 'later' ? 'RENT DUE TONIGHT:' : `RENT DUE IN ${rent.days} ${rent.days === 1 ? 'DAY' : 'DAYS'}:`;
         this.steps.push((ms) => {
             const paid = rent.kind === 'paid' && ms >= settleMs;
             const earned = openingCents + (closingCents + lostCents - openingCents) * smooth(part([totalAt + 100, countedMs], ms));
