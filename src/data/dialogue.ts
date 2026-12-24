@@ -50,7 +50,7 @@ export const STOP_SCRIPTS: Record<StopId, StopScript> = {
     },
     gbeats: {
         kind: 'playable',
-        speaker: 'GRILL COOK',
+        speaker: 'DINER DAD',
         intro: [
             'You wanna help with the breakfast rush?',
             'Good luck, you are going to have to keep up with the other line cooks, Juan and Leo.',
