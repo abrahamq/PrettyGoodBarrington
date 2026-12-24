@@ -409,8 +409,19 @@ describe('hit testing', () => {
             expect(pickTarget(dropCandidates(state), x, y)).toEqual({ kind: 'pass' });
         }
         expect(pickTarget(dropCandidates(state), 150, 228)).toEqual({ kind: 'plate', index: 1 });
-        expect(pickTarget(dropCandidates(state), 150, 236)).toBeNull();
+        expect(pickTarget(dropCandidates(state), 150, 239)).toEqual({ kind: 'plate', index: 1 });
         expect(pickTarget(dropCandidates(state), 320, 258)).toEqual({ kind: 'trash' });
+    });
+
+    it('takes a press or a drop a little outside each plate, up to its neighbors', () => {
+        const state = running();
+        const held: BreakfastState = { ...state, held: { cat: 'egg', born: 0, from: 0 } };
+        for (const candidates of [pressCandidates(state), dropCandidates(held)]) {
+            for (const [x, y, index] of [[2, 215, 0], [60, 193, 0], [60, 238, 0], [108, 215, 0], [110, 215, 1], [212, 215, 2], [316, 215, 2]]) {
+                expect(pickTarget(candidates, x, y)).toEqual({ kind: 'plate', index });
+            }
+            expect(pickTarget(candidates, 319, 215)).toEqual({ kind: 'trash' });
+        }
     });
 
     it('picks the closest meat row when grown boxes overlap', () => {
