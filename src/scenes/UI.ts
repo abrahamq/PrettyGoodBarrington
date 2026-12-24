@@ -1,15 +1,14 @@
-// UI scene: runs on top of the Overworld and holds the HUD (street name at the top left; the pause button, clock
-// and money at the top right), the dialogue box, the letters, the handyman's bill, and, on touch screens, the joystick and A button.
+// UI scene: runs on top of the Overworld and holds the HUD (street name at the top left; clock and money at the top right,
+// with the pause button next to the weekday), the dialogue box, the letters, the handyman's bill, and, on touch screens, the joystick and A button.
 // The pause button or the P key opens the Pause scene.
 // The Overworld asks it to show dialogue and checks isBusy() before it moves the player.
-import { Scene } from 'phaser';
+import { Scene, type Types } from 'phaser';
 import { clockText } from '../logic/clock.ts';
 import type { Direction } from '../logic/grid.ts';
 import { GAME_WIDTH } from '../layout.ts';
 import { formatDollars } from '../logic/money.ts';
 import { currentSave } from '../state/session.ts';
 import { colorNumber } from '../palette.ts';
-import { Button } from '../ui/Button.ts';
 import { DialogueBox, type DialogueRequest } from '../ui/DialogueBox.ts';
 import { HandymanFee, type HandymanFeeOptions } from '../ui/HandymanFee.ts';
 import { Letter, type LetterOptions } from '../ui/Letter.ts';
@@ -30,9 +29,10 @@ const CLOCK_WIDTH = PADDING + pixelTextWidth(LONGEST_TIME) + 10 + pixelTextWidth
 const CLOCK = { x: GAME_WIDTH - MARGIN - CLOCK_WIDTH, y: MARGIN, width: CLOCK_WIDTH, height: BOX_HEIGHT };
 const MONEY_RIGHT = CLOCK.x + CLOCK.width - PADDING;
 const MONEY_Y = CLOCK.y + (CLOCK.height - 8) / 2;
-const PAUSE_SIZE = 26;
-const PAUSE = { x: CLOCK.x - 6 - PAUSE_SIZE, y: MARGIN, size: PAUSE_SIZE };
-const PAUSE_BAR = { width: 3, height: 10, gap: 4 };
+const PAUSE = { x: CLOCK.x + PADDING + pixelTextWidth('SAT') + 6, y: CLOCK.y + PADDING - 1, width: 15, height: 10 };
+const PAUSE_BAR = { width: 3, height: 6, gap: 3 };
+// The icon is too small for a thumb, so the day and time side of the clock box takes the tap.
+const PAUSE_TAP = { x: CLOCK.x, y: CLOCK.y, width: PADDING + pixelTextWidth(LONGEST_TIME) + 5, height: CLOCK.height };
 
 export class UI extends Scene {
     private dialogue?: DialogueBox;
@@ -162,13 +162,23 @@ interface PausePart {
 }
 
 function addPauseButton(scene: Scene, onPress: () => void): PausePart[] {
-    const button = new Button(scene, PAUSE.x, PAUSE.y, PAUSE.size, PAUSE.size, '', 'secondary', onPress);
     const barsWidth = PAUSE_BAR.width * 2 + PAUSE_BAR.gap;
-    const left = PAUSE.x + (PAUSE.size - barsWidth) / 2;
-    const top = PAUSE.y + (PAUSE.size - 2 - PAUSE_BAR.height) / 2;
+    const left = PAUSE.x + (PAUSE.width - barsWidth) / 2;
+    const top = PAUSE.y + (PAUSE.height - PAUSE_BAR.height) / 2;
+    const ink = colorNumber('ink');
+    const frame = scene.add.rectangle(PAUSE.x, PAUSE.y, PAUSE.width, PAUSE.height, ink).setOrigin(0);
+    const face = scene.add.rectangle(PAUSE.x + 1, PAUSE.y + 1, PAUSE.width - 2, PAUSE.height - 2, colorNumber('whiteCream')).setOrigin(0);
     const bars = [left, left + PAUSE_BAR.width + PAUSE_BAR.gap].map((x) =>
-        scene.add.rectangle(Math.round(x), Math.round(top), PAUSE_BAR.width, PAUSE_BAR.height, colorNumber('ink')).setOrigin(0)
+        scene.add.rectangle(x, top, PAUSE_BAR.width, PAUSE_BAR.height, ink).setOrigin(0)
     );
+    const tap = scene.add.zone(PAUSE_TAP.x, PAUSE_TAP.y, PAUSE_TAP.width, PAUSE_TAP.height)
+        .setOrigin(0)
+        .setInteractive({ useHandCursor: true });
 
-    return [button, ...bars];
+    tap.on('pointerdown', (_pointer: unknown, _x: number, _y: number, event: Types.Input.EventData) => {
+        event.stopPropagation();
+        onPress();
+    });
+
+    return [frame, face, ...bars, tap];
 }

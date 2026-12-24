@@ -375,7 +375,7 @@ A day took about 14 real minutes, so players could get bored before the week was
 
 ## Pause button (2026-12-24)
 
-1. **A pause button sits on the street HUD, left of the clock box.** A tap on it, or the P key, opens the pause menu (`src/scenes/Pause.ts`). The button hides while a letter or a bill covers the screen; the P key still works then.
+1. **A pause icon sits in the clock box, next to the weekday.** A tap on the day and time side of the box, or the P key, opens the pause menu (`src/scenes/Pause.ts`). The icon is 15 by 10 pixels, too small for a thumb, so that whole side of the box takes the tap. The icon hides while a letter or a bill covers the screen; the P key still works then.
 2. **The pause menu has RESUME and QUIT TO TITLE.** Escape, Backspace or P also resumes. QUIT TO TITLE saves first, the same as Escape on the street.
 3. **Everything on the street stands still:** the clock, the walkers and the dialogue. The Pause scene pauses the Overworld and UI scenes.
 4. **Minigames have no pause.** Each one keeps its [B] QUIT button. Curtain Call follows the audio clock, so a pause there needs its own design.
