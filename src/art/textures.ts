@@ -6,6 +6,7 @@ import type { DayIcon } from '../state/night.ts';
 import { DAY_ICONS } from './dayEnd.ts';
 import { TILESET_HEIGHT, TILESET_NAME, TILESET_WIDTH, drawTileset } from '../map/tileset.ts';
 import { drawLayers, graphicsTarget, type Layer } from './paint.ts';
+import { BASEMENT, BIG_CRACK, JOINT, JOINT_HEIGHT, JOINT_WIDTH, SMALL_CRACK, TAPED_JOINT, WRENCH, WRENCH_ART } from './pipes.ts';
 import {
     CHARACTER_HEIGHT, CHARACTER_WIDTH, NPC_KEYS, PLAYER_FRAMES_PER_ROW, PLAYER_ROWS, PLAYER_SHEET_HEIGHT, PLAYER_SHEET_WIDTH,
     drawNpc, drawPlayerSheet, playerTextureKey, walkAnimationKey
@@ -46,7 +47,13 @@ export const TEXTURES = {
     candyBag: 'candy-bag',
     noodleShopBackground: 'steam-bg',
     noodleBowl: 'steam-bowl',
-    noodleJug: 'steam-jug'
+    noodleJug: 'steam-jug',
+    basement: 'pipes-bg',
+    pipeJoint: 'pipes-joint',
+    pipeTapedJoint: 'pipes-joint-taped',
+    pipeSmallCrack: 'pipes-crack-small',
+    pipeBigCrack: 'pipes-crack-big',
+    wrench: 'pipes-wrench'
 } as const;
 
 // Each icon on the end-of-day screen, with a second frame if it moves.
@@ -56,7 +63,8 @@ export const DAY_ICON_TEXTURES: Record<DayIcon, [string, string?]> = {
     bowl: ['day-bowl', 'day-bowlSway'],
     friedEgg: ['day-friedEgg'],
     clippers: [TEXTURES.clippers],
-    note: ['day-note']
+    note: ['day-note'],
+    wrench: ['day-wrench']
 };
 
 // Breakfast Rush sprites, one texture per prototype sprite: 'br-egg_easy', 'br-plate', and so on.
@@ -126,6 +134,15 @@ export function generatePlaceholderTextures(scene: Scene): void {
 
     makeTexture(scene, TEXTURES.lawnBackground, 480, 270, (graphics) => paintArt(graphics, LAWN_BACKGROUND));
     makeTexture(scene, TEXTURES.clippers, CLIPPERS_SIZE, CLIPPERS_SIZE, (graphics) => paintArt(graphics, CLIPPERS));
+
+    makeTexture(scene, TEXTURES.basement, 480, 270, (graphics) => paintArt(graphics, BASEMENT));
+    for (const [key, art] of [
+        [TEXTURES.pipeJoint, JOINT], [TEXTURES.pipeTapedJoint, TAPED_JOINT],
+        [TEXTURES.pipeSmallCrack, SMALL_CRACK], [TEXTURES.pipeBigCrack, BIG_CRACK]
+    ] as const) {
+        makeTexture(scene, key, JOINT_WIDTH, JOINT_HEIGHT, (graphics) => paintArt(graphics, art));
+    }
+    makeTexture(scene, TEXTURES.wrench, WRENCH.width, WRENCH.height, (graphics) => paintArt(graphics, WRENCH_ART));
 
     makeTexture(scene, TEXTURES.candyShopBackground, 480, 270, (graphics) => paintArt(graphics, CANDY_SHOP_BACKGROUND));
     makeTexture(scene, TEXTURES.candyBag, BAG_WIDTH, BAG_HEIGHT, (graphics) => paintArt(graphics, CANDY_BAG));

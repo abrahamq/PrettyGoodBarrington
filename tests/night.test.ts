@@ -29,6 +29,14 @@ describe('endDay', () => {
         expect([report.openingCents, report.lostCents, report.closingCents]).toEqual([700, 0, 3200]);
     });
 
+    it('lists the handyman only on his days', () => {
+        const names = (day: number) => endDay(dayWith(day, 0), false, RENT).report.extras.map((line) => line.name);
+
+        expect(names(MONDAY + 1)).toEqual(['GB BUSH', 'MAHAIWE', 'BURST PIPE']);
+        expect(names(MONDAY + 2)).toEqual(['GB BUSH', 'MAHAIWE']);
+        expect(names(MONDAY + 3)).toContain('BURST PIPE');
+    });
+
     it('shows a shop as open on the night it opens', () => {
         const jobs = addShift(addShift(noJobs(), 'soco', true), 'soco', true);
 

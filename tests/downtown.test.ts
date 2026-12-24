@@ -1,7 +1,7 @@
 // Checks the generated downtown map: its size and layers, that every stop can be reached on foot
 // from the start point, and that every place the player can stand has a street name.
 import { describe, expect, it } from 'vitest';
-import { JACK, NPC_KEYS } from '../src/art/people.ts';
+import { HANDYMAN_KEY, JACK, NPC_KEYS } from '../src/art/people.ts';
 import { LINES } from '../src/data/dialogue.ts';
 import { STOPS } from '../src/data/stops.ts';
 import { DIRECTIONS, findPath, isWalkable, neighbor, type Tile } from '../src/logic/grid.ts';
@@ -73,6 +73,7 @@ describe('buildDowntownMap', () => {
             ['npc', 'riverwalk', 20, 21, 1, 1],
             ['npc', 'local', 37, 16, 1, 1],
             ['npc', 'dog', 27, 16, 1, 1],
+            ['npc', 'pipeBurst', 42, 13, 1, 1],
             ['sign', 'gb-hedge', 51, 10, 6, 3],
             ['npc', 'hedgeTrim', 58, 11, 1, 1]
         ]);
@@ -133,7 +134,7 @@ describe('buildDowntownMap', () => {
     it('only uses NPC textures and dialogue lines that exist', () => {
         for (const item of info.interactables) {
             if (item.npc) {
-                expect([...NPC_KEYS, JACK.key]).toContain(item.npc);
+                expect([...NPC_KEYS, JACK.key, HANDYMAN_KEY]).toContain(item.npc);
             }
             if (item.dialogueId) {
                 expect(Object.keys(LINES)).toContain(item.dialogueId);

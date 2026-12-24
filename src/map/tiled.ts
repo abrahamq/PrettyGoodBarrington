@@ -169,6 +169,18 @@ export function readMap(map: TiledMap): MapInfo {
     };
 }
 
+// The map without the people who are not in town today. Their tiles are free to walk on.
+export function withOnly(info: MapInfo, isInTown: (npc: string) => boolean): MapInfo {
+    const isAway = (item: Interactable) => item.kind === 'npc' && item.npc !== undefined && !isInTown(item.npc);
+    const grid = { ...info.grid, blocked: [...info.grid.blocked] };
+
+    for (const item of info.interactables.filter(isAway)) {
+        setBlocked(grid, item, false);
+    }
+
+    return { ...info, grid, interactables: info.interactables.filter((item) => !isAway(item)) };
+}
+
 export function interactableAt(info: MapInfo, tile: Tile): Interactable | undefined {
     return info.interactables.find((item) => covers(item, tile));
 }

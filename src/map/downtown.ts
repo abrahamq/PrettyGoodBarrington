@@ -6,7 +6,7 @@
 // A fence runs along the north edge. Buildings stand with their doors on the bottom row, facing south.
 // Positions below are (column, row) in tiles; row 0 is the top of the map.
 import { MAP_HEDGE_POLE_X } from '../art/hedge.ts';
-import { JACK } from '../art/people.ts';
+import { HANDYMAN_KEY, JACK } from '../art/people.ts';
 import { stopById, type StopId } from '../data/stops.ts';
 import { TILE_SIZE } from '../layout.ts';
 import { HOME_WINDOW } from './files.ts';
@@ -368,6 +368,8 @@ function layStreetLife(map: MapBuilder): void {
     addNpc(map, 'npc-ranger', 20, 21, { stopId: 'riverwalk' });
     addNpc(map, 'npc-local', 37, 16, { dialogueId: 'local', facing: 'up' });
     addNpc(map, 'npc-dog', 27, 16, { dialogueId: 'dog' });
+    // On the sidewalk by the left windows of GB Eats. The Overworld leaves him out on his days off.
+    addNpc(map, HANDYMAN_KEY, 42, 13, { sideGameId: 'pipeBurst' });
 
     // A new game starts at the player's own front door.
     map.addObject('interactables', 'spawn', 'start', tileArea(35, 13));

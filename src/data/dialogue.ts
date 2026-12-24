@@ -144,8 +144,18 @@ export interface SideGameScript {
     again: string[];
     accept: string;
     decline: string;
+    // Said when the player picks `decline`. Without it, the box just closes.
+    declined?: string;
+    // Replaces the usual "come back tomorrow", for someone who is not out every day.
+    tooLate?: string;
     endings: Record<'lost' | 'finished' | 'great', string>;
 }
+
+const PIPE_EMERGENCY = [
+    "Hey, kid. You're not scared of water, are you?",
+    "We've got a building emergency. A pipe burst in the basement, and I've got two hands and about fifteen leaks.",
+    'Patch the leaks before the water gets up to the fuse box. Can you help?'
+];
 
 export const SIDE_GAME_SCRIPTS: Record<SideGameId, SideGameScript> = {
     hedgeTrim: {
@@ -159,14 +169,33 @@ export const SIDE_GAME_SCRIPTS: Record<SideGameId, SideGameScript> = {
             finished: "Those look okay, you got {score} points. Here's {pay}.",
             great: "Not bad, you scored {score}. Here's {pay}."
         }
+    },
+    // The same lines on every visit.
+    pipeBurst: {
+        speaker: 'HANDYMAN',
+        intro: PIPE_EMERGENCY,
+        again: PIPE_EMERGENCY,
+        accept: "LET'S GO",
+        decline: 'NOT NOW',
+        declined: 'Suit yourself. If you hear a gurgling sound, walk faster.',
+        tooLate: "It's too late to start now.",
+        endings: {
+            lost: "So the basement is a pool now. I'll tell the landlord it's an amenity.",
+            finished: "Well, the floor's wet, but the lights are still on. Here's {pay}.",
+            great: "Would you look at that. Barely a puddle. Here's {pay}."
+        }
     }
 };
 
-// When the player has already had the day's try at a once-a-day game.
+// When the player has already had the day's try at a once-a-day game. {next} is the handyman's next day in town.
 export const PLAYED_TODAY = {
     mahaiwe: 'One show a day, or the crowd gets spoiled. Come back tomorrow!',
-    hedgeTrim: 'Whaddya want? The bush is still trimmed. Come back tomorrow!'
+    hedgeTrim: 'Whaddya want? The bush is still trimmed. Come back tomorrow!',
+    pipeBurst: 'All dry for today. Something will break again {next}. It always does.'
 };
+
+// {next} above, by the day it is said.
+export const HANDYMAN_NEXT_VISIT: Record<string, string> = { TUE: 'on Thursday', THU: 'next Tuesday' };
 
 // What the player reads about the end of the day. {lost} is filled in by the Overworld.
 export const BEDTIME = {

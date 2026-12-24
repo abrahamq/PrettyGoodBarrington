@@ -31,7 +31,6 @@ const FIRST_ROW = 800;
 const ROW_GAP = 500;
 const EXTRAS_AT = 2800;
 const FIRST_EXTRA = 3100;
-const LOST_AT = 4100;
 const COUNT_MS = 1100;
 const FADE_MS = 500;
 
@@ -76,18 +75,19 @@ export class DayEnd extends Scene {
         this.steps.push((ms) => this.cameras.main.setScroll(0, -Math.round(280 * (1 - smooth(part(SLIDE, ms))))));
 
         const passedOut = report.lostCents > 0;
-        // A night on the street adds a row, so the rows move closer together.
-        const rowHeight = passedOut ? 16 : 19;
+        // A night on the street and the handyman's visit each add a row, so the rows move closer together.
+        const rowHeight = [19, 16, 15][Number(passedOut) + Number(report.extras.length > 2)];
+        const extrasDoneAt = FIRST_EXTRA + report.extras.length * ROW_GAP;
         const extrasY = PANEL.y + 38 + report.shops.length * rowHeight;
         report.shops.forEach((line, i) => this.addRow(line, PANEL.y + 37 + i * rowHeight, FIRST_ROW + i * ROW_GAP));
         this.addExtrasHeader(extrasY);
         report.extras.forEach((line, i) => this.addRow(line, extrasY + 16 + i * rowHeight, FIRST_EXTRA + i * ROW_GAP));
         if (passedOut) {
             const y = extrasY + 16 + report.extras.length * rowHeight;
-            this.showAt(LOST_AT, addPixelText(this, LEFT + 24, y, 'PASSED OUT', 'red'), this.addRight(y, `-${formatDollars(report.lostCents)}`, 'red'));
+            this.showAt(extrasDoneAt, addPixelText(this, LEFT + 24, y, 'PASSED OUT', 'red'), this.addRight(y, `-${formatDollars(report.lostCents)}`, 'red'));
         }
 
-        this.addTotals(passedOut ? LOST_AT + 600 : FIRST_EXTRA + 1200);
+        this.addTotals(extrasDoneAt + (passedOut ? 600 : 200));
         this.setUpInput();
         this.steps.forEach((step) => step(0));
     }
