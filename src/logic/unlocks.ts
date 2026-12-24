@@ -1,6 +1,8 @@
 // Locked shops: what is open, and what a shopkeeper says. Each job the player works changes what the others say.
-// A shop opens after enough good shifts at the one before it (src/data/unlocks.ts). Its shopkeeper then says the
-// "hired" line once, followed by how to play; after that the shop uses its normal lines.
+// A shop opens after enough good shifts at the one before it (src/data/unlocks.ts), and then stays open: a shop that
+// came into the order later (Baba Louie's) does not lock the shops after it for a player who works there already.
+// The shopkeeper of a newly open shop says the "hired" line once, followed by how to play; after that the shop uses
+// its normal lines.
 import { JOB_LINES, STOP_SCRIPTS } from '../data/dialogue.ts';
 import type { StopId } from '../data/stops.ts';
 import { GOOD_SHIFTS_TO_OPEN_NEXT, JOB_ORDER, type JobId } from '../data/unlocks.ts';
@@ -58,9 +60,11 @@ function hasWorked(jobs: Jobs, job: JobId): boolean {
 }
 
 export function isOpen(jobs: Jobs, stopId: StopId): boolean {
-    const index = isJobId(stopId) ? JOB_ORDER.indexOf(stopId) : 0;
+    if (!isJobId(stopId) || stopId === JOB_ORDER[0] || jobs.hired.includes(stopId) || hasWorked(jobs, stopId)) {
+        return true;
+    }
 
-    return index === 0 || (jobs.worked[JOB_ORDER[index - 1]]?.good ?? 0) >= GOOD_SHIFTS_TO_OPEN_NEXT;
+    return (jobs.worked[JOB_ORDER[JOB_ORDER.indexOf(stopId) - 1]]?.good ?? 0) >= GOOD_SHIFTS_TO_OPEN_NEXT;
 }
 
 // What the shopkeeper of a playable stop says. `playedBefore` picks between how to play and "want another shift?".

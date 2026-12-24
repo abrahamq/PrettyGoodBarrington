@@ -37,9 +37,9 @@ const SHOPS = [
     { minigame: 'ScoopStack', stopId: 'soco', icon: 'cone' },
     { minigame: 'CandyShop', stopId: 'cocos', icon: 'lollipop' },
     { minigame: 'NoodleShop', stopId: 'steam', icon: 'bowl' },
+    { minigame: 'DoggonePizza', stopId: 'baba', icon: 'pizza' },
     { minigame: 'BreakfastRush', stopId: 'gbeats', icon: 'friedEgg' },
-    { minigame: 'SushiBar', stopId: 'bizen', icon: 'sushi' },
-    { minigame: 'DoggonePizza', stopId: 'baba', icon: 'pizza' }
+    { minigame: 'SushiBar', stopId: 'bizen', icon: 'sushi' }
 ] as const;
 
 // The side jobs share one line, because each is played once a day and no two are in town on the same day

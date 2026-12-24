@@ -72,19 +72,19 @@ export const STOP_SCRIPTS: Record<StopId, StopScript> = {
         win: ["Standing ovation! What a show. Here's your {pay}."],
         lose: ['The crowd wanted more. Come back tomorrow for an encore!']
     },
-    // `win` is for a shift with all three orders in the oven; {pay} is what the orders paid.
+    // After a full shift the pizza maker says `win`, with {pay} filled in; quitting gets no line.
     baba: {
         kind: 'playable',
         speaker: 'PIZZA MAKER',
         intro: [
-            'Three orders are up! Grab three of each topping on the ticket, then run the pie to the oven.',
+            'Orders come in for two minutes. Grab three of each topping on the ticket, then run the pie to the oven.',
             'Mind the dogs. Every bite costs a slice. Jump on one to boop it, or toss a crust and it forgets you.'
         ],
-        again: ['Three more orders are up. The dogs are hungry too.'],
+        again: ['The orders are stacking up. The dogs are hungry too.'],
         accept: 'START SHIFT',
         decline: 'NOT NOW',
-        win: ['Nice shift! The orders paid {pay}.'],
-        lose: ['The dogs ate well today. Come back for another shift any time.']
+        win: ['Nice shift! The pizzas paid {pay}.'],
+        lose: ['Come back for another shift any time.']
     },
     // After a full shift the sushi chef says `win`, with {pay} filled in; quitting gets no line.
     bizen: {
@@ -155,11 +155,22 @@ export const JOB_LINES: Record<Exclude<JobId, 'soco'>, JobLines> = {
         lockedAfter: { soco: "Hm, you still don't seem work hardened enough. Get some more experience and come back later." },
         hired: 'I can see you really care about service industry work. We would love to have you.'
     },
+    baba: {
+        locked: "Carry a pie past these dogs? You've never even had a job.",
+        lockedAfter: {
+            soco: 'Ice cream never had to get past a dog. Come back with more experience.',
+            cocos: "Candy is a start. Get some time in a kitchen, then we'll talk.",
+            steam: "Noodles, huh? You're getting warmer. A couple more good shifts over there."
+        },
+        hired: 'You held your own at {steam}? Then you can carry a pie. You start now.'
+    },
     gbeats: {
         locked: "Ha. You've never worked in a kitchen before.",
         lockedAfter: {
             soco: "Scooping ice cream isn't a real job.",
-            cocos: "Putting candy into a bag is even less of a real job than scooping ice cream. Come back when you've been in a real kitchen."
+            cocos: "Putting candy into a bag is even less of a real job than scooping ice cream. Come back when you've been in a real kitchen.",
+            steam: "Noodles are a pot of hot water. Go run pies at {baba} first.",
+            baba: "So you've carried a pizza. Carry a few more, then come back."
         },
         hired: "You've worked in a kitchen before? You're hired!"
     },
@@ -169,6 +180,7 @@ export const JOB_LINES: Record<Exclude<JobId, 'soco'>, JobLines> = {
             soco: 'Ice cream. You cut nothing. You scoop.',
             cocos: 'Candy goes in a bag. That is not a skill. That is a bag.',
             steam: 'Noodles. Closer. But they gave you a ladle. I would have to give you a knife.',
+            baba: 'Pizza. You ran from dogs. A knife does not run.',
             gbeats: '{gbeats}? Hm. You are fast. Now come back when you are fast and good.'
         },
         hired: 'You survived {gbeats}. Fine. Wash your hands.'

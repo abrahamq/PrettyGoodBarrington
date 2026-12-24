@@ -7,6 +7,7 @@ import { STOPS, type StopId } from '../data/stops.ts';
 import { breakfastLevel, savedTipsInARow } from '../logic/breakfast.ts';
 import { HOUSING } from '../data/housing.ts';
 import { playerLevel, savedPerfects } from '../logic/candyShop.ts';
+import { pizzaPlayerLevel, savedDeliveries } from '../logic/doggonePizza.ts';
 import { noodlePlayerLevel, savedPerfectBowls } from '../logic/noodleShop.ts';
 import { packPlayerLevel } from '../logic/packTruck.ts';
 import { pipePlayerLevel } from '../logic/pipeBurst.ts';
@@ -75,6 +76,9 @@ export interface SaveData {
     // The player's level at Bizen (1-5), and the perfect rolls so far toward the next one (0-5), kept between visits.
     sushiLevel: number;
     sushiPerfects: number;
+    // The player's level at Baba Louie's (1-3), and the pizzas delivered so far toward the next one (0-2), kept between visits.
+    pizzaLevel: number;
+    pizzaDelivered: number;
     // The player's level at Burst Pipe (1-4), for the handyman's next visit.
     pipeLevel: number;
     // The player's level at Pack the Truck (1-4), for the next visit.
@@ -110,6 +114,8 @@ export function newSave(character: CharacterId = DEFAULT_CHARACTER): SaveData {
         breakfastTips: 0,
         sushiLevel: 1,
         sushiPerfects: 0,
+        pizzaLevel: 1,
+        pizzaDelivered: 0,
         pipeLevel: 1,
         packLevel: 1,
         jobs: noJobs(),
@@ -232,6 +238,14 @@ function readVersion1(stored: Record<string, unknown>): SaveData {
 
     if (typeof stored.sushiPerfects === 'number') {
         save.sushiPerfects = savedPerfectRolls(stored.sushiPerfects);
+    }
+
+    if (typeof stored.pizzaLevel === 'number') {
+        save.pizzaLevel = pizzaPlayerLevel(stored.pizzaLevel);
+    }
+
+    if (typeof stored.pizzaDelivered === 'number') {
+        save.pizzaDelivered = savedDeliveries(stored.pizzaDelivered);
     }
 
     if (typeof stored.pipeLevel === 'number') {

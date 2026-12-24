@@ -2,7 +2,8 @@
 // puppy, and the small pictures the scene redraws as the game goes: the pizza on its tray, the round pizza on the
 // order and the pay card, the oven's fire, and a New Yorker's tape. The rooms are in src/art/pizzaRoom.ts.
 import type { DogKind, ToppingId } from '../data/doggonePizza.ts';
-import { FLOOR_Y } from '../logic/doggonePizza.ts';
+import { DOGGONE_PIZZA } from '../data/doggonePizza.ts';
+import { FLOOR_Y, type Platform } from '../logic/doggonePizza.ts';
 import { colorNumber, type ColorName } from '../palette.ts';
 import { icon, type PixelIcon } from './dayEnd.ts';
 import type { Layer, PixelTarget } from './paint.ts';
@@ -100,6 +101,62 @@ export const PUP: PixelIcon = {
 
 function fill(target: PixelTarget, x: number, y: number, width: number, height: number, color: ColorName, alpha = 1): void {
     target.fillRect(Math.floor(x), Math.floor(y), width, height, colorNumber(color), alpha);
+}
+
+// A platform that moves or breaks, as it is now: a hanging tray on its two rods, the moving top of a belt with arrows
+// on its front that point the way it runs, or an old board that shakes, then falls. The room's picture has the rest.
+export function drawMovingPlatform(target: PixelTarget, platform: Platform, timeSec: number, ceilingY: number): void {
+    const x = Math.round(platform.x);
+    const y = Math.round(platform.y);
+    const width = platform.width;
+
+    if (platform.kind === 'tray') {
+        for (const rod of [x + 3, x + width - 4]) {
+            fill(target, rod, ceilingY, 1, y - ceilingY, 'ink');
+        }
+        fill(target, x - 1, y - 1, width + 2, 7, 'ink');
+        fill(target, x, y, width, 2, 'steelLight');
+        fill(target, x, y + 2, width, 3, 'steel');
+        fill(target, x + 3, y + 6, width - 6, 2, 'ink');
+    } else if (platform.kind === 'belt') {
+        const speed = platform.beltSpeed;
+        const shift = (((timeSec * speed) % 8) + 8) % 8;
+
+        fill(target, x, y, width, 5, 'ink');
+        for (let dx = -8; dx < width; dx += 8) {
+            const from = Math.max(0, Math.round(dx + shift));
+            const to = Math.min(width, Math.round(dx + shift) + 4);
+            if (to > from) {
+                fill(target, x + from, y + 1, to - from, 3, 'amber');
+            }
+        }
+        for (let dx = 12; dx < width - 8; dx += 28) {
+            for (let step = 0; step < 3; step++) {
+                fill(target, x + dx + (speed > 0 ? step : 2 - step), y + 15 + step, 1, 6 - step * 2, 'amber');
+            }
+        }
+    } else if (platform.kind === 'crumb') {
+        const gone = platform.crumbleSec >= DOGGONE_PIZZA.crumbleSec;
+        const fall = gone ? (platform.crumbleSec - DOGGONE_PIZZA.crumbleSec) ** 2 * 300 : 0;
+        const shake = platform.crumbleSec > 0 && !gone ? Math.floor(timeSec * 30) % 2 : 0;
+        const top = y + fall + shake;
+        if (gone && fall > 150) {
+            return;
+        }
+
+        fill(target, x - 1, top - 1, width + 2, 7, 'ink');
+        fill(target, x, top, width, 3, 'oldBoard');
+        fill(target, x, top + 3, width, 2, 'oldBoardDark');
+        for (const crack of [0.28, 0.6]) {
+            fill(target, x + width * crack, top, 1, 5, 'ink');
+        }
+        fill(target, x + width * 0.45, top + 2, 2, 3, 'ink');
+        if (!gone) {
+            for (const peg of [x + 3, x + width - 5]) {
+                fill(target, peg, y + 6 + shake, 2, 4, 'ink');
+            }
+        }
+    }
 }
 
 // The pizza the player carries: a tray with the slices that are left, seen from the side. (x, y) is the middle of

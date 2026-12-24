@@ -523,7 +523,9 @@ export const SCENERY = {
     cellarStoneLight: '#544670',
     cabinetWood: '#9a6a35',
     pepperoniSpot: '#e0705c',
-    pupFur: '#d99a4e'
+    pupFur: '#d99a4e',
+    oldBoard: '#a88a5c',
+    oldBoardDark: '#6f5636'
 } as const;
 
 const COLORS = { ...PALETTE, ...SCENERY };

@@ -60,6 +60,10 @@ export function playPizzaSound(scene: Scene, sound: PizzaSound): void {
             tone(context, out, 'sawtooth', 330, 325, at, 0.18, 0.14);
             tone(context, out, 'sawtooth', 330, 325, at + 0.24, 0.4, 0.14);
             break;
+        case 'crack':
+            hiss(context, out, 700, at, 0.09, 0.4);
+            hiss(context, out, 500, at + 0.12, 0.12, 0.3);
+            break;
         case 'empty':
             tone(context, out, 'square', 150, 140, at, 0.08, 0.08);
             break;

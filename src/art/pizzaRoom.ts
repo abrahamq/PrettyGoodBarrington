@@ -30,8 +30,11 @@ export function paintRoom(context: CanvasRenderingContext2D, level: PizzaLevel):
     paintDecor(context, box, level);
     paintFloor(box, level);
     paintDoor(box, level.theme);
+    // Trays and old boards move, so the scene draws them. It also draws the moving top of a belt.
     for (const [kind, left, width, height] of level.platforms) {
-        paintPlatform(box, kind, left, width, height);
+        if (kind !== 'tray' && kind !== 'crumb') {
+            paintPlatform(box, kind, left, width, height);
+        }
     }
     paintOven(box, level.length - OVEN_WIDTH);
 }
@@ -247,8 +250,9 @@ function paintPlatform(box: Box, kind: PlatformKind, x: number, width: number, h
             }
             break;
         case 'bar':
-        case 'steel': {
-            const steel = kind === 'steel';
+        case 'steel':
+        case 'belt': {
+            const steel = kind !== 'bar';
             box(x - 1, y - 1, width + 2, height + 1, 'ink');
             box(x, y, width, 4, steel ? 'steelLight' : 'ochre');
             box(x, y + 4, width, height - 4, steel ? 'steel' : 'wood');

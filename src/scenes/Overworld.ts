@@ -21,15 +21,14 @@ import {
     DIRECTIONS, directionBetween, findPath, isWalkable, neighbor, sameTile, type Direction, type Tile
 } from '../logic/grid.ts';
 import { isJobId, markHired, shopTalk } from '../logic/unlocks.ts';
-import { formatDollars } from '../logic/money.ts';
 import { shortDollars } from '../logic/rent.ts';
 import { HOME_WINDOW, MAP_KEY } from '../map/files.ts';
 import { interactableAt, readMap, withOnly, zoneLabelAt, type Interactable, type MapInfo, type TiledMap } from '../map/tiled.ts';
 import { TILESET_NAME } from '../map/tileset.ts';
 import { colorHex, colorNumber, type ColorName } from '../palette.ts';
 import {
-    applyCandyShopResult, applyNoodleShopResult, applyResult, applySideGameResult, applySushiBarResult, isCandyShopResult, isMinigameResult, isNoodleShopResult,
-    isSideGameResult, isSushiBarResult, payHandyman, playedToday, type CandyShopResult, type MinigameResult, type NoodleShopResult, type SideGameResult,
+    applyCandyShopResult, applyNoodleShopResult, applyPizzaShopResult, applyResult, applySideGameResult, applySushiBarResult, isCandyShopResult, isMinigameResult, isNoodleShopResult,
+    isPizzaShopResult, isSideGameResult, isSushiBarResult, payHandyman, playedToday, type CandyShopResult, type MinigameResult, type NoodleShopResult, type PizzaShopResult, type SideGameResult,
     type SushiBarResult
 } from '../state/progress.ts';
 import type { SaveData } from '../state/save.ts';
@@ -50,6 +49,7 @@ interface OverworldData {
     candyShopResult?: unknown;
     noodleShopResult?: unknown;
     sushiBarResult?: unknown;
+    pizzaShopResult?: unknown;
     // True on the morning after a night.
     night?: boolean;
 }
@@ -133,6 +133,13 @@ export class Overworld extends Scene {
             saveGame(this.save);
         }
 
+        const pizzaShopResult = isPizzaShopResult(data?.pizzaShopResult) ? data.pizzaShopResult : undefined;
+        if (pizzaShopResult) {
+            this.save = applyPizzaShopResult(this.save, pizzaShopResult);
+            startSession(this, this.save);
+            saveGame(this.save);
+        }
+
         const sushiBarResult = isSushiBarResult(data?.sushiBarResult) ? data.sushiBarResult : undefined;
         if (sushiBarResult) {
             this.save = applySushiBarResult(this.save, sushiBarResult);
@@ -181,6 +188,9 @@ export class Overworld extends Scene {
             }
             if (noodleShopResult) {
                 this.showShopPayLine('steam', noodleShopResult);
+            }
+            if (pizzaShopResult) {
+                this.showShopPayLine('baba', pizzaShopResult);
             }
             if (sushiBarResult) {
                 this.showShopPayLine('bizen', sushiBarResult);
@@ -507,15 +517,15 @@ export class Overworld extends Scene {
         const script = STOP_SCRIPTS[result.stopId];
 
         if (script.kind === 'playable') {
-            // The Mahaiwe's line names its flat pay; Baba Louie's names what the orders paid.
-            const pay = result.payCents === undefined ? shortDollars(CURTAIN_CALL_PAY) : formatDollars(result.payCents);
+            // Only the Mahaiwe's line names its pay.
+            const pay = shortDollars(CURTAIN_CALL_PAY);
             const lines = (result.passed ? script.win : script.lose).map((line) => fillNames(line).replace('{pay}', pay));
             this.ui.showDialogue({ speaker: script.speaker, paragraphs: lines });
         }
     }
 
-    // Quitting gets no line. The line at Coco's, Steam and Bizen names the pay.
-    private showShopPayLine(stopId: 'cocos' | 'steam' | 'bizen', result: CandyShopResult | NoodleShopResult | SushiBarResult): void {
+    // Quitting gets no line. The line at Coco's, Steam, Baba Louie's and Bizen names the pay.
+    private showShopPayLine(stopId: 'cocos' | 'steam' | 'baba' | 'bizen', result: CandyShopResult | NoodleShopResult | PizzaShopResult | SushiBarResult): void {
         const script = STOP_SCRIPTS[stopId];
 
         if (result.finished && script.kind === 'playable') {
@@ -563,6 +573,8 @@ export class Overworld extends Scene {
                 return { level: this.save.noodleLevel, progress: this.save.noodlePerfects };
             case 'gbeats':
                 return { level: this.save.breakfastLevel, progress: this.save.breakfastTips };
+            case 'baba':
+                return { level: this.save.pizzaLevel, progress: this.save.pizzaDelivered };
             case 'bizen':
                 return { level: this.save.sushiLevel, progress: this.save.sushiPerfects };
             default:

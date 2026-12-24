@@ -7,7 +7,7 @@ const SHIFT_GAME_MINUTES = {
     BreakfastRush: 360,
     SushiBar: 300,
     CurtainCall: 60,
-    DoggonePizza: 180,
+    DoggonePizza: 240,
     HedgeTrim: 30,
     PipeBurst: 30,
     PackTruck: 30
