@@ -9,8 +9,8 @@ const at = (hours: number, minutes = 0, day = 0) => day * 1440 + hours * 60 + mi
 describe('fitsBeforeBed', () => {
     it('lets each minigame start until its last start time, for as long as the clock shows it', () => {
         const lastStarts = [
-            ['BreakfastRush', at(16, 30)], ['NoodleShop', at(18, 30)],
-            ['ScoopStack', at(20, 30)], ['CandyShop', at(20, 30)], ['CurtainCall', at(21, 30)], ['HedgeTrim', at(22)], ['PipeBurst', at(22)]
+            ['BreakfastRush', at(16, 30)], ['NoodleShop', at(17, 30)],
+            ['ScoopStack', at(19, 30)], ['CandyShop', at(19, 30)], ['CurtainCall', at(21, 30)], ['HedgeTrim', at(22)], ['PipeBurst', at(22)]
         ] as const;
 
         for (const [scene, start] of lastStarts) {
@@ -28,7 +28,7 @@ describe('fitsBeforeBed', () => {
 
     it('always ends a shift before the player would pass out', () => {
         for (let start = at(6); start < at(24); start++) {
-            for (const minutes of [30, 60, 120, 240, 360]) {
+            for (const minutes of [30, 60, 180, 300, 360]) {
                 expect(fitsBeforeBed(start, minutes) && isPassOutTime(start + minutes)).toBe(false);
             }
         }

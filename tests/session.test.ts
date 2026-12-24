@@ -27,7 +27,7 @@ describe('shiftGameMinutes', () => {
     it('gives every minigame its flat time', () => {
         const times = Object.fromEntries(STOPS.flatMap((stop) => stop.minigame ? [[stop.id, shiftGameMinutes(stop.minigame)]] : []));
 
-        expect(times).toEqual({ soco: 120, gbeats: 360, mahaiwe: 60, cocos: 120, steam: 240 });
+        expect(times).toEqual({ soco: 180, gbeats: 360, mahaiwe: 60, cocos: 180, steam: 300 });
         expect(shiftGameMinutes(SIDE_GAMES.hedgeTrim.scene)).toBe(30);
         expect(shiftGameMinutes(SIDE_GAMES.pipeBurst.scene)).toBe(30);
     });
@@ -52,7 +52,7 @@ describe('startShift and endShift', () => {
         startShift(scene, 'CandyShop');
         endShift(scene);
         endShift(scene);
-        expect(currentSave(scene).dayMinutes).toBe(840 + 120);
+        expect(currentSave(scene).dayMinutes).toBe(840 + 180);
     });
 });
 

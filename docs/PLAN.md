@@ -174,7 +174,7 @@ Scaffold the Vite + TypeScript template, then:
   - a clock box with day, time, and stamp count (top-right)
   - a Passport button
   - the dialogue box: bottom panel, speaker name tab, typewriter text (tap to finish the line, tap again to advance), and Yes/No choices
-- **In-game clock.** It advances slowly (2 in-game minutes every real second). A tint overlay shifts between day, golden hour, and night as in the mockup's time-of-day variants.
+- **In-game clock.** It advances slowly (3 in-game minutes every real second). A tint overlay shifts between day, golden hour, and night as in the mockup's time-of-day variants.
 - Walking into a playable stop's door runs its intro dialogue ("Stack five scoops…") and then the minigame on "Yes."
 
 **Done when:** I can walk the whole map on my phone, talk to the SoCo scooper, and get sent into a placeholder minigame scene and back.
@@ -531,8 +531,8 @@ Build this before Phase 11. A player makes an account with a username and a pass
 The first step of the daily loop. See `docs/ARCHITECTURE.md` for how the code is laid out.
 
 - **Day logic in one place.** Put the calendar, opening hours, closing time, and curfew in `src/logic/day.ts` (pure, tested) and their numbers in `src/data/day.ts`. Scenes and minigames never check the weekday themselves.
-- **Clock.** The HUD clock shows the weekday and the time (it already does: `src/logic/clock.ts`). A new game starts on a Monday morning, so the first days are quiet. A whole day takes about 7 real minutes since 2026-12-24 (see "Shorter days" in `DECISIONS.md`): 1 real second is 2 game minutes.
-- **Shifts use clock time.** On the street, 1 real second is 2 game minutes, and the clock stands still during dialogue. A minigame takes a flat amount of game time instead (`src/data/shiftTimes.ts`): Trim the GB 30 minutes, Curtain Call 1 hour, Coco's and Scoop Stack 2 hours, Steam 4 hours, Breakfast Rush 6 hours. A shop refuses a new shift when there isn't enough time left before closing.
+- **Clock.** The HUD clock shows the weekday and the time (it already does: `src/logic/clock.ts`). A new game starts on a Monday morning, so the first days are quiet. A whole day takes about 5 to 7 real minutes since 2026-12-24 (see "Shorter days" in `DECISIONS.md`): 1 real second is 3 game minutes.
+- **Shifts use clock time.** On the street, 1 real second is 3 game minutes, and the clock stands still during dialogue. A minigame takes a flat amount of game time instead (`src/data/shiftTimes.ts`): Trim the GB 30 minutes, Curtain Call 1 hour, Coco's and Scoop Stack 3 hours, Steam 5 hours, Breakfast Rush 6 hours. A shop refuses a new shift when there isn't enough time left before closing.
 - **Opening hours.** Each stop can have its own hours in `src/data/stops.ts` (for example the Mahaiwe in the evening). Start with every stop open 9:00 AM–9:00 PM.
 - **Going home.** At closing time the HUD tells the player to go home. They walk to their home's door, or to the bus stop or parking spot at the edge of the map if they live out of town (Phase 12). Arriving ends the day.
 - **Curfew.** If the player isn't home by curfew (start with 11:00 PM), they pass out: they lose a share of the day's money (start with 25%) and wake up 2 hours late.

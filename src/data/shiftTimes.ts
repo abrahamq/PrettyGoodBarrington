@@ -1,9 +1,9 @@
 // The game time each minigame takes, in game minutes, by Phaser scene key. It is a flat amount: the same for a win, a
 // loss, an early finish or a quit, however long the round lasted in real time. PLAY AGAIN is another shift.
 const SHIFT_GAME_MINUTES = {
-    ScoopStack: 120,
-    CandyShop: 120,
-    NoodleShop: 240,
+    ScoopStack: 180,
+    CandyShop: 180,
+    NoodleShop: 300,
     BreakfastRush: 360,
     CurtainCall: 60,
     HedgeTrim: 30,
