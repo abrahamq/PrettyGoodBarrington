@@ -309,7 +309,7 @@ export const NEXT_VISIT: Partial<Record<SideGameId, Record<string, string>>> = {
 };
 
 // What a shopkeeper, or anyone with a side job, says first after a shift that breaks the all-time record.
-export const RECORD_LINE = 'Wow! That is an all time record!';
+export const RECORD_LINES = ['Wow! That is an all time record.', 'Check the local leadership board next to SoCo to see all the records.'];
 
 // What the player reads about the end of the day.
 export const BEDTIME = {

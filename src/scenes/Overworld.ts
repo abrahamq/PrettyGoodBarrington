@@ -6,7 +6,7 @@
 import { Scene, type GameObjects, type Input, type Tilemaps } from 'phaser';
 import { JACK, idleFrame, playerTextureKey, walkAnimationKey } from '../art/people.ts';
 import { TEXTURES } from '../art/textures.ts';
-import { BEDTIME, FIRST_FRIDAY_LINES, HANDYMAN_LETTER, LINES, NEXT_VISIT, PLAYED_TODAY, RECORD_LINE, RENT_SCRIPT, SIDE_GAME_SCRIPTS, STOP_SCRIPTS, fillNames, lineForTalk, type SideGameScript } from '../data/dialogue.ts';
+import { BEDTIME, FIRST_FRIDAY_LINES, HANDYMAN_LETTER, LINES, NEXT_VISIT, PLAYED_TODAY, RECORD_LINES, RENT_SCRIPT, SIDE_GAME_SCRIPTS, STOP_SCRIPTS, fillNames, lineForTalk, type SideGameScript } from '../data/dialogue.ts';
 import { CURTAIN_CALL_PAY } from '../data/extrasPay.ts';
 import { isMinigameKey, isOnceADay, shiftGameMinutes } from '../data/shiftTimes.ts';
 import { DAY } from '../data/day.ts';
@@ -569,7 +569,7 @@ export class Overworld extends Scene {
     }
 
     private showAfterShift(speaker: string, paragraphs: string[]): void {
-        this.ui.showDialogue({ speaker, paragraphs: this.newRecord ? [RECORD_LINE, ...paragraphs] : paragraphs });
+        this.ui.showDialogue({ speaker, paragraphs: this.newRecord ? [...RECORD_LINES, ...paragraphs] : paragraphs });
     }
 
     // Leaving the street

@@ -395,5 +395,5 @@ A day took about 14 real minutes, so players could get bored before the week was
 4. **The longest game is in days lasted.** The day of an eviction counts, so losing on the first Sunday is 7 days.
 5. **An eviction opens the longest-game board** ("YOU LASTED 7 DAYS"), then the new Monday starts.
 6. **The sandwich board outside SoCo opens the leaderboards,** and the local talks about it.
-7. **A shift that beats everyone's best** makes the shopkeeper, or whoever gave the job, say "Wow! That is an all time record!" before the usual lines. The game asks the server for the record as the shift starts; with no answer, nobody says it.
+7. **A shift that beats everyone's best** makes the shopkeeper, or whoever gave the job, say "Wow! That is an all time record.", then point to the board next to SoCo, before the usual lines. The game asks the server for the record as the shift starts; with no answer, nobody says it.
 8. **The $1,000 limit is gone.** New save field: `records`. Shop boards start empty, because the old best scores there counted cones and plates. The columns `tips_cents` and `submitted_at` stay in D1, unused, so that older previews on the shared test database keep working.
