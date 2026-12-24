@@ -101,3 +101,4 @@ Meghan's plan. The numbers are in `BREAKFAST.levels` in `src/data/breakfast.ts`.
 
 1. **Every order wants its bread toasted** (Meghan). Tickets no longer ask for plain bread. A slice served plain still counts as poorly cooked: a smaller tip.
 2. **A bigger place to serve.** A plate is served when it is let go from 6 px above the pass down, as far right as the trash can, and also past the left and bottom edges of the game. Before, only the 24 px strip counted. An iPad has a black bar below the game, so a finger that slid into it sent the plate back. The pass looks the same.
+3. **Bigger plate hit boxes** (Meghan). Each plate takes a press or a drop from 8 px above its old box to 10 px below it, where serving starts, and the three sit edge to edge from the left edge of the game to the trash can. The plates, outlines and practice circles look the same.

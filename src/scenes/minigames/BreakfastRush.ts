@@ -768,6 +768,9 @@ export class BreakfastRush extends Scene {
         if (target.kind === 'trash') {
             return { x: 338, y: 220, width: 38, height: 40 };
         }
+        if (target.kind === 'plate') {
+            return dropBox(target);
+        }
         return allowed(pressCandidates(this.state), target)[0]?.box ?? dropBox(target);
     }
 

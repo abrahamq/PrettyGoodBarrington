@@ -5,9 +5,9 @@ import { BREAKFAST } from '../src/data/breakfast.ts';
 import {
     EMPTY_PLATE, canDrop, drop, matchTicket, eggStage, flashOn, friesStage, meatStage, newBreakfast, payFor, pickUp,
     putBack, scorePlate, shiftPay, sizzleFrame, slotLevel, smokeFor, start, tap, taxiMarks, toastLevel, update,
-    type BreakfastState, type Plate, type Target, type Ticket
+    type BreakfastState, type Held, type Plate, type Target, type Ticket
 } from '../src/logic/breakfast.ts';
-import { dropCandidates, grow, pickTarget, pressCandidates } from '../src/logic/breakfastTargets.ts';
+import { dropCandidates, grow, pickTarget, plateHitBox, pressCandidates } from '../src/logic/breakfastTargets.ts';
 
 const t = (target: Target) => target;
 
@@ -409,8 +409,48 @@ describe('hit testing', () => {
             expect(pickTarget(dropCandidates(state), x, y)).toEqual({ kind: 'pass' });
         }
         expect(pickTarget(dropCandidates(state), 150, 228)).toEqual({ kind: 'plate', index: 1 });
-        expect(pickTarget(dropCandidates(state), 150, 236)).toBeNull();
+        expect(pickTarget(dropCandidates(state), 150, 239)).toEqual({ kind: 'plate', index: 1 });
         expect(pickTarget(dropCandidates(state), 320, 258)).toEqual({ kind: 'trash' });
+    });
+
+    it('takes a press or a drop a little outside each plate, up to its neighbors', () => {
+        const state = running();
+        const held: BreakfastState = { ...state, held: { cat: 'egg', born: 0, from: 0 } };
+        for (const candidates of [pressCandidates(state), dropCandidates(held)]) {
+            for (const [x, y, index] of [[2, 215, 0], [60, 193, 0], [60, 238, 0], [108, 215, 0], [110, 215, 1], [212, 215, 2], [316, 215, 2]]) {
+                expect(pickTarget(candidates, x, y)).toEqual({ kind: 'plate', index });
+            }
+            expect(pickTarget(candidates, 319, 215)).toEqual({ kind: 'trash' });
+        }
+    });
+
+    it('plates food let go anywhere in a plate\'s hit box, unless that kind of food is already on it', () => {
+        const foods: [keyof Plate, Held][] = [
+            ['egg', { cat: 'egg', born: 0, from: 0 }],
+            ['meat', { cat: 'meat', kind: 'bacon', born: 0, from: 0 }],
+            ['meat', { cat: 'meat', kind: 'sausage', born: 0, from: 0 }],
+            ['bread', { cat: 'bread', bread: 'white', level: 'toasted', from: 0 }],
+            ['fries', { cat: 'fries', born: 0, from: 0 }]
+        ];
+        const missed: string[] = [];
+        for (const [part, held] of foods) {
+            for (const index of [0, 1, 2]) {
+                const box = plateHitBox(index);
+                // The plate has everything but this food, or only this food.
+                const open = { ...running(), held, plates: [0, 1, 2].map(() => ({ ...perfectPlate, [part]: null })) };
+                const taken = { ...running(), held, plates: [0, 1, 2].map(() => ({ ...EMPTY_PLATE, [part]: perfectPlate[part] })) };
+                for (let x = box.x; x < box.x + box.width; x++) {
+                    for (let y = box.y; y < box.y + box.height; y++) {
+                        const plated = drop(open, pickTarget(dropCandidates(open), x, y)).plates[index][part] !== null;
+                        const refused = pickTarget(dropCandidates(taken), x, y) === null;
+                        if (!plated || !refused) {
+                            missed.push(`${held.cat} on plate ${index} at ${x}, ${y}`);
+                        }
+                    }
+                }
+            }
+        }
+        expect(missed).toEqual([]);
     });
 
     it('picks the closest meat row when grown boxes overlap', () => {
