@@ -96,3 +96,8 @@ Meghan's plan. The numbers are in `BREAKFAST.levels` in `src/data/breakfast.ts`.
 ## Breakfast Rush: $2 a plate (2026-12-24)
 
 1. **A paid plate pays $2 instead of $3,** at Meghan's request. The multipliers are the same, so a perfect plate pays $3, or $6 for a New Yorker. It goes with the shorter days ("Shorter days" in `DECISIONS.md`).
+
+## Breakfast Rush: toast and serving (issue #91, 2026-12-24)
+
+1. **Every order wants its bread toasted** (Meghan). Tickets no longer ask for plain bread. A slice served plain still counts as poorly cooked: a smaller tip.
+2. **A bigger place to serve.** A plate is served when it is let go from 6 px above the pass down, as far right as the trash can, and also past the left and bottom edges of the game. Before, only the 24 px strip counted. An iPad has a black bar below the game, so a finger that slid into it sent the plate back. The pass looks the same.

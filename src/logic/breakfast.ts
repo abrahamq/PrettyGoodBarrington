@@ -143,7 +143,6 @@ export interface BreakfastState {
 }
 
 const ORDER_MEATS: Meat[] = [{ kind: 'bacon', stage: 'crispy' }, { kind: 'sausage', stage: 'browned' }];
-const ORDER_LEVELS: ToastLevel[] = ['plain', 'toasted'];
 
 export const EMPTY_PLATE: Plate = { egg: null, meat: null, bread: null, fries: null };
 
@@ -666,7 +665,6 @@ function addOrder(state: BreakfastState): BreakfastState {
     const [eggRoll, seed3] = random(seed2);
     const [meatRoll, seed4] = random(seed3);
     const [breadRoll, seed5] = random(seed4);
-    const [levelRoll, seed6] = random(seed5);
     const newYorker = newYorkerRoll < newYorkerChance(state.day, state.level === BREAKFAST.levels.length);
 
     const ticket: Ticket = {
@@ -678,10 +676,11 @@ function addOrder(state: BreakfastState): BreakfastState {
         leaving: null,
         egg: pick<OrderEgg>(eggs, eggRoll),
         meat: pick(ORDER_MEATS, meatRoll),
-        bread: { kind: pick<BreadKind>(breads, breadRoll), level: pick(ORDER_LEVELS, levelRoll) }
+        // Nobody orders plain bread.
+        bread: { kind: pick<BreadKind>(breads, breadRoll), level: 'toasted' }
     };
 
-    return { ...state, tickets: [...state.tickets, ticket], stamps: [...state.stamps, null], nextNumber: state.nextNumber + 1, seed: seed6 };
+    return { ...state, tickets: [...state.tickets, ticket], stamps: [...state.stamps, null], nextNumber: state.nextNumber + 1, seed: seed5 };
 }
 
 function pick<T>(items: readonly T[], roll: number): T {

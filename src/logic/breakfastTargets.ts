@@ -3,6 +3,7 @@
 // least 24 game pixels). Every box grows to at least 24x24 around its center, and when grown boxes overlap
 // (the four meat rows are only 13-16 pixels apart), the box whose center is closest to the pointer wins.
 import { KITCHEN } from '../data/breakfast.ts';
+import { GAME_HEIGHT } from '../layout.ts';
 import { dropTargets, type BreadKind, type BreakfastState, type Target } from './breakfast.ts';
 
 export const MIN_TARGET = 24;
@@ -33,7 +34,15 @@ const SOURCES: Candidate[] = [
 
 // The trash can, and the open counter around it between the plates and the QUIT button.
 export const TRASH_BOX: Box = { x: 318, y: 200, width: 78, height: 70 };
+// The serve pass as it is drawn, along the bottom edge of the game.
 export const PASS_BOX: Box = { x: 4, y: 246, width: 298, height: 24 };
+// Where letting go of a plate serves it: from a little above the pass, across to the trash can, and on past the left
+// and bottom edges of the game. An iPad has a black bar below the game, and a finger dragging down often ends in it.
+const OFF_SCREEN = 500;
+const PASS_TOP = 240;
+export const PASS_DROP_BOX: Box = {
+    x: -OFF_SCREEN, y: PASS_TOP, width: OFF_SCREEN + TRASH_BOX.x, height: GAME_HEIGHT - PASS_TOP + OFF_SCREEN
+};
 
 export function basketBox(index: number): Box {
     return { x: KITCHEN.basketX[index], y: 126, width: 44, height: 64 };
@@ -98,9 +107,10 @@ export function pressCandidates(state: BreakfastState): Candidate[] {
 
 // Where the held item can be dropped right now.
 export function dropCandidates(state: BreakfastState): Candidate[] {
-    return dropTargets(state).map((target) => ({ target, box: dropBox(target) }));
+    return dropTargets(state).map((target) => ({ target, box: target.kind === 'pass' ? PASS_DROP_BOX : dropBox(target) }));
 }
 
+// A drop place as it is drawn. The pass takes drops from a bigger area (PASS_DROP_BOX).
 export function dropBox(target: Target): Box {
     switch (target.kind) {
         case 'slot':

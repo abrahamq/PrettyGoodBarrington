@@ -403,6 +403,16 @@ describe('hit testing', () => {
         expect(pickTarget(pressCandidates(running()), 394, 268)).toEqual({ kind: 'trash' });
     });
 
+    it('serves a plate let go on the pass, just above it, or past the edge of the game', () => {
+        const state = pickUp({ ...running(), plates: [EMPTY_PLATE, perfectPlate, EMPTY_PLATE] }, t({ kind: 'plate', index: 1 }));
+        for (const [x, y] of [[150, 258], [150, 242], [310, 258], [150, 275], [150, 460], [-20, 258]]) {
+            expect(pickTarget(dropCandidates(state), x, y)).toEqual({ kind: 'pass' });
+        }
+        expect(pickTarget(dropCandidates(state), 150, 228)).toEqual({ kind: 'plate', index: 1 });
+        expect(pickTarget(dropCandidates(state), 150, 236)).toBeNull();
+        expect(pickTarget(dropCandidates(state), 320, 258)).toEqual({ kind: 'trash' });
+    });
+
     it('picks the closest meat row when grown boxes overlap', () => {
         let state = running();
         for (let i = 0; i < 4; i++) {
@@ -505,6 +515,14 @@ describe('levels', () => {
     }
     const serveAll = (state: BreakfastState, results: ('perfect' | 'small' | 'noTip')[]) =>
         results.reduce((now, result) => wait(serveOne(now, result), 1.7), state);
+
+    it('orders every slice toasted, at every level', () => {
+        for (let level = 1; level <= BREAKFAST.levels.length; level++) {
+            for (let seed = 0; seed < 40; seed++) {
+                expect(newBreakfast(seed, { level }).tickets.every((each) => each.bread.level === 'toasted')).toBe(true);
+            }
+        }
+    });
 
     it('starts with two tickets, over easy eggs, and white and wheat toast', () => {
         for (let seed = 0; seed < 40; seed++) {
