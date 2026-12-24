@@ -247,9 +247,9 @@ describe('scorePlate', () => {
 });
 
 describe('pay', () => {
-    it('pays $3 a plate times the multiplier, and New Yorkers double', () => {
-        expect(['perfect', 'small', 'noTip', 'noPay'].map((r) => payFor(r as never, false))).toEqual([450, 375, 300, 0]);
-        expect(['perfect', 'small', 'noTip', 'noPay'].map((r) => payFor(r as never, true))).toEqual([900, 750, 600, 0]);
+    it('pays $2 a plate times the multiplier, and New Yorkers double', () => {
+        expect(['perfect', 'small', 'noTip', 'noPay'].map((r) => payFor(r as never, false))).toEqual([300, 250, 200, 0]);
+        expect(['perfect', 'small', 'noTip', 'noPay'].map((r) => payFor(r as never, true))).toEqual([600, 500, 400, 0]);
     });
 
     it('serves a plate from the pass, stamps its ticket for 1.6 s, then brings the next order', () => {
@@ -257,9 +257,9 @@ describe('pay', () => {
         state = { ...state, tickets: [ticket({ number: 7 }), state.tickets[1], state.tickets[2]], plates: [perfectPlate, EMPTY_PLATE, EMPTY_PLATE] };
         state = drop(pickUp(state, t({ kind: 'plate', index: 0 })), t({ kind: 'pass' }));
 
-        expect(state.events).toEqual([{ kind: 'served', plate: 0, ticket: 0, result: 'perfect', cents: 450 }]);
+        expect(state.events).toEqual([{ kind: 'served', plate: 0, ticket: 0, result: 'perfect', cents: 300 }]);
         expect(state.served).toBe(1);
-        expect(shiftPay(state)).toBe(450);
+        expect(shiftPay(state)).toBe(300);
         expect(state.plates[0]).toEqual(EMPTY_PLATE);
         expect(wait(state, 1.5).tickets[0].number).toBe(7);
         expect(wait(state, 1.7).tickets.map((each) => each.number)).toEqual([22, 23, 24]);
@@ -332,7 +332,7 @@ describe('New Yorkers', () => {
         expect(state.tickets[2].leaving).not.toBeNull();
         state = { ...state, plates: [{ egg: 'hard', meat: { kind: 'bacon', stage: 'crispy' }, bread: { kind: 'wheat', level: 'toasted' }, fries: 'golden' }, EMPTY_PLATE, EMPTY_PLATE] };
         state = drop(pickUp(state, t({ kind: 'plate', index: 0 })), t({ kind: 'pass' }));
-        expect(state.events).toEqual([{ kind: 'served', plate: 0, ticket: 2, result: 'perfect', cents: 900 }]);
+        expect(state.events).toEqual([{ kind: 'served', plate: 0, ticket: 2, result: 'perfect', cents: 600 }]);
         expect(flashOn(state.tickets[2], state.time)).toBe(false);
         state = wait(state, 3);
         expect([state.served, state.unpaid]).toEqual([1, 0]);

@@ -92,3 +92,7 @@ Meghan's plan. The numbers are in `BREAKFAST.levels` in `src/data/breakfast.ts`.
 ## Breakfast Rush: pumpernickel crust (2026-12-23)
 
 1. **Pumpernickel has a 2-pixel dark crust in one flat color,** and the other breads keep their 1-pixel outline (Meghan; a 3-pixel crust with an outline and shading was tried and looked ugly). Plain pumpernickel and toasted whole wheat were too close in color to tell apart. The slices, the toaster and the loaf on the shelf all have it; it is drawn in the mock, which stays the source.
+
+## Breakfast Rush: $2 a plate (2026-12-24)
+
+1. **A paid plate pays $2 instead of $3,** at Meghan's request. The multipliers are the same, so a perfect plate pays $3, or $6 for a New Yorker. It goes with the shorter days ("Shorter days" in `DECISIONS.md`).

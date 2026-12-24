@@ -335,3 +335,13 @@ The numbers are in `src/data/housing.ts`, the rules in `src/logic/rent.ts`, and 
 2. **The first time, the end-of-day screen takes nothing.** The next morning a letter comes from the handyman, then a bill shows 0.25 x the day's pay = the fee, and the player sees it leave their money, on the bill and on the HUD. The save keeps the bill (`handymanBill`) until the letter is read, so closing the page does not skip it.
 3. **Every later time, the fee comes off the total on the end-of-day screen,** and the morning has no message. This replaces the two "You passed out" messages.
 4. **If the first time is a Sunday, the rent is paid first,** and the fee takes at most what is left. So a hidden fee never evicts anyone. An eviction drops the bill, and the letter still comes the next time.
+
+## Shorter days (2026-12-24, at Meghan's request)
+
+A day took about 14 real minutes, so players could get bored before the week was over. Now it takes about 5 to 7. The day still runs from 9:00 AM to 11:00 PM, and every shift is as long as before in real time. These replace the older numbers in this file.
+
+1. **Shop shifts take more game time:** Scoop Stack and Coco's 3 hours, Steam 5, Breakfast Rush 6. That is up to 4 shifts a day, and one shift at each of the four shops (17 hours) does not fit. Curtain Call, Trim the GB and Burst Pipe keep their times.
+2. **On the street, 1 real second is 3 game minutes.** The HUD moves about every 3 real seconds.
+3. **The clock stands still during dialogue,** as it already did for the landlord's letter. Reading costs no game time.
+4. **Breakfast Rush pays $2 a plate, down from $3.** Tips and New Yorker pay are worked out from it, so a perfect plate is $3, or $6 for a New Yorker. At $3 it paid far more per game hour than the other shops.
+5. **Rent is $250 a week, down from $500,** because fewer shifts fit in a week. This is an estimate: a playtest on a new save should confirm it.

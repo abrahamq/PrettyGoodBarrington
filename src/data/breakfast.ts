@@ -55,7 +55,7 @@ export const BREAKFAST = {
     stampSec: 1.6,
 
     // Pay, like Coco's: a base per paid plate, times how good the plate was. New Yorkers pay double.
-    platePayCents: 300,
+    platePayCents: 200,
     payMultiplier: { perfect: 1.5, small: 1.25, noTip: 1, noPay: 0 },
     newYorkerPayMultiplier: 2,
 
