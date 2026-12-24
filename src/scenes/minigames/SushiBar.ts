@@ -470,13 +470,15 @@ export class SushiBar extends Scene {
         const flashMs = SUSHI_BAR.walkOutFlashMs / SUSHI_BAR.flashes;
         const flashing = stage === 'walkedOut' || (left === 0 && -order.patienceLeftMs % flashMs < flashMs / 2);
         const target = graphicsTarget(this.ticket);
-        const edge: ColorName = flashing ? 'red' : 'ink';
+        const edge: ColorName = flashing ? 'ticketFlash' : 'ink';
+        // The outline is thicker while it is red, so it shows from the corner of the eye.
+        const line = flashing ? 4 : 2;
 
-        box(target, x - 2, y - 2, width + 4, height + 2, edge);
+        box(target, x - line, y - line, width + line * 2, height + line, edge);
         for (let i = x; i < x + width; i += 12) {
             const tooth = Math.min(12, x + width - i);
-            box(target, i - 2, y + height, tooth + 4, 4, edge);
-            box(target, i + 1, y + height + 4, tooth - 2, 2, edge);
+            box(target, i - line, y + height, tooth + line * 2, line + 2, edge);
+            box(target, i + 1, y + height + line + 2, tooth - 2, 2, edge);
         }
         box(target, x, y, width, height, 'whiteCream');
         for (let i = x; i < x + width; i += 12) {

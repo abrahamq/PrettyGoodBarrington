@@ -37,7 +37,7 @@ export const SUSHI_BAR = {
 
     // The ticket flashes this long once the patience is gone, and the roll can still be served.
     walkOutFlashMs: 5000,
-    flashes: 3,
+    flashes: 10,
 
     minFillings: 2,
     maxFillings: 4,
