@@ -94,6 +94,8 @@ export class Overworld extends Scene {
     private bubble!: SleepyBubble;
     // From going to bed or passing out until the player is back on the street: no walking, talking or clock.
     private dayOver = false;
+    // In the morning the player stands right at the green door. It does nothing until they have stepped away from it.
+    private justWokeUp = false;
 
     constructor() {
         super('Overworld');
@@ -217,6 +219,7 @@ export class Overworld extends Scene {
         this.minutesSinceSave = 0;
         this.zone = '';
         this.dayOver = false;
+        this.justWokeUp = false;
     }
 
     // Movement
@@ -282,6 +285,7 @@ export class Overworld extends Scene {
         this.tile = next;
         this.moving = false;
         this.underDecor = this.hasDecor(next);
+        this.justWokeUp = this.justWokeUp && this.isAtHomeDoor();
         this.save.lastPosition = { x: next.col * TILE_SIZE, y: next.row * TILE_SIZE };
         saveGame(this.save);
         this.updateZone();
@@ -386,7 +390,9 @@ export class Overworld extends Scene {
         }
 
         if (item.home) {
-            this.offerBed(item);
+            if (!this.justWokeUp) {
+                this.offerBed(item);
+            }
             return;
         }
 
@@ -604,6 +610,11 @@ export class Overworld extends Scene {
         return false;
     }
 
+    // On one of the tiles the green door opens from.
+    private isAtHomeDoor(): boolean {
+        return this.info.interactables.some((item) => item.home && standingSpots(item).some((spot) => sameTile(spot, this.tile)));
+    }
+
     private offerBed(door: Interactable): void {
         const { speaker, text, accept, decline } = BEDTIME.home;
 
@@ -675,6 +686,7 @@ export class Overworld extends Scene {
             throw new Error('The map has no door to the apartment.');
         }
 
+        this.justWokeUp = true;
         this.cameras.main.setVisible(true);
         playMorning(this, {
             ui: this.ui,
