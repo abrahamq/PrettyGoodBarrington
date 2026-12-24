@@ -23,12 +23,12 @@ export const SUSHI_BAR = {
     // The player's levels. `slices` is what the tickets ask for, `patienceMs` how long a customer waits (null:
     // forever), and `news` shows when the level is reached.
     levels: [
-        { slices: [4], patienceMs: { regular: null, newYorker: 20_000 }, news: [] },
-        { slices: [4, 6, 8], patienceMs: { regular: null, newYorker: 20_000 }, news: ['ORDERS COME IN 4, 6 OR 8 SLICES'] },
-        { slices: [4, 6, 8], patienceMs: { regular: null, newYorker: 20_000 }, news: ['NEW RECIPE: YO-YO-MA-MA'] },
-        { slices: [4, 6, 8], patienceMs: { regular: 28_000, newYorker: 20_000 }, news: ['NEW RECIPE: GODZILLA', 'EVERYONE IS IN A HURRY NOW'] },
+        { slices: [4], patienceMs: { regular: null, newYorker: 10_000 }, news: [] },
+        { slices: [4, 6, 8], patienceMs: { regular: null, newYorker: 10_000 }, news: ['ORDERS COME IN 4, 6 OR 8 SLICES'] },
+        { slices: [4, 6, 8], patienceMs: { regular: null, newYorker: 10_000 }, news: ['NEW RECIPE: YO-YO-MA-MA'] },
+        { slices: [4, 6, 8], patienceMs: { regular: 15_000, newYorker: 10_000 }, news: ['NEW RECIPE: GODZILLA', 'EVERYONE IS IN A HURRY NOW'] },
         // The top level also brings more New Yorkers on the weekend (src/data/newYorkers.ts).
-        { slices: [4, 6, 8], patienceMs: { regular: 28_000, newYorker: 20_000 }, news: ['NEW RECIPE: ALASKAN', 'MORE NEW YORKERS ON WEEKENDS'] }
+        { slices: [4, 6, 8], patienceMs: { regular: 15_000, newYorker: 10_000 }, news: ['NEW RECIPE: ALASKAN', 'MORE NEW YORKERS ON WEEKENDS'] }
     ],
     // Perfect rolls to reach the next level. They need not be in a row.
     perfectsToLevelUp: 6,

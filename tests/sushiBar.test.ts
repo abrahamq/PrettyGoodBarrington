@@ -70,8 +70,8 @@ describe('recipes and orders', () => {
 
     it('give New Yorkers a patience meter at every level, and regulars from level 4', () => {
         for (let level = 1; level <= 5; level++) {
-            expect(newOrder(1, 'weekday', level, undefined, true)[0].patienceMs).toBe(20_000);
-            expect(SUSHI_BAR.levels[level - 1].patienceMs.regular === null).toBe(level < 4);
+            expect(newOrder(1, 'weekday', level, undefined, true)[0].patienceMs).toBe(10_000);
+            expect(SUSHI_BAR.levels[level - 1].patienceMs.regular).toBe(level < 4 ? null : 15_000);
         }
     });
 });
@@ -90,10 +90,10 @@ describe('fillings and the book', () => {
     });
 
     it('keeps the clock and the customer waiting while the book is open', () => {
-        const open = toggleBook(withOrder(newSushiBar(1), { patienceMs: 20_000, patienceLeftMs: 20_000 }));
+        const open = toggleBook(withOrder(newSushiBar(1), { patienceMs: 10_000, patienceLeftMs: 10_000 }));
         const later = run(open, 1000);
         expect(later.shiftLeftMs).toBeLessThan(SUSHI_BAR.shiftMs - 900);
-        expect(later.order.patienceLeftMs).toBeLessThan(19_100);
+        expect(later.order.patienceLeftMs).toBeLessThan(9100);
     });
 
     it('holds four fillings at most, and none that the level does not have', () => {
@@ -174,20 +174,20 @@ describe('slicing and pay', () => {
     });
 
     it('doubles the tip for a New Yorker, not the pay', () => {
-        const order = { newYorker: true, patienceMs: 20_000, patienceLeftMs: 20_000 };
+        const order = { newYorker: true, patienceMs: 10_000, patienceLeftMs: 10_000 };
         expect(make(withOrder(ready, order)).result).toMatchObject({ payCents: 125, tipCents: 100 });
     });
 });
 
 describe('patience', () => {
-    const waiting = withOrder(newSushiBar(1), { newYorker: true, patienceMs: 20_000, patienceLeftMs: 20_000 });
+    const waiting = withOrder(newSushiBar(1), { newYorker: true, patienceMs: 10_000, patienceLeftMs: 10_000 });
 
     it('lets a flashing ticket still be served, and then the customer walks out', () => {
-        const flashing = run(waiting, 21_000);
+        const flashing = run(waiting, 11_000);
         expect(flashing).toMatchObject({ stage: 'fill' });
         expect(make(flashing).result?.payCents).toBe(125);
-        expect(run(waiting, 25_100)).toMatchObject({ stage: 'walkedOut', payCents: 0 });
-        expect(run(waiting, 26_500).stage).toBe('fill');
+        expect(run(waiting, 15_100)).toMatchObject({ stage: 'walkedOut', payCents: 0 });
+        expect(run(waiting, 16_500).stage).toBe('fill');
     });
 });
 
@@ -241,7 +241,7 @@ describe('the lesson', () => {
 
     it('brings in a New Yorker, who waits until the message is read', () => {
         const next = run(make(first), SUSHI_BAR.plateMs + 3000);
-        expect(next).toMatchObject({ lesson: 'newYorker', stage: 'fill', order: { newYorker: true, patienceLeftMs: 20_000 } });
+        expect(next).toMatchObject({ lesson: 'newYorker', stage: 'fill', order: { newYorker: true, patienceLeftMs: 10_000 } });
         expect(tapFilling(next, 'tuna').fillings).toEqual([]);
         expect(run(endLesson(next), 1000).shiftLeftMs).toBeLessThan(SUSHI_BAR.shiftMs);
     });

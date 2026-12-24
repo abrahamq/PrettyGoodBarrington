@@ -11,7 +11,7 @@ Choices for `src/scenes/minigames/SushiBar.ts`, decided with Meghan. The numbers
 5. **"4x" is the number of slices.** One order is always one roll.
 6. **Pay.** $1.25 a roll, the same for every size. A perfect roll adds a $0.50 tip; a badly rolled or unevenly cut one adds $0.25. One wrong filling means no tip, two mean no pay. New Yorkers tip double. This is half of the first numbers: in Meghan's first playtest they paid about $60 in 2 minutes, starting at level 1, which would now be about $30 a shift.
 7. **A bad roll shows a card** (TOO FAST! or TOO SLOW!) with a picture of it. The clock waits, and a tap closes it.
-8. **Patience.** New Yorkers wait 20 s, and regulars 28 s from level 4, then the ticket flashes red 3 times over 5 s and can still be served. These are first guesses, to tune in playtests.
+8. **Patience.** New Yorkers wait 10 s, and regulars 15 s from level 4, then the ticket flashes red 3 times over 5 s and can still be served. Meghan set these after playing with 20 s and 28 s, which put no pressure on her.
 9. **A shift is 2 real minutes and 5 game hours,** like Steam, so the last start is 5:30 PM. It was 3 minutes and 6 hours before the first playtest. The roll on the mat when time runs out can still be finished.
 10. **The first shift teaches with a small hand and short captions,** no pop-ups, as at SoCo. The first order has no clock, and a bad roll gets another try. Then a New Yorker comes in (NEW YORKERS WANT THEIR ROLLS ASAP), and the shift starts with that order.
 11. **The knife's handle faces the player,** with a slim blade, a red handle, and a shadow instead of an outline. Its tip makes the cut.
