@@ -31,6 +31,8 @@ describe('newSave', () => {
             sushiPerfects: 0,
             breakfastLevel: 1,
             breakfastTips: 0,
+            pizzaLevel: 1,
+            pizzaDelivered: 0,
             pipeLevel: 1,
             packLevel: 1,
             jobs: { worked: {}, hired: [] },

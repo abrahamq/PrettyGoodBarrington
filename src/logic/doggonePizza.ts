@@ -1,9 +1,13 @@
 // Doggone Pizza rules (Baba Louie's). No Phaser here: stepRun takes a run, the buttons that are down, and a slice of
 // time, and returns the run after it. The scene draws the run and plays its events.
-// The player carries a pizza through a room, picks up 3 of each topping on the order, and takes it to the oven at the
-// far end. A dog's bite, or a fall into a cellar hatch, costs a slice. Landing on a dog calms it, and a tossed crust
-// keeps the dogs near it busy.
-import { DOGGONE_PIZZA, PIZZA_LEVELS, type DogKind, type PizzaLevel, type ToppingId } from '../data/doggonePizza.ts';
+// A run is one order: the player carries a pizza through a room, picks up 3 of each topping on the order, and takes it
+// to the oven at the far end. A dog's bite, or a fall into a cellar hatch, costs a slice. Landing on a dog calms it,
+// and a tossed crust keeps the dogs near it busy.
+// A shift is two minutes of orders, one after another. Only a delivered pizza pays. Three delivered pizzas move the
+// player up a level, and each level has its own map.
+import {
+    DOGGONE_PIZZA, PIZZA_LEVELS, type DogKind, type PizzaLevel, type PlatformKind, type ToppingId
+} from '../data/doggonePizza.ts';
 
 export const FLOOR_Y = 156;
 
@@ -27,9 +31,10 @@ export interface PizzaInput {
 
 export const NO_INPUT: PizzaInput = { left: false, right: false, down: false, jumpHeld: false, jumpPressed: false, tossPressed: false };
 
-export type RunMode = 'play' | 'won' | 'lost' | 'late';
+// 'over': the shift's clock ran out in the middle of the order.
+export type RunMode = 'play' | 'won' | 'lost' | 'late' | 'over';
 export type DogMood = 'walk' | 'sit' | 'chew' | 'eat' | 'spot' | 'charge' | 'pant';
-export type PizzaEventKind = 'jump' | 'get' | 'toss' | 'empty' | 'need' | 'won' | 'hurry' | 'tick' | 'late' | 'bark' | 'boop' | 'bite' | 'fall';
+export type PizzaEventKind = 'jump' | 'get' | 'toss' | 'empty' | 'need' | 'won' | 'hurry' | 'tick' | 'late' | 'bark' | 'boop' | 'bite' | 'fall' | 'crack';
 
 export interface PizzaEvent {
     kind: PizzaEventKind;
@@ -47,6 +52,8 @@ export interface Player {
     vy: number;
     facing: 1 | -1;
     onGround: boolean;
+    // The platform under the player's feet, as an index, or -1 on the floor and in the air.
+    ride: number;
     coyoteSec: number;
     jumpBufferSec: number;
     safeSec: number;
@@ -57,6 +64,22 @@ export interface Player {
     dropSec: number;
     // A bounce off a dog is not cut short when the jump button is up.
     bouncing: boolean;
+}
+
+// A platform where it is now. A tray moves, and an old board breaks.
+export interface Platform {
+    kind: PlatformKind;
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+    // How fast a belt carries the player. 0 for the rest.
+    beltSpeed: number;
+    // How far it moved in the last step, and where its top was before that.
+    dx: number;
+    lastY: number;
+    // An old board: seconds since the player stepped on it. 0 when whole.
+    crumbleSec: number;
 }
 
 export interface Item {
@@ -80,8 +103,10 @@ export interface Dog {
     kind: DogKind;
     x: number;
     y: number;
+    // The floor or the platform it lives on.
+    homeY: number;
     vy: number;
-    // Where it walks back and forth, and the whole stretch of floor it can reach when it charges or smells a crust.
+    // Where it walks back and forth, and the whole stretch it can reach when it charges or smells a crust.
     walkFrom: number;
     walkTo: number;
     landFrom: number;
@@ -110,6 +135,7 @@ export interface PizzaRun {
     // Every topping picked up, in order, for the picture of the pizza.
     eaten: ToppingId[];
     hintSec: number;
+    platforms: Platform[];
     player: Player;
     items: Item[];
     bait: Bait[];
@@ -120,10 +146,90 @@ export interface PizzaRun {
 
 export interface OrderPay {
     base: number;
-    slices: number;
-    extras: number;
     tip: number;
     total: number;
+}
+
+// What the last order came to, for the next order's card.
+export type ShiftNote = { kind: 'delivered' | 'levelUp'; payCents: number } | { kind: 'eaten' | 'left' };
+
+export interface PizzaShift {
+    leftSec: number;
+    payCents: number;
+    delivered: number;
+    lost: number;
+    // The player's level (1-3), and the pizzas delivered so far toward the next one. Both carry over between shifts.
+    level: number;
+    progress: number;
+    note: ShiftNote | null;
+}
+
+export function pizzaPlayerLevel(level: number): number {
+    return Number.isFinite(level) ? Math.min(PIZZA_LEVELS.length, Math.max(1, Math.floor(level))) : 1;
+}
+
+export function savedDeliveries(delivered: number): number {
+    return Number.isFinite(delivered) ? Math.min(RULES.deliveriesToLevelUp - 1, Math.max(0, Math.floor(delivered))) : 0;
+}
+
+export function newPizzaShift(level = 1, progress = 0): PizzaShift {
+    return {
+        leftSec: RULES.shiftSec, payCents: 0, delivered: 0, lost: 0, level: pizzaPlayerLevel(level), progress: savedDeliveries(progress),
+        note: null
+    };
+}
+
+// An order is over: delivered, eaten, or the New Yorker left. An order cut short by the end of the shift changes nothing.
+export function settleOrder(shift: PizzaShift, run: PizzaRun): PizzaShift {
+    if (run.mode === 'play' || run.mode === 'over') {
+        return shift;
+    }
+    if (run.mode !== 'won') {
+        return { ...shift, lost: shift.lost + 1, note: { kind: run.mode === 'late' ? 'left' : 'eaten' } };
+    }
+
+    const payCents = orderPay(run).total;
+    const paid = { ...shift, payCents: shift.payCents + payCents, delivered: shift.delivered + 1 };
+    if (shift.level >= PIZZA_LEVELS.length) {
+        return { ...paid, note: { kind: 'delivered', payCents } };
+    }
+    if (shift.progress + 1 < RULES.deliveriesToLevelUp) {
+        return { ...paid, progress: shift.progress + 1, note: { kind: 'delivered', payCents } };
+    }
+    return { ...paid, level: shift.level + 1, progress: 0, note: { kind: 'levelUp', payCents } };
+}
+
+// The shift's clock runs while the player can move. At 0:00 the order in hand ends with no pay.
+export function runShiftClock(shift: PizzaShift, run: PizzaRun, dtSec: number): { shift: PizzaShift; run: PizzaRun } {
+    if (run.mode !== 'play') {
+        return { shift, run };
+    }
+    const leftSec = Math.max(0, shift.leftSec - dtSec);
+
+    return { shift: { ...shift, leftSec }, run: leftSec > 0 ? run : { ...run, mode: 'over', modeSec: 0 } };
+}
+
+export function isGoodShift(shift: PizzaShift): boolean {
+    return shift.delivered >= RULES.deliveriesForGoodShift;
+}
+
+// Where every platform is at a time. A tray goes there and back on a cosine, slow at both ends.
+function placePlatforms(level: PizzaLevel, timeSec: number, before?: Platform[]): Platform[] {
+    return level.platforms.map(([kind, left, width, height, a = 0, b = 0, sec = 1], i) => {
+        const swing = kind === 'tray' ? (1 - Math.cos((timeSec / sec) * Math.PI * 2)) / 2 : 0;
+        const x = left + a * swing;
+        const y = FLOOR_Y - height - b * swing;
+        const old = before?.[i];
+
+        return {
+            kind, x, y, width, height, beltSpeed: kind === 'belt' ? a : 0, dx: old ? x - old.x : 0, lastY: old ? old.y : y,
+            crumbleSec: old ? old.crumbleSec : 0
+        };
+    });
+}
+
+export function isSolid(platform: Platform): boolean {
+    return platform.kind !== 'crumb' || platform.crumbleSec < RULES.crumbleSec;
 }
 
 export function newPizzaRun(levelIndex: number, newYorker = false): PizzaRun {
@@ -156,16 +262,18 @@ export function newPizzaRun(levelIndex: number, newYorker = false): PizzaRun {
         crusts: RULES.startCrusts,
         eaten: [],
         hintSec: 0,
+        platforms: placePlatforms(level, 0),
         player: {
-            x: 50, y: FLOOR_Y, vx: 0, vy: 0, facing: 1, onGround: true, coyoteSec: 0, jumpBufferSec: 0, safeSec: 0, stepPx: 0, homeX: 50,
+            x: 50, y: FLOOR_Y, vx: 0, vy: 0, facing: 1, onGround: true, ride: -1, coyoteSec: 0, jumpBufferSec: 0, safeSec: 0, stepPx: 0, homeX: 50,
             dropSec: 0, bouncing: false
         },
         items: [...toppings, ...crusts],
         bait: [],
-        dogs: level.dogs.map(([kind, x], i) => {
-            const [from, to] = land(x);
+        dogs: level.dogs.map(([kind, x, height = 0], i) => {
+            const perch = height > 0 ? level.platforms.find((platform) => platform[3] === height && x > platform[1] && x < platform[1] + platform[2]) : undefined;
+            const [from, to] = perch ? [perch[1] + 8, perch[1] + perch[2] - 8] : land(x);
             return {
-                kind, x, y: FLOOR_Y, vy: 0, walkFrom: Math.max(from, x - 80), walkTo: Math.min(to, x + 80), landFrom: from,
+                kind, x, y: FLOOR_Y - height, homeY: FLOOR_Y - height, vy: 0, walkFrom: Math.max(from, x - 80), walkTo: Math.min(to, x + 80), landFrom: from,
                 landTo: Math.min(to, level.length - 130), facing: i % 2 ? 1 : -1, mood: 'walk', moodSec: 0, speed: 0, stepPx: i
             };
         }),
@@ -181,15 +289,12 @@ export function missingToppings(run: PizzaRun): ToppingId[] {
     return run.level.toppings.filter((topping) => countOf(run, topping) < RULES.toppingsNeeded);
 }
 
-// A later order pays more. A New Yorker pays twice for everything.
+// The pizza, by level, and a tip for each slice left and each spare topping. A New Yorker doubles the tip only.
 export function orderPay(run: PizzaRun): OrderPay {
-    const base = RULES.orderPayCents * (run.levelIndex + 1);
-    const slices = RULES.slicePayCents * run.slices;
-    const extras = RULES.extraPayCents * run.extras;
-    const sum = base + slices + extras;
-    const tip = run.newYorker ? sum * (RULES.newYorkerPayTimes - 1) : 0;
+    const base = RULES.basePayCents[run.levelIndex];
+    const tip = (RULES.slicePayCents * run.slices + RULES.extraPayCents * run.extras) * (run.newYorker ? RULES.newYorkerTipTimes : 1);
 
-    return { base, slices, extras, tip, total: sum + tip };
+    return { base, tip, total: base + tip };
 }
 
 // How many black marks are left on a New Yorker's tape: one goes for each tenth of the time.
@@ -210,9 +315,25 @@ export function stepRun(before: PizzaRun, input: PizzaInput, dtSec: number): Piz
         dogs: before.dogs.map((dog) => ({ ...dog })),
         events: []
     };
+    const player = run.player;
 
     run.elapsedSec += dtSec;
     run.modeSec += dtSec;
+    run.platforms = placePlatforms(run.level, run.elapsedSec, before.platforms);
+    for (const platform of run.platforms) {
+        if (platform.crumbleSec > 0) {
+            platform.crumbleSec += dtSec;
+            if (platform.crumbleSec > RULES.crumbleBackSec) {
+                platform.crumbleSec = 0;
+            }
+        }
+    }
+    // A tray carries the player with it, and a belt pushes them along.
+    if (player.onGround && player.ride >= 0) {
+        const under = run.platforms[player.ride];
+        player.x += under.dx + under.beltSpeed * dtSec;
+        player.y = under.y;
+    }
     if (run.mode === 'play') {
         movePlayer(run, input, dtSec);
         pickUpItems(run);
@@ -292,17 +413,12 @@ function movePlayer(run: PizzaRun, input: PizzaInput, dtSec: number): void {
     player.vy = Math.min(player.vy + RULES.gravity * dtSec, FALL_SPEED);
     player.y += player.vy * dtSec;
     player.onGround = false;
+    player.ride = -1;
     if (player.vy >= 0) {
         if (wasY <= FLOOR_Y + 0.01 && player.y >= FLOOR_Y && !inGap(level, player.x)) {
             landAt(player, FLOOR_Y);
         } else if (player.dropSec <= 0) {
-            for (const [, left, width, height] of level.platforms) {
-                const top = FLOOR_Y - height;
-                if (player.x > left - 5 && player.x < left + width + 5 && wasY <= top + 0.01 && player.y >= top) {
-                    landAt(player, top);
-                    break;
-                }
-            }
+            landOnPlatform(run, wasY, dtSec);
         }
     }
 
@@ -315,6 +431,25 @@ function movePlayer(run: PizzaRun, input: PizzaInput, dtSec: number): void {
         player.y = FLOOR_Y - 60;
         player.vx = 0;
         player.vy = 0;
+    }
+}
+
+function landOnPlatform(run: PizzaRun, wasY: number, dtSec: number): void {
+    const player = run.player;
+
+    for (const [i, platform] of run.platforms.entries()) {
+        const over = player.x > platform.x - 5 && player.x < platform.x + platform.width + 5;
+        // A tray that moves up can meet the feet from below, so its place before this step counts too.
+        if (!isSolid(platform) || !over || wasY > Math.max(platform.y, platform.lastY) + 0.01 || player.y < platform.y) {
+            continue;
+        }
+        landAt(player, platform.y);
+        player.ride = i;
+        if (platform.kind === 'crumb' && platform.crumbleSec === 0) {
+            platform.crumbleSec = dtSec;
+            say(run, 'crack', platform.x + platform.width / 2, platform.y);
+        }
+        return;
     }
 }
 
@@ -419,9 +554,11 @@ function moveBait(run: PizzaRun, dtSec: number): void {
 
 function moveDog(run: PizzaRun, dog: Dog, dtSec: number): void {
     const player = run.player;
+    const pace = RULES.dogsByLevel[run.levelIndex].speed;
     const playing = run.mode === 'play';
     const toPlayer = player.x - dog.x;
-    const meal = run.bait.find((bait) =>
+    // A dog up on a platform does not come down for a crust.
+    const meal = dog.homeY !== FLOOR_Y ? undefined : run.bait.find((bait) =>
         bait.landed && bait.leftSec > 0 && Math.abs(bait.x - dog.x) < 100 && bait.x > dog.landFrom - 6 && bait.x < dog.landTo + 6);
     let speed = 0;
 
@@ -450,23 +587,23 @@ function moveDog(run: PizzaRun, dog: Dog, dtSec: number): void {
             speed = moveShepherd(run, dog, playing, toPlayer);
         } else if (dog.kind === 'pup') {
             // A puppy hops, and turns to the player when they are close.
-            speed = dog.y < FLOOR_Y ? 62 : 30;
-            if (dog.y >= FLOOR_Y && dog.moodSec <= 0) {
+            speed = (dog.y < dog.homeY ? 62 : 30) * pace;
+            if (dog.y >= dog.homeY && dog.moodSec <= 0) {
                 dog.vy = -215;
-                dog.moodSec = 1.35;
+                dog.moodSec = 1.35 / pace;
                 if (Math.abs(toPlayer) < 90 && playing) {
                     dog.facing = toPlayer < 0 ? -1 : 1;
                 }
             }
         } else {
-            speed = 44;
+            speed = 44 * pace;
         }
     }
 
-    if (dog.y < FLOOR_Y || dog.vy < 0) {
+    if (dog.y < dog.homeY || dog.vy < 0) {
         dog.vy += 700 * dtSec;
-        dog.y = Math.min(FLOOR_Y, dog.y + dog.vy * dtSec);
-        if (dog.y >= FLOOR_Y) {
+        dog.y = Math.min(dog.homeY, dog.y + dog.vy * dtSec);
+        if (dog.y >= dog.homeY) {
             dog.vy = 0;
         }
     }
@@ -511,6 +648,7 @@ function moveDog(run: PizzaRun, dog: Dog, dtSec: number): void {
 // A shepherd spots the player, barks, charges along its stretch of floor, then stops to pant. Returns its speed.
 function moveShepherd(run: PizzaRun, dog: Dog, playing: boolean, toPlayer: number): number {
     const player = run.player;
+    const temper = RULES.dogsByLevel[run.levelIndex];
 
     switch (dog.mood) {
         case 'spot':
@@ -524,7 +662,7 @@ function moveShepherd(run: PizzaRun, dog: Dog, playing: boolean, toPlayer: numbe
                 dog.mood = 'pant';
                 dog.moodSec = 1.1;
             }
-            return 126;
+            return temper.chargeSpeed;
         case 'pant':
             if (dog.moodSec <= 0) {
                 dog.mood = 'walk';
@@ -534,15 +672,15 @@ function moveShepherd(run: PizzaRun, dog: Dog, playing: boolean, toPlayer: numbe
             }
             return 0;
         default: {
-            const sees = playing && Math.abs(toPlayer) < 120 && Math.abs(player.y - dog.y) < 46 && player.x > dog.landFrom && player.x < dog.landTo;
+            const sees = playing && Math.abs(toPlayer) < temper.seePx && Math.abs(player.y - dog.y) < 46 && player.x > dog.landFrom && player.x < dog.landTo;
             if (dog.moodSec <= 0 && sees) {
                 dog.mood = 'spot';
-                dog.moodSec = 0.45;
+                dog.moodSec = temper.warnSec;
                 dog.facing = toPlayer < 0 ? -1 : 1;
                 say(run, 'bark', dog.x, dog.y - 16);
                 return 0;
             }
-            return 34;
+            return 34 * temper.speed;
         }
     }
 }

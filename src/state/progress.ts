@@ -9,6 +9,7 @@ import { breakfastLevel, savedTipsInARow } from '../logic/breakfast.ts';
 import { HOUSING } from '../data/housing.ts';
 import { playerLevel, savedPerfects } from '../logic/candyShop.ts';
 import { nextMorning, passOutCost } from '../logic/day.ts';
+import { pizzaPlayerLevel, savedDeliveries } from '../logic/doggonePizza.ts';
 import { noodlePlayerLevel, savedPerfectBowls } from '../logic/noodleShop.ts';
 import { packPlayerLevel } from '../logic/packTruck.ts';
 import { pipePlayerLevel } from '../logic/pipeBurst.ts';
@@ -33,8 +34,6 @@ export interface MinigameResult {
     // Breakfast Rush only: the same, with the tipped plates in a row so far.
     breakfastLevel?: number;
     breakfastTips?: number;
-    // Doggone Pizza only: what the shift's orders paid. The pay is already in the save.
-    payCents?: number;
 }
 
 export function applyResult(save: SaveData, result: MinigameResult): SaveData {
@@ -139,6 +138,22 @@ export function applyNoodleShopResult(save: SaveData, result: NoodleShopResult):
 }
 
 export function isNoodleShopResult(value: unknown): value is NoodleShopResult {
+    return isCandyShopResult(value);
+}
+
+// Baba Louie's hands back the same as Steam. `perfects` is the pizzas delivered so far toward the next level.
+export type PizzaShopResult = NoodleShopResult;
+
+export function applyPizzaShopResult(save: SaveData, result: PizzaShopResult): SaveData {
+    return {
+        ...save,
+        pizzaLevel: pizzaPlayerLevel(result.level),
+        pizzaDelivered: savedDeliveries(result.perfects),
+        jobs: result.finished ? addShift(save.jobs, 'baba', result.good) : save.jobs
+    };
+}
+
+export function isPizzaShopResult(value: unknown): value is PizzaShopResult {
     return isCandyShopResult(value);
 }
 
@@ -252,6 +267,5 @@ export function isMinigameResult(value: unknown): value is MinigameResult {
         && (value.finished === undefined || typeof value.finished === 'boolean')
         && (value.scoopGood === undefined || typeof value.scoopGood === 'number')
         && (value.breakfastLevel === undefined || typeof value.breakfastLevel === 'number')
-        && (value.breakfastTips === undefined || typeof value.breakfastTips === 'number')
-        && (value.payCents === undefined || typeof value.payCents === 'number');
+        && (value.breakfastTips === undefined || typeof value.breakfastTips === 'number');
 }

@@ -1,5 +1,6 @@
 // Doggone Pizza, the platformer at Baba Louie's. The rules live in src/logic/doggonePizza.ts; this scene draws the
-// run every frame, passes on input, and shows the cards between orders. A shift is three orders, one in each room.
+// run every frame, passes on input, and shows the cards between orders. A shift is two minutes of orders, in the room
+// for the player's level. Three pizzas delivered take the player to the next level, and its room.
 // Run: Left and Right, or A and D. Jump: Space, Up, W, or Z (hold for a higher jump). Drop from a shelf: Down or S.
 // Toss a crust: X or E. Touch: the buttons at the bottom of the screen.
 // Pause: P or Escape, or the button by the pay. The pause card has the sound switch and [B] QUIT (B or Backspace).
@@ -12,7 +13,7 @@ import { CHARACTER_HEIGHT, CHARACTER_WIDTH, customerLayers, playerTextureKey, ty
 import { ROOM_HEIGHT, paintRoom } from '../../art/pizzaRoom.ts';
 import {
     DOG_BODY_HEIGHT, DOG_LEG_SWING, DOG_LEG_XS, DOG_TEXTURES, OVEN_WIDTH, TAPE_CELL, TAPE_CELLS, TOPPING_DOTS, drawAlert, drawFire, drawHeart,
-    drawPizza, drawTape, drawTray
+    drawMovingPlatform, drawPizza, drawTape, drawTray
 } from '../../art/pizzaShop.ts';
 import { PIZZA_ICON_TEXTURES, PIZZA_PICKUP_TEXTURES, TEXTURES } from '../../art/textures.ts';
 import { PizzaTune, playPizzaSound } from '../../audio/pizzaSounds.ts';
@@ -22,11 +23,12 @@ import type { StopId } from '../../data/stops.ts';
 import { GAME_HEIGHT, GAME_WIDTH } from '../../layout.ts';
 import { dayKind } from '../../logic/day.ts';
 import {
-    FLOOR_Y, countOf, missingToppings, newPizzaRun, orderPay, stepRun, tapeMarksLeft, type Dog, type PizzaEvent, type PizzaInput, type PizzaRun
+    FLOOR_Y, countOf, isGoodShift, missingToppings, newPizzaRun, newPizzaShift, runShiftClock, settleOrder, stepRun, tapeMarksLeft, type Dog,
+    type PizzaEvent, type PizzaInput, type PizzaRun, type PizzaShift, type ShiftNote
 } from '../../logic/doggonePizza.ts';
 import { formatDollars } from '../../logic/money.ts';
 import { colorHex, colorNumber, type ColorName } from '../../palette.ts';
-import type { MinigameResult } from '../../state/progress.ts';
+import type { PizzaShopResult } from '../../state/progress.ts';
 import { bankPay, currentSave } from '../../state/session.ts';
 import { loadSettings, saveSettings } from '../../state/settings.ts';
 import { Button } from '../../ui/Button.ts';
@@ -36,11 +38,14 @@ import { addWeekday } from '../../ui/WeekdayLabel.ts';
 
 interface DoggonePizzaData {
     stopId?: StopId;
+    // The player's level here, and the pizzas delivered so far toward the next one.
+    level?: number;
+    progress?: number;
     // For a dev build: makes every customer a New Yorker, or none of them.
     newYorker?: boolean;
 }
 
-type Stage = 'ticket' | 'play' | 'won' | 'lost' | 'late' | 'done';
+type Stage = 'ticket' | 'play' | 'done';
 type Part = GameObjects.GameObject & GameObjects.Components.Depth & GameObjects.Components.Visible & GameObjects.Components.AlphaSingle;
 
 const RESOLUTION = 2;
@@ -52,6 +57,9 @@ const HILLS_Y = -105;
 const STEP_SEC = 1 / 60;
 const MAX_FRAME_SEC = 0.1;
 const CARD_GUARD_SEC = 0.35;
+// How long an order's end stays on screen, and how long the next order's card waits before it starts by itself.
+const ORDER_END_SEC = 1.5;
+const TICKET_SEC = 2.4;
 
 const ROOM_DEPTH = { hills: 0, room: 1, under: 2, actors: 3, items: 4, dogs: 5, player: 6, over: 7, words: 8 };
 const DEPTH = { dim: 9, hud: 10, touch: 12, card: 21 };
@@ -67,6 +75,7 @@ const QUIT_KEYS = ['KeyB', 'Backspace'];
 
 const HUD = { x: 6, y: 4, width: 228, height: 34 };
 const SHIFT = { x: GAME_WIDTH - 6 - 112, y: 4, width: 112, height: 46 };
+const SHIFT_HURRY_SEC = 15;
 const PAUSE = { x: SHIFT.x - 6 - 30, y: 4, width: 30, height: 34 };
 const ORDER = { x: HUD.x, y: 42, height: 26, newYorkerHeight: 39 };
 const HINT = { y: 92, height: 26 };
@@ -112,6 +121,22 @@ function timerText(seconds: number): string {
     return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`;
 }
 
+// The heading of an order's card says how the order before it went.
+function ticketHeading(note: ShiftNote | null): [string, ColorName] {
+    switch (note?.kind) {
+        case 'delivered':
+            return [`DELIVERED! +${formatDollars(note.payCents)}`, 'teal'];
+        case 'levelUp':
+            return ['LEVEL UP! NEW MAP', 'teal'];
+        case 'eaten':
+            return ['THE DOGS ATE IT ALL', 'red'];
+        case 'left':
+            return ['THE NEW YORKER LEFT', 'red'];
+        default:
+            return ['FIRST ORDER', 'brick'];
+    }
+}
+
 function soundLabel(): string {
     return loadSettings().sound ? 'SOUND ON' : 'SOUND OFF';
 }
@@ -121,10 +146,11 @@ export class DoggonePizza extends Scene {
     private stage: Stage = 'ticket';
     private paused = false;
     private leaving = false;
-    private stopId: StopId = 'baba';
     private forcedNewYorker?: boolean;
-    private ordersDone = 0;
-    private totalCents = 0;
+    private shift!: PizzaShift;
+    // The best pay for a shift since the game was opened.
+    private best = 0;
+    private ticketWaits = true;
     private clockSec = 0;
     private stepDebt = 0;
     private cardSec = 0;
@@ -152,14 +178,14 @@ export class DoggonePizza extends Scene {
 
     private levelText!: GameObjects.Text;
     private pips: GameObjects.Rectangle[] = [];
-    private sliceDots: GameObjects.Rectangle[] = [];
-    private crustsText!: GameObjects.Text;
+    private progressDots: GameObjects.Rectangle[] = [];
+    private timeText!: GameObjects.Text;
     private payText!: GameObjects.Text;
     private pauseParts: Part[] = [];
     private touchParts: Part[] = [];
     private padSides: GameObjects.Rectangle[] = [];
     private jumpFace!: GameObjects.Rectangle;
-    private order: { panel: Panel; parts: Part[]; counts: GameObjects.Text[]; pizza: GameObjects.Graphics; tape: GameObjects.Graphics; clock: GameObjects.Text; width: number; height: number; shown: string } | null = null;
+    private order: { panel: Panel; parts: Part[]; counts: GameObjects.Text[]; crusts: GameObjects.Text; pizza: GameObjects.Graphics; tape: GameObjects.Graphics; clock: GameObjects.Text; width: number; height: number; shown: string } | null = null;
     private hint: { parts: Part[]; shown: string } | null = null;
     private dim!: GameObjects.Rectangle;
     private cardParts: Part[] = [];
@@ -171,13 +197,11 @@ export class DoggonePizza extends Scene {
     }
 
     create(data: DoggonePizzaData): void {
-        this.stopId = data?.stopId ?? 'baba';
         this.forcedNewYorker = data?.newYorker;
         this.stage = 'ticket';
         this.paused = false;
         this.leaving = false;
-        this.ordersDone = 0;
-        this.totalCents = 0;
+        this.shift = newPizzaShift(data?.level, data?.progress);
         this.clockSec = 0;
         this.stepDebt = 0;
         this.shakeSec = 0;
@@ -187,7 +211,7 @@ export class DoggonePizza extends Scene {
         this.roomParts = [];
         this.sparks = [];
         this.pips = [];
-        this.sliceDots = [];
+        this.progressDots = [];
         this.pauseParts = [];
         this.touchParts = [];
         this.padSides = [];
@@ -231,7 +255,7 @@ export class DoggonePizza extends Scene {
             this.scale.setGameSize(GAME_WIDTH, GAME_HEIGHT);
         });
 
-        this.startOrder(0, this.rollNewYorker(0));
+        this.startOrder();
     }
 
     update(_time: number, deltaMs: number): void {
@@ -251,12 +275,15 @@ export class DoggonePizza extends Scene {
                     this.keys.jumpPressed = false;
                     this.keys.tossPressed = false;
                     this.react(this.run.events);
+                    this.runClock();
                 }
                 this.endOrderWhenOver();
+            } else if (this.stage === 'ticket' && !this.ticketWaits && this.cardSec >= TICKET_SEC) {
+                this.play();
             }
             this.moveSparks(dtSec);
             this.shakeSec -= dtSec;
-            if (this.stage !== 'lost' && this.stage !== 'late') {
+            if (this.stage !== 'done') {
                 this.tune.update(this.stage !== 'play' ? 0.19 : this.run.newYorker ? 0.135 : 0.155);
             }
         }
@@ -386,8 +413,11 @@ export class DoggonePizza extends Scene {
         return this.forcedNewYorker ?? Math.random() < chance;
     }
 
-    private startOrder(levelIndex: number, newYorker: boolean): void {
-        this.run = newPizzaRun(levelIndex, newYorker);
+    // The next order, in the room for the player's level.
+    private startOrder(): void {
+        const levelIndex = this.shift.level - 1;
+
+        this.run = newPizzaRun(levelIndex, this.rollNewYorker(levelIndex));
         this.buildRoom();
         this.cameraX = 0;
         this.sparks = [];
@@ -411,58 +441,64 @@ export class DoggonePizza extends Scene {
         }
     }
 
-    // A moment after the pizza is in the oven, or gone, the card for it comes up.
-    private endOrderWhenOver(): void {
-        const { mode, modeSec } = this.run;
+    private runClock(): void {
+        const wasPlaying = this.run.mode === 'play';
+        const after = runShiftClock(this.shift, this.run, STEP_SEC);
 
-        if (mode === 'won' && modeSec > 2.2) {
-            const pay = orderPay(this.run).total;
-            this.totalCents += pay;
-            this.ordersDone++;
-            bankPay(this, pay);
-            this.setStage('won');
-            this.showPayCard();
-        } else if (mode === 'lost' && modeSec > 1.1) {
-            this.setStage('lost');
-            this.showLostCard();
-        } else if (mode === 'late' && modeSec > 1.4) {
-            this.setStage('late');
-            this.showLateCard();
+        this.shift = after.shift;
+        this.run = after.run;
+        if (wasPlaying && this.run.mode === 'over') {
+            playPizzaSound(this, 'late');
+            this.say(this.run.player.x, this.run.player.y - 42, "SHIFT'S UP!", 'taxiYellow');
         }
     }
 
-    private nextOrder(): void {
-        const next = this.run.levelIndex + 1;
-
-        if (next < PIZZA_LEVELS.length) {
-            this.startOrder(next, this.rollNewYorker(next));
-        } else {
+    // A moment after the pizza is in the oven, or gone, the next order comes in. At the end of the shift, the pay.
+    private endOrderWhenOver(): void {
+        const run = this.run;
+        if (run.mode === 'play' || run.modeSec <= ORDER_END_SEC) {
+            return;
+        }
+        if (run.mode === 'over') {
+            this.best = Math.max(this.best, this.shift.payCents);
+            bankPay(this, this.shift.payCents);
             this.setStage('done');
             this.showDoneCard();
+            return;
         }
-    }
 
-    // The same room and the same customer again.
-    private retryOrder(): void {
-        this.startOrder(this.run.levelIndex, this.run.newYorker);
-        this.play();
+        this.shift = settleOrder(this.shift, run);
+        if (this.shift.note?.kind === 'levelUp') {
+            playPizzaSound(this, 'won');
+        }
+        this.startOrder();
     }
 
     private play(): void {
+        const { level, newYorker, player } = this.run;
+
         this.closeCard();
         this.setStage('play');
+        // A New Yorker's card has no room for the tip about the room, so the room says it.
+        if (newYorker && level.tip) {
+            this.say(player.x + 30, 95, level.tip, 'gold');
+        }
     }
 
-    private finish(): void {
+    // A quit keeps the pay so far, but it is not a shift.
+    private finish(finished: boolean): void {
         if (this.leaving) {
             return;
         }
         this.leaving = true;
+        if (!finished) {
+            bankPay(this, this.shift.payCents);
+        }
 
-        const passed = this.ordersDone === PIZZA_LEVELS.length;
-        const result: MinigameResult = { stopId: this.stopId, passed, score: this.totalCents, payCents: this.totalCents };
+        const { level, progress, payCents } = this.shift;
+        const result: PizzaShopResult = { level, perfects: progress, payCents, finished, good: finished && isGoodShift(this.shift) };
         this.scale.setGameSize(GAME_WIDTH, GAME_HEIGHT);
-        this.scene.start('Overworld', { result });
+        this.scene.start('Overworld', { pizzaShopResult: result });
     }
 
     // What the rules say happened: a sound for each, and words or sparks for some.
@@ -625,6 +661,9 @@ export class DoggonePizza extends Scene {
         const over = graphicsTarget(this.over.clear());
         const ovenX = level.length - OVEN_WIDTH;
         drawFire(under, ovenX, this.clockSec);
+        for (const platform of run.platforms) {
+            drawMovingPlatform(under, platform, run.elapsedSec, VIEW.top);
+        }
 
         this.renderVisitor();
         this.renderItems(over);
@@ -737,7 +776,7 @@ export class DoggonePizza extends Scene {
         const facingRight = dog.facing > 0;
         const shortLegs = dog.kind === 'pup' ? 1 : 0;
 
-        under.fillRect(x - 7, FLOOR_Y - 1, 14, 1, colorNumber('ink'), 0.35);
+        under.fillRect(x - 7, dog.homeY - 1, 14, 1, colorNumber('ink'), 0.35);
         parts.body.setPosition(x - CHARACTER_WIDTH / 2, top).setFlipX(facingRight);
         parts.legs.forEach((leg, i) => {
             const offset = DOG_LEG_XS[i] - CHARACTER_WIDTH / 2 + (running ? DOG_LEG_SWING[step][i] : 0);
@@ -760,8 +799,8 @@ export class DoggonePizza extends Scene {
 
     // The interface
 
-    // Top left: the title, the street, and the level, as in CandyShop.addHud(). The dots are the slices left.
-    // Top right: the weekday, the crusts in hand, and the pay, as in CandyShop.addShiftPanel().
+    // Top left: the title, the street, and the level, as in CandyShop.addHud(). The dots are the pizzas delivered toward
+    // the next level. Top right: the weekday, the shift's clock, and the pay, as in CandyShop.addShiftPanel().
     private addHud(): void {
         const x = HUD.x + 7;
         const levelX = HUD.x + HUD.width - 7 - 58;
@@ -775,13 +814,13 @@ export class DoggonePizza extends Scene {
             const pip = this.add.rectangle(levelX + i * 10, HUD.y + 16, 8, 6, colorNumber('parchment')).setOrigin(0);
             this.pips.push(add(pip.setStrokeStyle(1, colorNumber('ink'))));
         }
-        for (let i = 0; i < DOGGONE_PIZZA.slices; i++) {
-            this.sliceDots.push(add(this.add.rectangle(levelX + i * 6, HUD.y + 25, 4, 4, colorNumber('paver')).setOrigin(0)));
+        for (let i = 0; i < DOGGONE_PIZZA.deliveriesToLevelUp; i++) {
+            this.progressDots.push(add(this.add.rectangle(levelX + i * 6, HUD.y + 25, 4, 4, colorNumber('paver')).setOrigin(0)));
         }
 
         new Panel(this, SHIFT.x, SHIFT.y, SHIFT.width, SHIFT.height, { shadow: true }).setDepth(DEPTH.hud);
         add(addWeekday(this, SHIFT.x + 7, SHIFT.y + 7, 'ink'));
-        this.crustsText = add(addPixelText(this, SHIFT.x + 7, SHIFT.y + 19, '', 'ink'));
+        this.timeText = add(addPixelText(this, SHIFT.x + 7, SHIFT.y + 19, '', 'ink'));
         this.payText = add(addPixelText(this, SHIFT.x + 7, SHIFT.y + 31, '', 'teal'));
 
         this.pauseParts = this.collect(DEPTH.hud, () => {
@@ -791,15 +830,16 @@ export class DoggonePizza extends Scene {
         });
     }
 
-    // The order hangs under the title: the pizza so far, and how many of each topping are on it. A New Yorker's
-    // order also shows their clock.
+    // The order hangs under the title: the pizza so far, how many of each topping it still needs, and the crusts in
+    // hand. A New Yorker's order also shows their clock.
     private buildOrder(): void {
         const run = this.run;
         const toppings = run.level.toppings;
-        const width = toppings.length * 42 + 34;
+        const width = toppings.length * 34 + 66;
         const height = run.newYorker ? ORDER.newYorkerHeight : ORDER.height;
         const counts: GameObjects.Text[] = [];
         let panel!: Panel;
+        let crusts!: GameObjects.Text;
         let pizza!: GameObjects.Graphics;
         let tape!: GameObjects.Graphics;
         let clock!: GameObjects.Text;
@@ -811,14 +851,17 @@ export class DoggonePizza extends Scene {
             panel = new Panel(this, ORDER.x, ORDER.y, width, height, { shadow: true });
             pizza = this.add.graphics();
             toppings.forEach((topping, i) => {
-                const x = ORDER.x + 31 + i * 42;
+                const x = ORDER.x + 31 + i * 34;
                 this.add.image(x, ORDER.y + 7, PIZZA_ICON_TEXTURES[topping]).setOrigin(0);
                 counts.push(addPixelText(this, x + 13, ORDER.y + 9, '', 'ink'));
             });
+            this.add.rectangle(ORDER.x + width - 35, ORDER.y + 5, 1, 16, colorNumber('parchment')).setOrigin(0);
+            this.add.image(ORDER.x + width - 32, ORDER.y + 10, PIZZA_ICON_TEXTURES.crust).setOrigin(0);
+            crusts = addPixelText(this, ORDER.x + width - 20, ORDER.y + 9, '', 'ink');
             tape = this.add.graphics();
             clock = addPixelText(this, ORDER.x + 8 + TAPE_CELLS * TAPE_CELL + 7, ORDER.y + 26, '', 'ink');
         });
-        this.order = { panel, parts, counts, pizza, tape, clock, width, height, shown: '' };
+        this.order = { panel, parts, counts, crusts, pizza, tape, clock, width, height, shown: '' };
     }
 
     private renderHud(): void {
@@ -826,13 +869,13 @@ export class DoggonePizza extends Scene {
         const playing = this.stage === 'play' && !this.paused;
         const needed = DOGGONE_PIZZA.toppingsNeeded;
 
-        this.levelText.setText(`LEVEL ${run.levelIndex + 1}`);
-        this.pips.forEach((pip, i) => pip.setFillStyle(colorNumber(i <= run.levelIndex ? 'brick' : 'parchment')));
-        this.sliceDots.forEach((dot, i) => dot.setFillStyle(colorNumber(i >= run.slices ? 'paver' : run.slices === 1 ? 'red' : 'teal')));
-        this.crustsText.setText(`CRUSTS ${run.crusts}`);
-        // An extra topping pays at once; the rest of an order's pay comes at the oven.
-        const extrasSoFar = this.stage === 'play' || this.stage === 'ticket' ? DOGGONE_PIZZA.extraPayCents * run.extras : 0;
-        this.payText.setText(`PAY ${formatDollars(this.totalCents + extrasSoFar)}`);
+        const shift = this.shift;
+
+        this.levelText.setText(`LEVEL ${shift.level}`);
+        this.pips.forEach((pip, i) => pip.setFillStyle(colorNumber(i < shift.level ? 'brick' : 'parchment')));
+        this.progressDots.forEach((dot, i) => dot.setFillStyle(colorNumber(i < shift.progress ? 'teal' : 'paver')));
+        this.timeText.setText(`TIME ${timerText(shift.leftSec)}`).setColor(colorHex(shift.leftSec <= SHIFT_HURRY_SEC ? 'awning' : 'ink'));
+        this.payText.setText(`PAY ${formatDollars(shift.payCents)}`);
         this.pauseParts.forEach((part) => part.setVisible(playing));
         this.touchParts.forEach((part) => part.setVisible(playing));
         this.padSides[0]?.setFillStyle(colorNumber(this.keys.left ? 'amber' : 'cream'));
@@ -853,8 +896,9 @@ export class DoggonePizza extends Scene {
 
         run.level.toppings.forEach((topping, i) => {
             const have = countOf(run, topping);
-            order.counts[i].setText(have >= needed ? 'OK' : `${have}/${needed}`).setColor(colorHex(have >= needed ? 'teal' : 'ink'));
+            order.counts[i].setText(have >= needed ? 'OK' : `x${needed - have}`).setColor(colorHex(have >= needed ? 'teal' : 'ink'));
         });
+        order.crusts.setText(`x${run.crusts}`);
         const shown = `${run.slices} ${run.eaten.length}`;
         if (shown !== order.shown) {
             order.shown = shown;
@@ -956,11 +1000,6 @@ export class DoggonePizza extends Scene {
         }
     }
 
-    private cardFrame(title: string, extraWidth = 0): void {
-        new Panel(this, CARD.x - extraWidth, CARD.y, CARD.width + extraWidth * 2, CARD.height, { shadow: true });
-        this.centered(title, CENTER_X, CARD.y + 9, 'brick');
-    }
-
     private centered(text: string, centerX: number, y: number, color: ColorName): void {
         addPixelText(this, centeredX(text, centerX), y, text, color);
     }
@@ -968,14 +1007,6 @@ export class DoggonePizza extends Scene {
     private goButton(label: string, action: () => void): void {
         this.cardAction = action;
         new Button(this, GO.x, GO.y, GO.width, GO.height, label, 'primary', () => this.pressCard(action));
-    }
-
-    // TRY AGAIN, with a way out beside it.
-    private retryButtons(): void {
-        this.cardAction = () => this.retryOrder();
-        this.cardQuit = () => this.finish();
-        new Button(this, 138, GO.y, 108, GO.height, 'TRY AGAIN', 'primary', () => this.pressCard(this.cardAction));
-        new Button(this, 254, GO.y, 88, GO.height, '[B] QUIT', 'secondary', () => this.pressCard(this.cardQuit));
     }
 
     // A New Yorker at twice the size, standing on (x, y).
@@ -988,12 +1019,16 @@ export class DoggonePizza extends Scene {
 
     private showTicket(): void {
         const run = this.run;
+        const note = this.shift.note;
         const toppings = run.level.toppings;
         const centerX = run.newYorker ? CENTER_X + 22 : CENTER_X;
+        const [heading, headingColor] = ticketHeading(note);
 
+        this.ticketWaits = note === null || note.kind === 'levelUp';
         this.setStage('ticket');
         this.openCard(() => {
-            this.cardFrame(`ORDER ${run.levelIndex + 1} OF ${PIZZA_LEVELS.length}`, run.newYorker ? 19 : 0);
+            new Panel(this, CARD.x - (run.newYorker ? 19 : 0), CARD.y, CARD.width + (run.newYorker ? 38 : 0), CARD.height, { shadow: true });
+            this.centered(heading, CENTER_X, CARD.y + 9, headingColor);
             this.centered(run.level.name, centerX, 101, 'ink');
             this.centered(`IN THE ${run.level.room}`, centerX, 113, 'wood');
             toppings.forEach((topping, i) => {
@@ -1007,90 +1042,42 @@ export class DoggonePizza extends Scene {
                 this.bigVisitor(135, 145, 'neutral');
                 this.centered(`NEW YORKER! ${timerText(run.leftSec)} TO THE OVEN`, CENTER_X, 151, 'red');
             } else {
-                this.centered('THEN RUN TO THE OVEN', CENTER_X, 149, 'ink');
+                this.centered(run.level.tip ?? 'THEN RUN TO THE OVEN', CENTER_X, 149, run.level.tip ? 'red' : 'ink');
             }
-            this.goButton('START', () => this.play());
-        });
-    }
-
-    private showPayCard(): void {
-        const run = this.run;
-        const pay = orderPay(run);
-        const last = run.levelIndex === PIZZA_LEVELS.length - 1;
-        const rows: [string, number][] = [['ORDER', pay.base], ['SLICES', pay.slices], ['EXTRAS', pay.extras]];
-        if (run.newYorker) {
-            rows.push(['NY TIP', pay.tip]);
-        }
-        const rowGap = run.newYorker ? 10 : 12;
-        const right = (text: string, y: number, color: ColorName): void => {
-            addPixelText(this, 342 - pixelTextWidth(text), y, text, color);
-        };
-
-        this.openCard(() => {
-            this.cardFrame('ORDER UP');
-            drawPizza(graphicsTarget(this.add.graphics()), 168, 128, 24, run.slices, run.eaten);
-            rows.forEach(([label, cents], i) => {
-                addPixelText(this, 206, 99 + i * rowGap, label, 'wood');
-                right(formatDollars(cents), 99 + i * rowGap, 'ink');
-            });
-            this.add.rectangle(206, 139, 136, 1, colorNumber('wood')).setOrigin(0);
-            addPixelText(this, 206, 146, 'PAY', 'ink');
-            right(formatDollars(pay.total), 146, 'teal');
-            this.goButton(last ? 'CLOCK OUT' : 'NEXT ORDER', () => this.nextOrder());
-        });
-    }
-
-    private showLateCard(): void {
-        this.openCard(() => {
-            this.cardFrame('THE NEW YORKER LEFT');
-            this.bigVisitor(CENTER_X, 146, 'upset');
-            this.centered('TOO SLOW, NO PAY', CENTER_X, 152, 'ink');
-            this.retryButtons();
-        });
-    }
-
-    private showLostCard(): void {
-        this.openCard(() => {
-            this.cardFrame('THE DOGS ATE IT ALL');
-            this.add.image(192, 150, DOG_TEXTURES.dog).setOrigin(0.5, 1).setScale(2).setFlipX(true);
-            this.add.image(288, 150, DOG_TEXTURES.shep).setOrigin(0.5, 1).setScale(2);
-            const hearts = this.add.graphics().setScale(2);
-            drawHeart(graphicsTarget(hearts), 96, 48);
-            drawHeart(graphicsTarget(hearts), 144, 46);
-            drawPizza(graphicsTarget(this.add.graphics()), CENTER_X, 130, 16, 0, []);
-            this.retryButtons();
+            this.goButton(this.ticketWaits ? 'START' : 'GO', () => this.play());
         });
     }
 
     private showDoneCard(): void {
-        const best = Math.max(this.totalCents, currentSave(this).bestScores[this.stopId] ?? 0);
+        const shift = this.shift;
+        const good = isGoodShift(shift);
 
         this.openCard(() => {
-            this.cardFrame('SHIFT OVER');
-            this.centered(`PAY ${formatDollars(this.totalCents)}`, CENTER_X, 101, 'ink');
-            this.centered(`BEST ${formatDollars(best)}`, CENTER_X, 113, 'wood');
-            this.add.image(204, 132, 'npc-pizzaiolo').setOrigin(0);
-            this.add.image(CENTER_X, 156, playerTextureKey(currentSave(this).character), 0).setOrigin(0.5, 1);
-            this.add.image(270, 157, DOG_TEXTURES.dog).setOrigin(0.5, 1);
-            this.goButton('[A] DONE', () => this.finish());
+            new Panel(this, CARD.x, CARD.y, CARD.width, CARD.height, { shadow: true });
+            this.centered('SHIFT OVER', CENTER_X, CARD.y + 9, 'brick');
+            this.centered(`PIZZAS ${shift.delivered}  LOST ${shift.lost}`, CENTER_X, 101, 'ink');
+            this.centered(`PAY ${formatDollars(shift.payCents)}`, CENTER_X, 114, 'teal');
+            this.centered(`BEST ${formatDollars(this.best)}`, CENTER_X, 127, 'wood');
+            this.centered(good ? 'A GOOD SHIFT, 4 HOURS' : '4 HOURS WORKED', CENTER_X, 145, good ? 'teal' : 'ink');
+            this.goButton('DONE', () => this.finish(true));
         });
     }
 
     private showPauseCard(): void {
         this.openCard(() => {
-            new Panel(this, 166, 76, 148, 122, { shadow: true });
+            new Panel(this, 170, 76, 140, 116, { shadow: true });
             this.centered('PAUSED', CENTER_X, 85, 'brick');
             this.cardAction = () => this.setPaused(false);
-            this.cardQuit = () => this.finish();
-            new Button(this, 181, 99, 118, 24, 'RESUME', 'primary', () => this.pressCard(this.cardAction));
-            const sound = new Button(this, 181, 131, 118, 24, soundLabel(), 'secondary', () => this.pressCard(() => {
+            this.cardQuit = () => this.finish(false);
+            new Button(this, 185, 99, 110, 24, 'RESUME', 'primary', () => this.pressCard(this.cardAction));
+            const sound = new Button(this, 185, 129, 110, 24, soundLabel(), 'secondary', () => this.pressCard(() => {
                 const settings = loadSettings();
                 settings.sound = !settings.sound;
                 saveSettings(settings);
                 this.sound.mute = !settings.sound;
                 sound.setLabel(soundLabel());
             }));
-            new Button(this, 181, 163, 118, 24, '[B] QUIT', 'secondary', () => this.pressCard(this.cardQuit));
+            new Button(this, 185, 159, 110, 24, '[B] QUIT', 'secondary', () => this.pressCard(this.cardQuit));
         });
     }
 }

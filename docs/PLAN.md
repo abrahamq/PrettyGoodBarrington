@@ -409,7 +409,7 @@ Open the passport from the HUD button or the P key. Back returns to the Overworl
 
 Replace the stubs one at a time, each as its own scene with logic in `src/logic/` and tests:
 
-- **Doggone Pizza** (Baba Louie's), built: a platformer. Collect toppings, keep the pizza from the dogs, reach the oven. It replaced Dough Toss.
+- **Doggone Pizza** (Baba Louie's), built: a platformer. Collect toppings, keep the pizza from the dogs, reach the oven. A shift is 2 minutes of orders; 3 pizzas delivered move the player up a level (1-3), and each level has its own room. It opens after 2 good shifts at Steam. It replaced Dough Toss.
 - **Popcorn Panic** (Triplex Cinema): catch falling popcorn in a bucket and avoid unpopped kernels.
 
 Propose mechanics for the Co-op, Town Hall, and River Walk and check them with me before building.

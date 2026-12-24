@@ -23,7 +23,8 @@ const says = (jobs: Jobs, stopId: StopId): string[] => shopTalk(jobs, stopId, fa
 const twoSoco = worked(['soco', true], ['soco', true]);
 const twoCocos = addShift(addShift(markHired(twoSoco, 'cocos'), 'cocos', true), 'cocos', true);
 const twoSteam = addShift(addShift(markHired(twoCocos, 'steam'), 'steam', true), 'steam', true);
-const twoGbeats = addShift(addShift(markHired(twoSteam, 'gbeats'), 'gbeats', true), 'gbeats', true);
+const twoBaba = addShift(addShift(markHired(twoSteam, 'baba'), 'baba', true), 'baba', true);
+const twoGbeats = addShift(addShift(markHired(twoBaba, 'gbeats'), 'gbeats', true), 'gbeats', true);
 
 describe('isOpen', () => {
     it('starts with only the first shop and the Mahaiwe open', () => {
@@ -36,15 +37,26 @@ describe('isOpen', () => {
         expect(isOpen(worked(['soco', true], ['soco', false], ['soco', true]), 'cocos')).toBe(true);
         expect(isOpen(twoSoco, 'steam')).toBe(false);
         expect(isOpen(twoCocos, 'steam')).toBe(true);
-        expect(isOpen(twoSteam, 'gbeats')).toBe(true);
-        expect(isOpen(twoSteam, 'bizen')).toBe(false);
+        expect(isOpen(twoSteam, 'baba')).toBe(true);
+        expect(isOpen(twoSteam, 'gbeats')).toBe(false);
+        expect(isOpen(twoBaba, 'gbeats')).toBe(true);
+        expect(isOpen(twoBaba, 'bizen')).toBe(false);
         expect(isOpen(twoGbeats, 'bizen')).toBe(true);
+    });
+
+    it("keeps a shop open for a player who got in before Baba Louie's joined the order", () => {
+        const hiredAtGbeats = markHired(twoSteam, 'gbeats');
+        const workedAtGbeats = addShift(hiredAtGbeats, 'gbeats', false);
+
+        expect(isOpen(hiredAtGbeats, 'gbeats')).toBe(true);
+        expect(isOpen(workedAtGbeats, 'gbeats')).toBe(true);
+        expect(shopTalk(workedAtGbeats, 'gbeats', true).paragraphs).toEqual(script('gbeats').again);
     });
 });
 
 describe('shopTalk', () => {
     it('turns away a player who has never worked', () => {
-        for (const job of ['cocos', 'steam', 'gbeats', 'bizen'] as const) {
+        for (const job of ['cocos', 'steam', 'baba', 'gbeats', 'bizen'] as const) {
             expect(shopTalk(noJobs(), job, false)).toEqual({ open: false, hiring: false, paragraphs: [JOB_LINES[job].locked] });
         }
     });
@@ -65,7 +77,8 @@ describe('shopTalk', () => {
         expect(says(twoSoco, 'bizen')).toEqual([lockedAfter.soco]);
         expect(says(twoCocos, 'bizen')).toEqual([lockedAfter.cocos]);
         expect(says(twoSteam, 'bizen')).toEqual([lockedAfter.steam]);
-        expect(says(addShift(twoSteam, 'gbeats', true), 'bizen')).toEqual([lockedAfter.gbeats]);
+        expect(says(twoBaba, 'bizen')).toEqual([lockedAfter.baba]);
+        expect(says(addShift(twoBaba, 'gbeats', true), 'bizen')).toEqual([lockedAfter.gbeats]);
         expect(says(twoGbeats, 'bizen')).toEqual([hired, ...script('bizen').intro]);
     });
 

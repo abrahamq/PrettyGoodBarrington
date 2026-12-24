@@ -23,7 +23,8 @@ describe('endDay', () => {
 
         expect(report.weekday).toBe('MONDAY');
         expect(report.shops.map((line) => [line.name, line.shifts, line.payCents, line.locked])).toEqual([
-            ['SOCO', 2, 2500, false], ["COCO'S", 0, 0, true], ['STEAM', 0, 0, true], ['GB EATS', 0, 0, true], ['BIZEN', 0, 0, true], ["BABA LOUIE'S", 0, 0, false]
+            ['SOCO', 2, 2500, false], ["COCO'S", 0, 0, true], ['STEAM', 0, 0, true], ["BABA LOUIE'S", 0, 0, true],
+            ['GB EATS', 0, 0, true], ['BIZEN', 0, 0, true]
         ]);
         expect(report.extras.map((line) => [line.name, line.shifts])).toEqual([['GB BUSH', 1], ['MAHAIWE', 0]]);
         expect([report.openingCents, report.lostCents, report.closingCents]).toEqual([700, 0, 3200]);
@@ -37,10 +38,10 @@ describe('endDay', () => {
         expect(week).toEqual([bush, pipe, bush, pipe, bush, junk, junk]);
     });
 
-    it("lists Baba Louie's with the shops, open from the start", () => {
+    it("lists Baba Louie's with the shops, after Steam", () => {
         const worked = countShift(addPay(dayWith(MONDAY, 0), 'DoggonePizza', 450), 'DoggonePizza');
 
-        expect(endDay(worked, false, RENT).report.shops.at(-1)).toMatchObject({ name: "BABA LOUIE'S", shifts: 1, payCents: 450, locked: false });
+        expect(endDay(worked, false, RENT).report.shops[3]).toMatchObject({ name: "BABA LOUIE'S", shifts: 1, payCents: 450 });
     });
 
     it('shows a shop as open on the night it opens', () => {
