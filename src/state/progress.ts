@@ -190,7 +190,19 @@ export function sleepUntilMorning(save: SaveData): SaveData {
     return { ...save, dayMinutes: nextMorning(save.dayMinutes), today: {} };
 }
 
-// Passing out on the street costs a share of the day's pay; the player still wakes up in the morning.
+// The first night on the street: nothing is taken yet. The handyman's letter brings the bill in the morning.
+export function passOutFirstTime(save: SaveData): SaveData {
+    const earnedCents = dayPay(save);
+
+    return { ...sleepUntilMorning(save), handymanBill: { earnedCents, feeCents: passOutCost(earnedCents) } };
+}
+
+// Pays that first bill, with what the player has if it is not enough.
+export function payHandyman(save: SaveData): SaveData {
+    return { ...save, tips: save.tips - Math.min(save.tips, save.handymanBill?.feeCents ?? 0), handymanBill: null, handymanPaid: true };
+}
+
+// Every later time, the handyman takes his share of the day's pay that same night.
 export function passOut(save: SaveData): { save: SaveData; lostCents: number } {
     const lostCents = Math.min(save.tips, passOutCost(dayPay(save)));
 
@@ -209,11 +221,11 @@ export function payRent(save: SaveData): { outcome: RentSettlement['outcome']; s
     return { outcome: 'paid', save: { ...save, tips: moneyCents, rentDueMinutes, weeksPaid } };
 }
 
-// Back to the first Monday morning with no money. Everything the player has learned stays: levels, jobs, best scores.
+// Back to the first Monday morning with no money and no bill. Everything the player has learned stays: levels, jobs, best scores.
 export function startOverAfterEviction(save: SaveData): SaveData {
-    const { tips, dayMinutes, today, rentDueMinutes, weeksPaid, letterRead, lastPosition } = newSave(save.character);
+    const { tips, dayMinutes, today, rentDueMinutes, weeksPaid, letterRead, handymanBill, lastPosition } = newSave(save.character);
 
-    return { ...save, tips, dayMinutes, today, rentDueMinutes, weeksPaid, letterRead, lastPosition };
+    return { ...save, tips, dayMinutes, today, rentDueMinutes, weeksPaid, letterRead, handymanBill, lastPosition };
 }
 
 export function leaderboardProgress(save: SaveData): Progress {

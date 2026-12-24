@@ -6,9 +6,10 @@
 import { Scene, type GameObjects, type Input, type Tilemaps } from 'phaser';
 import { JACK, idleFrame, playerTextureKey, walkAnimationKey } from '../art/people.ts';
 import { TEXTURES } from '../art/textures.ts';
-import { BEDTIME, FIRST_FRIDAY_LINES, HANDYMAN_NEXT_VISIT, LINES, PLAYED_TODAY, RENT_SCRIPT, SIDE_GAME_SCRIPTS, STOP_SCRIPTS, fillNames, lineForTalk, type SideGameScript } from '../data/dialogue.ts';
+import { BEDTIME, FIRST_FRIDAY_LINES, HANDYMAN_LETTER, HANDYMAN_NEXT_VISIT, LINES, PLAYED_TODAY, RENT_SCRIPT, SIDE_GAME_SCRIPTS, STOP_SCRIPTS, fillNames, lineForTalk, type SideGameScript } from '../data/dialogue.ts';
 import { CURTAIN_CALL_PAY } from '../data/extrasPay.ts';
 import { isMinigameKey, isOnceADay, shiftGameMinutes } from '../data/shiftTimes.ts';
+import { DAY } from '../data/day.ts';
 import { HOUSING } from '../data/housing.ts';
 import { isInTown } from '../data/schedules.ts';
 import { SIDE_GAMES, type SideGameId } from '../data/sideGames.ts';
@@ -19,7 +20,6 @@ import { fitsBeforeBed, isFirstFriday, isPassOutTime, isSleepy } from '../logic/
 import {
     DIRECTIONS, directionBetween, findPath, isWalkable, neighbor, sameTile, type Direction, type Tile
 } from '../logic/grid.ts';
-import { formatDollars } from '../logic/money.ts';
 import { isJobId, markHired, shopTalk } from '../logic/unlocks.ts';
 import { shortDollars } from '../logic/rent.ts';
 import { HOME_WINDOW, MAP_KEY } from '../map/files.ts';
@@ -28,7 +28,7 @@ import { TILESET_NAME } from '../map/tileset.ts';
 import { colorHex, colorNumber, type ColorName } from '../palette.ts';
 import {
     applyCandyShopResult, applyNoodleShopResult, applyResult, applySideGameResult, applySushiBarResult, isCandyShopResult, isMinigameResult, isNoodleShopResult,
-    isSideGameResult, isSushiBarResult, playedToday, type CandyShopResult, type MinigameResult, type NoodleShopResult, type SideGameResult,
+    isSideGameResult, isSushiBarResult, payHandyman, playedToday, type CandyShopResult, type MinigameResult, type NoodleShopResult, type SideGameResult,
     type SushiBarResult
 } from '../state/progress.ts';
 import type { SaveData } from '../state/save.ts';
@@ -38,6 +38,7 @@ import { endDay as settleNight } from '../state/night.ts';
 import { currentSave, endShift, startSession, startShift } from '../state/session.ts';
 import { SleepyBubble } from '../ui/SleepyBubble.ts';
 import { addPixelText } from '../ui/text.ts';
+import { playFallingAsleep } from './fallingAsleep.ts';
 import { playGoingHome } from './goingHome.ts';
 import { playMorning } from './morning.ts';
 import type { UI } from './UI.ts';
@@ -48,8 +49,8 @@ interface OverworldData {
     candyShopResult?: unknown;
     noodleShopResult?: unknown;
     sushiBarResult?: unknown;
-    // The morning after a night: the money lost if the player passed out, or null if they slept.
-    night?: { lostCents: number | null };
+    // True on the morning after a night.
+    night?: boolean;
 }
 
 const STEP_MS = 200;
@@ -96,6 +97,8 @@ export class Overworld extends Scene {
     private bubble!: SleepyBubble;
     // From going to bed or passing out until the player is back on the street: no walking, talking or clock.
     private dayOver = false;
+    // In the morning the player stands right at the green door. It does nothing until they have stepped away from it.
+    private justWokeUp = false;
 
     constructor() {
         super('Overworld');
@@ -183,10 +186,12 @@ export class Overworld extends Scene {
             if (isNewRun) {
                 this.wakeUp(() => this.showLetter());
             } else if (data?.night) {
-                const { lostCents } = data.night;
-                this.wakeUp(() => this.showMorningMessage(lostCents));
+                this.wakeUp(() => this.showHandymanLetter());
             } else if (!this.save.letterRead && !this.ui.isBusy()) {
                 this.showLetter();
+            } else if (!this.ui.isBusy()) {
+                // The page was closed before the player read it.
+                this.showHandymanLetter();
             }
         });
     }
@@ -232,6 +237,7 @@ export class Overworld extends Scene {
         this.minutesSinceSave = 0;
         this.zone = '';
         this.dayOver = false;
+        this.justWokeUp = false;
     }
 
     // Movement
@@ -297,6 +303,7 @@ export class Overworld extends Scene {
         this.tile = next;
         this.moving = false;
         this.underDecor = this.hasDecor(next);
+        this.justWokeUp = this.justWokeUp && this.isAtHomeDoor();
         this.save.lastPosition = { x: next.col * TILE_SIZE, y: next.row * TILE_SIZE };
         saveGame(this.save);
         this.updateZone();
@@ -401,7 +408,9 @@ export class Overworld extends Scene {
         }
 
         if (item.home) {
-            this.offerBed(item);
+            if (!this.justWokeUp) {
+                this.offerBed(item);
+            }
             return;
         }
 
@@ -621,6 +630,11 @@ export class Overworld extends Scene {
         return false;
     }
 
+    // On one of the tiles the green door opens from.
+    private isAtHomeDoor(): boolean {
+        return this.info.interactables.some((item) => item.home && standingSpots(item).some((spot) => sameTile(spot, this.tile)));
+    }
+
     private offerBed(door: Interactable): void {
         const { speaker, text, accept, decline } = BEDTIME.home;
 
@@ -649,13 +663,17 @@ export class Overworld extends Scene {
         });
     }
 
-    // The player lies down where they stand.
+    // The player falls asleep where they stand.
     private passOutHere(): void {
         this.endDay();
-        this.player.setFrame(idleFrame('down')).setAngle(90);
-        this.player.y -= TILE_SIZE / 2;
-
-        this.time.delayedCall(900, () => this.showDayEnd(true));
+        playFallingAsleep(this, {
+            player: this.player,
+            character: this.save.character,
+            // Over the trees, so nothing hides the player.
+            depth: this.characterDepth(this.player.y),
+            bubbleDepth: DEPTH.bubble,
+            onDone: () => this.showDayEnd(true)
+        });
     }
 
     private endDay(): void {
@@ -682,7 +700,7 @@ export class Overworld extends Scene {
         startSession(this, this.save);
         saveGame(this.save);
         this.registry.set(FACING_KEY, 'down');
-        this.scene.launch('DayEnd', { report, morning: evicted ? {} : { night: { lostCents: passedOut ? report.lostCents : null } } });
+        this.scene.launch('DayEnd', { report, morning: evicted ? {} : { night: true } });
     }
 
     // The first moments of a day: the day card, and the player coming out of the green door.
@@ -692,6 +710,7 @@ export class Overworld extends Scene {
             throw new Error('The map has no door to the apartment.');
         }
 
+        this.justWokeUp = true;
         this.cameras.main.setVisible(true);
         playMorning(this, {
             ui: this.ui,
@@ -710,14 +729,21 @@ export class Overworld extends Scene {
         });
     }
 
-    // After a night on the street.
-    private showMorningMessage(lostCents: number | null): void {
-        if (lostCents === null) {
+    // After the first night on the street: the handyman's letter, then his fee coming off the player's money. The save
+    // pays as the letter closes, so closing the page during the bill changes nothing.
+    private showHandymanLetter(): void {
+        const bill = this.save.handymanBill;
+        if (!bill) {
             return;
         }
 
-        const lines = lostCents > 0 ? BEDTIME.passedOut : BEDTIME.passedOutFree;
-        this.ui.showDialogue({ speaker: '', paragraphs: lines.map((line) => line.replace('{lost}', formatDollars(lostCents))) });
+        this.ui.showLetter({ lines: HANDYMAN_LETTER, button: '[A] UH OH', from: 'handyman' }, () => {
+            const before = this.save.tips;
+            this.save = payHandyman(this.save);
+            startSession(this, this.save);
+            saveGame(this.save);
+            this.ui.showHandymanFee({ ...bill, share: DAY.passOutShare, fromCents: before, toCents: this.save.tips }, () => undefined);
+        });
     }
 
     // The clock stands still until the player has read it.
@@ -728,7 +754,7 @@ export class Overworld extends Scene {
         const lines = RENT_SCRIPT.letter.map((line) =>
             line.replace('{name}', name).replace('{rent}', shortDollars(HOUSING.weeklyRentCents)));
 
-        this.ui.showLetter(lines, () => {
+        this.ui.showLetter({ lines, button: '[A] GET TO WORK', from: 'landlord' }, () => {
             this.save.letterRead = true;
             saveGame(this.save);
         });

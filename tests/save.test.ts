@@ -19,6 +19,8 @@ describe('newSave', () => {
             letterRead: false,
             today: {},
             toldSleepy: false,
+            handymanBill: null,
+            handymanPaid: false,
             candyLevel: 1,
             candyPerfects: 0,
             scoopLevel: 1,
@@ -67,6 +69,16 @@ describe('writeSave and loadSave', () => {
 
         store.data.set(SAVE_KEY, JSON.stringify({ ...newSave(), jobs: { worked: { soco: 3, bank: { shifts: 1, good: 1 } }, hired: ['bank'] } }));
         expect(loadSave(store)?.jobs).toEqual(noJobs());
+    });
+
+    it('keeps the handyman\'s bill until it is paid, and drops a broken one', () => {
+        const store = memoryStore();
+        const saved = { ...newSave(), handymanBill: { earnedCents: 2500, feeCents: 625 } };
+        writeSave(saved, store);
+        expect(loadSave(store)).toEqual(saved);
+
+        store.data.set(SAVE_KEY, JSON.stringify({ ...saved, handymanBill: { earnedCents: 'lots', feeCents: -5 } }));
+        expect(loadSave(store)?.handymanBill).toBeNull();
     });
 
     it('has no save in empty storage', () => {

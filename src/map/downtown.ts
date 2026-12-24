@@ -358,8 +358,11 @@ function layStreetLife(map: MapBuilder): void {
     }
     map.set('buildings', 9, 16, 'bench');
 
-    map.set('buildings', 6, 15, 'carLeft');
-    map.set('buildings', 7, 15, 'carRight');
+    // The parked car takes three tiles of the near lane, and its roof reaches into the lane above.
+    (['Left', 'Middle', 'Right'] as const).forEach((side, index) => {
+        map.set('buildings', 6 + index, 14, `carTop${side}`);
+        map.set('buildings', 6 + index, 15, `car${side}`);
+    });
 
     addSign(map, 'sign-railroad', 21, 12);
     addSign(map, 'sign-river', 23, 19);
@@ -382,6 +385,8 @@ function layStreetLife(map: MapBuilder): void {
     addNpc(map, 'npc-candice', 33, 13, { dialogueId: 'candice' });
     addNpc(map, 'npc-meghan', 13, 5, { dialogueId: 'meghan' });
     addNpc(map, 'npc-abraham', 14, 5, { dialogueId: 'abraham' });
+    // On Saturdays Chris stands next to Abraham, in front of Bizen and still clear of its door.
+    addNpc(map, 'npc-chris', 15, 5, { dialogueId: 'chris' });
     // On the sidewalk by the left windows of GB Eats. The Overworld leaves him out on his days off.
     addNpc(map, HANDYMAN_KEY, 42, 13, { sideGameId: 'pipeBurst' });
 

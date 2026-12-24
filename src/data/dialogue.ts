@@ -224,13 +224,11 @@ export const PLAYED_TODAY = {
 // {next} above, by the day it is said.
 export const HANDYMAN_NEXT_VISIT: Record<string, string> = { TUE: 'on Thursday', THU: 'next Tuesday' };
 
-// What the player reads about the end of the day. {lost} is filled in by the Overworld.
+// What the player reads about the end of the day.
 export const BEDTIME = {
     home: { speaker: 'HOME', text: ['Go to bed? You will sleep until 9:00 AM.'], accept: 'GO TO BED', decline: 'NOT YET' },
     // No speaker: these are messages to the player.
     sleepy: ['You are getting sleepy.', 'You should return to your apartment.'],
-    passedOut: ["You passed out on the street! You woke up at home, but you lost {lost} of yesterday's pay."],
-    passedOutFree: ['You passed out on the street! Somehow, you woke up at home.'],
     tooLate: {
         shop: ["It's too late to start a shift now. Come back tomorrow!"],
         show: ["It's too late to start now. Come back tomorrow!"]
@@ -255,11 +253,28 @@ export const RENT_SCRIPT = {
     ]
 };
 
+// The handyman's letter, the morning after the first night on the street.
+export const HANDYMAN_LETTER = [
+    'Hey kid,',
+    'I had to drag you back to your',
+    "apartment last night. You're working",
+    'too hard. I did take a small fee,',
+    'though, for my troubles.',
+    '',
+    'Make sure you get back to your',
+    "apartment before 11pm or I'm gonna",
+    'have to charge you for my services',
+    'again.',
+    '',
+    '-Handy Man'
+];
+
 export const LINES: Record<string, Line> = {
     local: { speaker: 'LOCAL', text: ['I walk up Railroad Street every day. The ice cream is worth the trip.'] },
     dog: { speaker: 'DOG', text: ['Woof!'] },
     shepherd: { speaker: 'DOG', text: ['Woof!'] },
     cat: { speaker: 'CAT', text: ['Meow!'] },
+    chris: { speaker: 'CHRIS', text: ['Saturday sushi. Best day of the week.'] },
     meghan: {
         speaker: 'MEGHAN',
         text: [
