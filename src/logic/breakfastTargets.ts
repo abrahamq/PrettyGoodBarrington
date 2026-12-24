@@ -70,6 +70,17 @@ export function leverBox(index: number): Box {
     return { x: KITCHEN.slotX[index] - 2, y: COLUMN.middle, width: COLUMN.width, height: COLUMN.bottom - COLUMN.middle };
 }
 
+// Where a press takes a plate and a drop lands on it: from the griddle's edge down to where serving starts. The three
+// plates sit edge to edge, from the left edge of the game to the trash can.
+const PLATE_EDGES = [0, 109, 211, TRASH_BOX.x];
+const PLATE_TOP = 192;
+
+export function plateHitBox(index: number): Box {
+    const x = PLATE_EDGES[index];
+    return { x, y: PLATE_TOP, width: PLATE_EDGES[index + 1] - x, height: PASS_TOP - PLATE_TOP };
+}
+
+// A plate as it is drawn.
 export function plateBox(index: number): Box {
     return { x: KITCHEN.plateX[index] - 2, y: 200, width: 100, height: 30 };
 }
@@ -99,7 +110,7 @@ export function pressCandidates(state: BreakfastState): Candidate[] {
             candidates.push({ target: { kind: 'slot', index }, box: slotBox(index) });
         }
     });
-    state.plates.forEach((_plate, index) => candidates.push({ target: { kind: 'plate', index }, box: plateBox(index) }));
+    state.plates.forEach((_plate, index) => candidates.push({ target: { kind: 'plate', index }, box: plateHitBox(index) }));
     candidates.push({ target: { kind: 'trash' }, box: TRASH_BOX });
 
     return candidates;
@@ -107,10 +118,14 @@ export function pressCandidates(state: BreakfastState): Candidate[] {
 
 // Where the held item can be dropped right now.
 export function dropCandidates(state: BreakfastState): Candidate[] {
-    return dropTargets(state).map((target) => ({ target, box: target.kind === 'pass' ? PASS_DROP_BOX : dropBox(target) }));
+    return dropTargets(state).map((target) => ({ target, box: hitBox(target) }));
 }
 
-// A drop place as it is drawn. The pass takes drops from a bigger area (PASS_DROP_BOX).
+function hitBox(target: Target): Box {
+    return target.kind === 'pass' ? PASS_DROP_BOX : target.kind === 'plate' ? plateHitBox(target.index) : dropBox(target);
+}
+
+// A drop place as it is drawn. The pass and the plates take drops from a bigger area (hitBox).
 export function dropBox(target: Target): Box {
     switch (target.kind) {
         case 'slot':

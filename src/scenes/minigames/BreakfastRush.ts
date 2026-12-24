@@ -46,6 +46,7 @@ interface Slide {
 interface BreakfastData {
     stopId?: StopId;
     skipTutorial?: boolean;
+    goodEarlier?: boolean;
     // The player's saved level (1-5), and the tipped plates in a row so far toward the next one.
     level?: number;
     progress?: number;
@@ -163,6 +164,7 @@ export class BreakfastRush extends Scene {
     private moved = false;
     private pickedThisPress = false;
     private pendingTap: Target | null = null;
+    private goodEarlier = false;
     private canPlayAgain = false;
 
     constructor() {
@@ -172,6 +174,7 @@ export class BreakfastRush extends Scene {
     create(data: BreakfastData): void {
         this.stopId = data?.stopId ?? 'gbeats';
         this.saved = { level: data?.level ?? 1, tipsInARow: data?.progress ?? 0 };
+        this.goodEarlier = data?.goodEarlier === true;
         const practice = !data?.skipTutorial && !currentSave(this).bestScores[this.stopId];
         this.tutorial = practice ? { learned: new Set(), clock: 0, card: null, closeCard: null } : null;
         this.noteParts = null;
@@ -768,6 +771,9 @@ export class BreakfastRush extends Scene {
         if (target.kind === 'trash') {
             return { x: 338, y: 220, width: 38, height: 40 };
         }
+        if (target.kind === 'plate') {
+            return dropBox(target);
+        }
         return allowed(pressCandidates(this.state), target)[0]?.box ?? dropBox(target);
     }
 
@@ -916,7 +922,7 @@ export class BreakfastRush extends Scene {
         startSession(this, applyResult(currentSave(this), this.result()));
         endShift(this);
         startShift(this, this.scene.key);
-        this.scene.restart({ stopId: this.stopId, skipTutorial: true, level: this.state.level, progress: this.state.tipsInARow });
+        this.scene.restart({ stopId: this.stopId, skipTutorial: true, goodEarlier: this.goodEarlier || this.result().passed, level: this.state.level, progress: this.state.tipsInARow });
     }
 
     private quit(): void {
@@ -938,7 +944,7 @@ export class BreakfastRush extends Scene {
     private result(): MinigameResult {
         return {
             stopId: this.stopId, passed: this.ended && this.state.tipped >= BREAKFAST.tipsForGoodShift, finished: this.ended,
-            score: this.tutorial ? 0 : this.state.served,
+            goodEarlier: this.goodEarlier, score: this.tutorial ? 0 : this.state.served,
             breakfastLevel: this.tutorial ? this.saved.level : this.state.level,
             breakfastTips: this.tutorial ? this.saved.tipsInARow : this.state.tipsInARow
         };

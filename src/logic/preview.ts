@@ -11,8 +11,8 @@ export function isPreviewSite(hostname: string): boolean {
     return /^pr-\d+-[a-z0-9-]+\.[a-z0-9.-]+\.workers\.dev$/.test(hostname);
 }
 
-// Every shop open and hiring done. Shifts already worked still count, and a shop not worked at yet still gives its
-// first-shift lesson.
+// Every shop open. Each still says its "hired" line on the first visit, and the shopkeepers still point to the next shop,
+// so those lines can be read on a phone too. Shifts already worked still count.
 export function openEveryShop(jobs: Jobs): Jobs {
     const worked = { ...jobs.worked };
     for (const job of JOB_ORDER) {
@@ -20,7 +20,7 @@ export function openEveryShop(jobs: Jobs): Jobs {
         worked[job] = { shifts, good: Math.max(good, GOOD_SHIFTS_TO_OPEN_NEXT) };
     }
 
-    return { worked, hired: JOB_ORDER.slice(1) };
+    return { worked, hired: jobs.hired };
 }
 
 // The day asked for at the end of a preview's address (?day=sat), or null. It is for trying things that are only in town

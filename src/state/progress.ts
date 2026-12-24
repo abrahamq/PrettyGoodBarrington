@@ -34,6 +34,8 @@ export interface MinigameResult {
     // Breakfast Rush only: the same, with the tipped plates in a row so far.
     breakfastLevel?: number;
     breakfastTips?: number;
+    // Breakfast Rush only: an earlier shift of the same visit (PLAY AGAIN) was good, so the shopkeeper still says so.
+    goodEarlier?: boolean;
 }
 
 export function applyResult(save: SaveData, result: MinigameResult): SaveData {
@@ -267,5 +269,6 @@ export function isMinigameResult(value: unknown): value is MinigameResult {
         && (value.finished === undefined || typeof value.finished === 'boolean')
         && (value.scoopGood === undefined || typeof value.scoopGood === 'number')
         && (value.breakfastLevel === undefined || typeof value.breakfastLevel === 'number')
+        && (value.goodEarlier === undefined || typeof value.goodEarlier === 'boolean')
         && (value.breakfastTips === undefined || typeof value.breakfastTips === 'number');
 }

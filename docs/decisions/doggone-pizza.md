@@ -30,13 +30,13 @@ The source is the second version of the prototype and its spec, "Doggone Pizza d
 3. **New rooms.** The kitchen has belts that push the player and trays that move on rods. The cellar has old boards that break 0.6 seconds after a step and come back after 3.6 seconds. Some dogs live on a platform. Dogs are faster at each level (`dogsByLevel`).
 4. **Pay.** A pizza pays $2, $3 or $4 by level, plus a tip: 50 cents for each slice left and 10 cents for each spare topping. A New Yorker doubles the tip only, and has a clock of 35, 45 or 55 seconds.
 5. **Good shift.** 2 or more pizzas delivered, with the shift played to the end. A quit keeps the pay so far, but the shift does not count.
-6. **Unlock order.** `JOB_ORDER` is SoCo, Coco's, Steam, Baba Louie's, GB Eats, Bizen. Two good shifts at Steam open Baba Louie's. `isOpen` is also true for a shop where the player was hired or worked, so a save with GB Eats or Bizen open keeps them.
+6. **Unlock order.** `JOB_ORDER` is SoCo, Coco's, Steam, Baba Louie's, GB Eats, Bizen. One good shift at Steam opens Baba Louie's. `isOpen` is also true for a shop where the player was hired or worked, so a save with GB Eats or Bizen open keeps them.
 7. **Shift time.** 240 game minutes.
 8. **Night report.** Baba Louie's is a sixth row in the shops list, after Steam, with the pizza icon.
 9. **Cards.** One card for each order. Its heading tells how the last order went. The first card and a level-up card wait for START. The other cards start after 2.4 seconds, or on GO.
 10. **Not copied.** The title screen, the character select, the level buttons 1 to 3, the portrait layout, and the deeper floor on touch.
 11. **Choices where the spec had an open question.**
-    - GB Eats needs two good shifts at Baba Louie's for a new player.
+    - GB Eats needs one good shift at Baba Louie's for a new player.
     - New Yorkers use `newYorkerChance`, the same as the other shops: only Friday to Sunday, and only at the top level.
     - The lines for the pizza maker, and the new locked lines at GB Eats and Bizen, are placeholders.
     - There is no practice shift.

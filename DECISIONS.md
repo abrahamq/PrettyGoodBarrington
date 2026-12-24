@@ -379,3 +379,10 @@ A day took about 14 real minutes, so players could get bored before the week was
 2. **The pause menu has RESUME and QUIT TO TITLE.** Escape, Backspace or P also resumes. QUIT TO TITLE saves first, the same as Escape on the street.
 3. **Everything on the street stands still:** the clock, the walkers and the dialogue. The Pause scene pauses the Overworld and UI scenes.
 4. **Minigames have no pause.** Each one keeps its [B] QUIT button. Curtain Call follows the audio clock, so a pause there needs its own design.
+
+## One good shift opens the next shop (2026-12-24, decided with Meghan)
+
+1. **One good shift, not two, opens the next shop.** This replaces the counts in the older entries. What makes a shift good has not changed.
+2. **After a shift, the shopkeeper points to the next shop,** in Meghan's words (`NEXT_SHOP_LINES` in `src/data/dialogue.ts`). A shift that was not good enough gets its own line, where Coco's, Steam and Baba Louie's used to say "Nice shift!" regardless.
+3. **The shopkeepers say this after every finished shift until the next shop hires the player,** then go back to their normal lines. Bizen is last, so its lines have not changed.
+4. **Previews still open every shop, but no longer skip the "hired" lines,** so all of this can be read there.
