@@ -10,7 +10,7 @@ import { isOpen } from '../logic/unlocks.ts';
 import { dayPay, passOut, passOutFirstTime, payRent, sleepUntilMorning, startOverAfterEviction } from './progress.ts';
 import type { SaveData } from './save.ts';
 
-export type DayIcon = 'cone' | 'lollipop' | 'bowl' | 'friedEgg' | 'sushi' | 'clippers' | 'note' | 'wrench';
+export type DayIcon = 'cone' | 'lollipop' | 'bowl' | 'friedEgg' | 'sushi' | 'clippers' | 'note' | 'wrench' | 'pizza';
 
 export interface DayLine {
     icon: DayIcon;
@@ -67,7 +67,9 @@ export function endDay(save: SaveData, passedOut: boolean, rentCents: number): {
                 line('HedgeTrim', 'clippers', 'GB BUSH'),
                 line('CurtainCall', 'note', stopById('mahaiwe').sign),
                 // Only on the days that the handyman is in town.
-                ...(isInTown(HANDYMAN_KEY, weekdayName(day * MINUTES_PER_DAY)) ? [line('PipeBurst', 'wrench', 'BURST PIPE')] : [])
+                ...(isInTown(HANDYMAN_KEY, weekdayName(day * MINUTES_PER_DAY)) ? [line('PipeBurst', 'wrench', 'BURST PIPE')] : []),
+                // Only on a day with a shift there.
+                ...(save.today.DoggonePizza ? [line('DoggonePizza', 'pizza', stopById('baba').sign)] : [])
             ],
             openingCents: Math.max(0, save.tips - dayPay(save)),
             lostCents: night.lostCents,

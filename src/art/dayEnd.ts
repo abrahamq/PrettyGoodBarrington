@@ -1,5 +1,5 @@
 // The icons on the end-of-day screen, one character per pixel ('.' is clear): SoCo's cone, Coco's lollipop, Steam's
-// bowl, the GB Eats egg, Bizen's sushi, the Mahaiwe's note, and the handyman's wrench. The GB bush uses the clippers from src/art/hedge.ts.
+// bowl, the GB Eats egg, Bizen's sushi, the Mahaiwe's note, a slice from Baba Louie's, and the handyman's wrench. The GB bush uses the clippers from src/art/hedge.ts.
 import type { ColorName } from '../palette.ts';
 import type { Layer } from './paint.ts';
 import { rectPath } from './svgPath.ts';
@@ -10,7 +10,7 @@ export interface PixelIcon {
     layers: Layer[];
 }
 
-function icon(colors: Record<string, ColorName>, rows: string[]): PixelIcon {
+export function icon(colors: Record<string, ColorName>, rows: string[]): PixelIcon {
     const paths = new Map<ColorName, string[]>();
     rows.forEach((row, y) => {
         for (const run of row.matchAll(/([^.])\1*/g)) {
@@ -53,6 +53,10 @@ export const DAY_ICONS = {
     note: icon({ i: 'ink', p: 'grapePurple', l: 'grapeShine' }, [
         '...iiiiiiiii', '...ilppppppi', '...ipiiiiipi', '...ipi...ipi', '...ipi...ipi', '.iiipi.iiipi', 'iplppiiplppi', 'ippppiippppi',
         '.iiii..iiii.'
+    ]),
+    pizza: icon({ i: 'ink', o: 'ochre', y: 'gold', r: 'awning' }, [
+        'iiiiiiiiiiiii', 'ioooooooooooi', 'iyyyyyyyyyyyi', '.iyyryyyyryi.', '.iyyyyyyyyyi.', '..iyyyyryyi..', '..iyyryyyyi..',
+        '...iyyyyyi...', '...iyyyryi...', '....iyyyi....', '....iyyyi....', '.....iyi.....', '......i......'
     ]),
     wrench: icon({ i: 'ink', s: 'steelLight', d: 'steel', r: 'bizenRed' }, [
         '..iii..iii..', '.isi....isi.', '.isi....isi.', '.issiiiissi.', '..isssssdi..', '...iisdii...', '....irri....', '....irri....',

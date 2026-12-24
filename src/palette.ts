@@ -509,7 +509,21 @@ export const SCENERY = {
     basementFloor: '#4b4148',
     flood: '#3f8bd8',
     floodLight: '#6fb1ec',
-    floodShine: '#e3f3ff'
+    floodShine: '#e3f3ff',
+    // Baba Louie's (Doggone Pizza): the three rooms, a pepperoni's spots, and the puppy
+    diningWall: '#8e4431',
+    diningWallLine: '#743528',
+    wainscot: '#6a4326',
+    wainscotLine: '#553319',
+    kitchenTile: '#cfc1a4',
+    kitchenTileLine: '#b9aa8c',
+    kitchenFloorRed: '#c9645a',
+    cellarStone: '#43365a',
+    cellarStoneLine: '#352a49',
+    cellarStoneLight: '#544670',
+    cabinetWood: '#9a6a35',
+    pepperoniSpot: '#e0705c',
+    pupFur: '#d99a4e'
 } as const;
 
 const COLORS = { ...PALETTE, ...SCENERY };

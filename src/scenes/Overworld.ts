@@ -21,6 +21,7 @@ import {
     DIRECTIONS, directionBetween, findPath, isWalkable, neighbor, sameTile, type Direction, type Tile
 } from '../logic/grid.ts';
 import { isJobId, markHired, shopTalk } from '../logic/unlocks.ts';
+import { formatDollars } from '../logic/money.ts';
 import { shortDollars } from '../logic/rent.ts';
 import { HOME_WINDOW, MAP_KEY } from '../map/files.ts';
 import { interactableAt, readMap, withOnly, zoneLabelAt, type Interactable, type MapInfo, type TiledMap } from '../map/tiled.ts';
@@ -506,8 +507,8 @@ export class Overworld extends Scene {
         const script = STOP_SCRIPTS[result.stopId];
 
         if (script.kind === 'playable') {
-            // Only the Mahaiwe's line names its pay.
-            const pay = shortDollars(CURTAIN_CALL_PAY);
+            // The Mahaiwe's line names its flat pay; Baba Louie's names what the orders paid.
+            const pay = result.payCents === undefined ? shortDollars(CURTAIN_CALL_PAY) : formatDollars(result.payCents);
             const lines = (result.passed ? script.win : script.lose).map((line) => fillNames(line).replace('{pay}', pay));
             this.ui.showDialogue({ speaker: script.speaker, paragraphs: lines });
         }

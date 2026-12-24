@@ -37,6 +37,14 @@ describe('endDay', () => {
         expect(names(MONDAY + 3)).toContain('BURST PIPE');
     });
 
+    it("lists Baba Louie's only on a day with a shift there", () => {
+        const worked = countShift(addPay(dayWith(MONDAY, 0), 'DoggonePizza', 450), 'DoggonePizza');
+
+        expect(endDay(worked, false, RENT).report.extras.map((line) => [line.name, line.shifts, line.payCents])).toEqual([
+            ['GB BUSH', 1, 0], ['MAHAIWE', 0, 0], ["BABA LOUIE'S", 1, 450]
+        ]);
+    });
+
     it('shows a shop as open on the night it opens', () => {
         const jobs = addShift(addShift(noJobs(), 'soco', true), 'soco', true);
 

@@ -11,6 +11,7 @@ import { DayEnd } from './scenes/DayEnd.ts';
 import { Leaderboard } from './scenes/Leaderboard.ts';
 import { BreakfastRush } from './scenes/minigames/BreakfastRush.ts';
 import { CurtainCall } from './scenes/minigames/CurtainCall.ts';
+import { DoggonePizza } from './scenes/minigames/DoggonePizza.ts';
 import { CandyShop } from './scenes/minigames/CandyShop.ts';
 import { HedgeTrim } from './scenes/minigames/HedgeTrim.ts';
 import { NoodleShop } from './scenes/minigames/NoodleShop.ts';
@@ -49,6 +50,7 @@ const config: Phaser.Types.Core.GameConfig = {
         ScoopStack,
         BreakfastRush,
         CurtainCall,
+        DoggonePizza,
         CandyShop,
         NoodleShop,
         SushiBar,

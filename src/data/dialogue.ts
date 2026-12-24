@@ -72,7 +72,20 @@ export const STOP_SCRIPTS: Record<StopId, StopScript> = {
         win: ["Standing ovation! What a show. Here's your {pay}."],
         lose: ['The crowd wanted more. Come back tomorrow for an encore!']
     },
-    baba: { kind: 'stub', speaker: 'PIZZA MAKER', text: ['Our dough toss contest is still rising. Come back soon!'] },
+    // `win` is for a shift with all three orders in the oven; {pay} is what the orders paid.
+    baba: {
+        kind: 'playable',
+        speaker: 'PIZZA MAKER',
+        intro: [
+            'Three orders are up! Grab three of each topping on the ticket, then run the pie to the oven.',
+            'Mind the dogs. Every bite costs a slice. Jump on one to boop it, or toss a crust and it forgets you.'
+        ],
+        again: ['Three more orders are up. The dogs are hungry too.'],
+        accept: 'START SHIFT',
+        decline: 'NOT NOW',
+        win: ['Nice shift! The orders paid {pay}.'],
+        lose: ['The dogs ate well today. Come back for another shift any time.']
+    },
     // After a full shift the sushi chef says `win`, with {pay} filled in; quitting gets no line.
     bizen: {
         kind: 'playable',

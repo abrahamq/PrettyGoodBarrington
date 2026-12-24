@@ -43,6 +43,12 @@ export class Panel {
         return this;
     }
 
+    setAlpha(alpha: number): void {
+        for (const part of this.parts) {
+            part.setAlpha(alpha);
+        }
+    }
+
     setVisible(visible: boolean): void {
         for (const part of this.parts) {
             part.setVisible(visible);
