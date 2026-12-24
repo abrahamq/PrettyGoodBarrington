@@ -55,6 +55,7 @@ Claude Code can make worktrees too: `claude -w my-feature` puts one in `.claude/
 | Pick a flavor (Scoop Stack) | Up/Down or W/S, or 1-4 | Tap the flavor on the board |
 | Drop a scoop (Scoop Stack) | Space, Enter, Z, or A | Tap anywhere else, or tap `[A] DROP` |
 | Cook and serve (Breakfast Rush) | Mouse: drag food where it goes, or click it and click where it goes; click the carton, bacon pack, sausage tray, or a toaster lever | The same with a finger: drag, or tap then tap; drag a finished plate into the dark serve pass |
+| Make sushi (Bizen) | Click fillings or press 1-7; click the recipe book or press R; drag the mat up with the mouse; drag down across the roll to slice it | Tap the fillings and the book; drag the mat up; swipe down across the roll |
 | Hit a note (Curtain Call) | Left, Down, Up, Right, or D, F, J, K | Tap the lane (outer lanes reach the screen edges) |
 | Trim the hedge (Trim the GB, from Jack) | Drag the mouse along the edges of the letters; or steer the clippers with Arrow keys or WASD | Drag a finger along the edges of the letters |
 | Fix a leak (Burst Pipe, from the handyman on Tuesdays and Thursdays) | Click the leak; or move the frame with Arrow keys or WASD and press Space, Enter, or Z | Tap the leak |

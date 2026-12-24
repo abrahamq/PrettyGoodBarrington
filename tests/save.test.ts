@@ -19,12 +19,16 @@ describe('newSave', () => {
             letterRead: false,
             today: {},
             toldSleepy: false,
+            handymanBill: null,
+            handymanPaid: false,
             candyLevel: 1,
             candyPerfects: 0,
             scoopLevel: 1,
             scoopGood: 0,
             noodleLevel: 1,
             noodlePerfects: 0,
+            sushiLevel: 1,
+            sushiPerfects: 0,
             breakfastLevel: 1,
             breakfastTips: 0,
             pipeLevel: 1,
@@ -49,8 +53,8 @@ describe('writeSave and loadSave', () => {
         store.data.set(SAVE_KEY, JSON.stringify(oldSave));
         expect(loadSave(store)).toEqual(newSave());
 
-        store.data.set(SAVE_KEY, JSON.stringify({ ...newSave(), scoopGood: 9, noodleLevel: 9, noodlePerfects: 9 }));
-        expect(loadSave(store)).toMatchObject({ scoopGood: 2, noodleLevel: 6, noodlePerfects: 2 });
+        store.data.set(SAVE_KEY, JSON.stringify({ ...newSave(), scoopGood: 9, noodleLevel: 9, noodlePerfects: 9, sushiLevel: 9, sushiPerfects: 9 }));
+        expect(loadSave(store)).toMatchObject({ scoopGood: 2, noodleLevel: 6, noodlePerfects: 2, sushiLevel: 5, sushiPerfects: 5 });
     });
 
     it('keeps the shifts worked, opens every shop for a save from before shops could be locked, and drops broken values', () => {
@@ -65,6 +69,16 @@ describe('writeSave and loadSave', () => {
 
         store.data.set(SAVE_KEY, JSON.stringify({ ...newSave(), jobs: { worked: { soco: 3, bank: { shifts: 1, good: 1 } }, hired: ['bank'] } }));
         expect(loadSave(store)?.jobs).toEqual(noJobs());
+    });
+
+    it('keeps the handyman\'s bill until it is paid, and drops a broken one', () => {
+        const store = memoryStore();
+        const saved = { ...newSave(), handymanBill: { earnedCents: 2500, feeCents: 625 } };
+        writeSave(saved, store);
+        expect(loadSave(store)).toEqual(saved);
+
+        store.data.set(SAVE_KEY, JSON.stringify({ ...saved, handymanBill: { earnedCents: 'lots', feeCents: -5 } }));
+        expect(loadSave(store)?.handymanBill).toBeNull();
     });
 
     it('has no save in empty storage', () => {

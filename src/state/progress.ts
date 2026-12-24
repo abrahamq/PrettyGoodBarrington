@@ -13,6 +13,7 @@ import { noodlePlayerLevel, savedPerfectBowls } from '../logic/noodleShop.ts';
 import { pipePlayerLevel } from '../logic/pipeBurst.ts';
 import { settleRent, type RentSettlement } from '../logic/rent.ts';
 import { savedGoodCones, scoopPlayerLevel } from '../logic/scoopShift.ts';
+import { savedPerfectRolls, sushiPlayerLevel } from '../logic/sushiBar.ts';
 import { addShift, isJobId } from '../logic/unlocks.ts';
 import type { Progress } from '../net/leaderboardClient.ts';
 import { newSave, type DayWork, type SaveData } from './save.ts';
@@ -22,7 +23,7 @@ export interface MinigameResult {
     stopId: StopId;
     passed: boolean;
     score: number;
-    // Scoop Stack only: true for a shift played to the end, not a quit. With `passed`, it counts as a good shift.
+    // Scoop Stack and Breakfast Rush: true for a shift played to the end, not a quit. With `passed`, it counts as a good shift.
     finished?: boolean;
     // Scoop Stack only: the player's level at the end of the shift, and the good cones so far toward the next one,
     // kept for the next visit.
@@ -134,6 +135,33 @@ export function isNoodleShopResult(value: unknown): value is NoodleShopResult {
     return isCandyShopResult(value);
 }
 
+// Bizen hands back { level, perfects, payCents, finished }: the same as Steam, without `good`, because no shop opens
+// after it.
+export interface SushiBarResult {
+    level: number;
+    perfects: number;
+    payCents: number;
+    // False when the player quit before the end of the shift.
+    finished: boolean;
+}
+
+export function applySushiBarResult(save: SaveData, result: SushiBarResult): SaveData {
+    return {
+        ...save,
+        sushiLevel: sushiPlayerLevel(result.level),
+        sushiPerfects: savedPerfectRolls(result.perfects),
+        jobs: result.finished ? addShift(save.jobs, 'bizen', true) : save.jobs
+    };
+}
+
+export function isSushiBarResult(value: unknown): value is SushiBarResult {
+    return isRecord(value)
+        && typeof value.level === 'number'
+        && typeof value.perfects === 'number'
+        && typeof value.payCents === 'number'
+        && typeof value.finished === 'boolean';
+}
+
 // A shift's pay goes to the player's money and to the minigame's line on the end-of-day screen.
 export function addPay(save: SaveData, minigame: MinigameKey, cents: number): SaveData {
     return cents > 0 ? { ...save, tips: save.tips + cents, today: addWork(save, minigame, { shifts: 0, payCents: cents }) } : save;
@@ -162,7 +190,19 @@ export function sleepUntilMorning(save: SaveData): SaveData {
     return { ...save, dayMinutes: nextMorning(save.dayMinutes), today: {} };
 }
 
-// Passing out on the street costs a share of the day's pay; the player still wakes up in the morning.
+// The first night on the street: nothing is taken yet. The handyman's letter brings the bill in the morning.
+export function passOutFirstTime(save: SaveData): SaveData {
+    const earnedCents = dayPay(save);
+
+    return { ...sleepUntilMorning(save), handymanBill: { earnedCents, feeCents: passOutCost(earnedCents) } };
+}
+
+// Pays that first bill, with what the player has if it is not enough.
+export function payHandyman(save: SaveData): SaveData {
+    return { ...save, tips: save.tips - Math.min(save.tips, save.handymanBill?.feeCents ?? 0), handymanBill: null, handymanPaid: true };
+}
+
+// Every later time, the handyman takes his share of the day's pay that same night.
 export function passOut(save: SaveData): { save: SaveData; lostCents: number } {
     const lostCents = Math.min(save.tips, passOutCost(dayPay(save)));
 
@@ -181,11 +221,11 @@ export function payRent(save: SaveData): { outcome: RentSettlement['outcome']; s
     return { outcome: 'paid', save: { ...save, tips: moneyCents, rentDueMinutes, weeksPaid } };
 }
 
-// Back to the first Monday morning with no money. Everything the player has learned stays: levels, jobs, best scores.
+// Back to the first Monday morning with no money and no bill. Everything the player has learned stays: levels, jobs, best scores.
 export function startOverAfterEviction(save: SaveData): SaveData {
-    const { tips, dayMinutes, today, rentDueMinutes, weeksPaid, letterRead, lastPosition } = newSave(save.character);
+    const { tips, dayMinutes, today, rentDueMinutes, weeksPaid, letterRead, handymanBill, lastPosition } = newSave(save.character);
 
-    return { ...save, tips, dayMinutes, today, rentDueMinutes, weeksPaid, letterRead, lastPosition };
+    return { ...save, tips, dayMinutes, today, rentDueMinutes, weeksPaid, letterRead, handymanBill, lastPosition };
 }
 
 export function leaderboardProgress(save: SaveData): Progress {

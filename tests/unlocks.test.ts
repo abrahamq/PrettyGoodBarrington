@@ -23,6 +23,7 @@ const says = (jobs: Jobs, stopId: StopId): string[] => shopTalk(jobs, stopId, fa
 const twoSoco = worked(['soco', true], ['soco', true]);
 const twoCocos = addShift(addShift(markHired(twoSoco, 'cocos'), 'cocos', true), 'cocos', true);
 const twoSteam = addShift(addShift(markHired(twoCocos, 'steam'), 'steam', true), 'steam', true);
+const twoGbeats = addShift(addShift(markHired(twoSteam, 'gbeats'), 'gbeats', true), 'gbeats', true);
 
 describe('isOpen', () => {
     it('starts with only the first shop and the Mahaiwe open', () => {
@@ -36,12 +37,14 @@ describe('isOpen', () => {
         expect(isOpen(twoSoco, 'steam')).toBe(false);
         expect(isOpen(twoCocos, 'steam')).toBe(true);
         expect(isOpen(twoSteam, 'gbeats')).toBe(true);
+        expect(isOpen(twoSteam, 'bizen')).toBe(false);
+        expect(isOpen(twoGbeats, 'bizen')).toBe(true);
     });
 });
 
 describe('shopTalk', () => {
     it('turns away a player who has never worked', () => {
-        for (const job of ['cocos', 'steam', 'gbeats'] as const) {
+        for (const job of ['cocos', 'steam', 'gbeats', 'bizen'] as const) {
             expect(shopTalk(noJobs(), job, false)).toEqual({ open: false, hiring: false, paragraphs: [JOB_LINES[job].locked] });
         }
     });
@@ -55,6 +58,15 @@ describe('shopTalk', () => {
         const bagged = addShift(twoSoco, 'cocos', false);
         expect(says(bagged, 'steam')).toEqual([JOB_LINES.steam.lockedAfter.soco]);
         expect(says(bagged, 'gbeats')).toEqual([JOB_LINES.gbeats.lockedAfter.cocos]);
+    });
+
+    it('gives the sushi chef a "no" for each shop before his', () => {
+        const { lockedAfter, hired } = JOB_LINES.bizen;
+        expect(says(twoSoco, 'bizen')).toEqual([lockedAfter.soco]);
+        expect(says(twoCocos, 'bizen')).toEqual([lockedAfter.cocos]);
+        expect(says(twoSteam, 'bizen')).toEqual([lockedAfter.steam]);
+        expect(says(addShift(twoSteam, 'gbeats', true), 'bizen')).toEqual([lockedAfter.gbeats]);
+        expect(says(twoGbeats, 'bizen')).toEqual([hired, ...script('bizen').intro]);
     });
 
     it('hires the player once, then explains the game until they finish a shift, then uses the normal line', () => {

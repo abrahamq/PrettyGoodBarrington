@@ -6,9 +6,10 @@
 import { Scene, type GameObjects, type Input, type Tilemaps } from 'phaser';
 import { JACK, idleFrame, playerTextureKey, walkAnimationKey } from '../art/people.ts';
 import { TEXTURES } from '../art/textures.ts';
-import { BEDTIME, FIRST_FRIDAY_LINES, HANDYMAN_NEXT_VISIT, LINES, PLAYED_TODAY, RENT_SCRIPT, SIDE_GAME_SCRIPTS, STOP_SCRIPTS, fillNames, lineForTalk, type SideGameScript } from '../data/dialogue.ts';
+import { BEDTIME, FIRST_FRIDAY_LINES, HANDYMAN_LETTER, HANDYMAN_NEXT_VISIT, LINES, PLAYED_TODAY, RENT_SCRIPT, SIDE_GAME_SCRIPTS, STOP_SCRIPTS, fillNames, lineForTalk, type SideGameScript } from '../data/dialogue.ts';
 import { CURTAIN_CALL_PAY } from '../data/extrasPay.ts';
 import { isMinigameKey, isOnceADay, shiftGameMinutes } from '../data/shiftTimes.ts';
+import { DAY } from '../data/day.ts';
 import { HOUSING } from '../data/housing.ts';
 import { isInTown } from '../data/schedules.ts';
 import { SIDE_GAMES, type SideGameId } from '../data/sideGames.ts';
@@ -19,7 +20,6 @@ import { fitsBeforeBed, isFirstFriday, isPassOutTime, isSleepy } from '../logic/
 import {
     DIRECTIONS, directionBetween, findPath, isWalkable, neighbor, sameTile, type Direction, type Tile
 } from '../logic/grid.ts';
-import { formatDollars } from '../logic/money.ts';
 import { isJobId, markHired, shopTalk } from '../logic/unlocks.ts';
 import { shortDollars } from '../logic/rent.ts';
 import { HOME_WINDOW, MAP_KEY } from '../map/files.ts';
@@ -27,8 +27,9 @@ import { interactableAt, readMap, withOnly, zoneLabelAt, type Interactable, type
 import { TILESET_NAME } from '../map/tileset.ts';
 import { colorHex, colorNumber, type ColorName } from '../palette.ts';
 import {
-    applyCandyShopResult, applyNoodleShopResult, applyResult, applySideGameResult, isCandyShopResult, isMinigameResult, isNoodleShopResult,
-    isSideGameResult, playedToday, type CandyShopResult, type MinigameResult, type NoodleShopResult, type SideGameResult
+    applyCandyShopResult, applyNoodleShopResult, applyResult, applySideGameResult, applySushiBarResult, isCandyShopResult, isMinigameResult, isNoodleShopResult,
+    isSideGameResult, isSushiBarResult, payHandyman, playedToday, type CandyShopResult, type MinigameResult, type NoodleShopResult, type SideGameResult,
+    type SushiBarResult
 } from '../state/progress.ts';
 import type { SaveData } from '../state/save.ts';
 import { loadAccount } from '../state/account.ts';
@@ -37,6 +38,7 @@ import { endDay as settleNight } from '../state/night.ts';
 import { currentSave, endShift, startSession, startShift } from '../state/session.ts';
 import { SleepyBubble } from '../ui/SleepyBubble.ts';
 import { addPixelText } from '../ui/text.ts';
+import { playFallingAsleep } from './fallingAsleep.ts';
 import { playGoingHome } from './goingHome.ts';
 import { playMorning } from './morning.ts';
 import type { UI } from './UI.ts';
@@ -46,8 +48,9 @@ interface OverworldData {
     sideGameResult?: unknown;
     candyShopResult?: unknown;
     noodleShopResult?: unknown;
-    // The morning after a night: the money lost if the player passed out, or null if they slept.
-    night?: { lostCents: number | null };
+    sushiBarResult?: unknown;
+    // True on the morning after a night.
+    night?: boolean;
 }
 
 const STEP_MS = 200;
@@ -129,6 +132,13 @@ export class Overworld extends Scene {
             saveGame(this.save);
         }
 
+        const sushiBarResult = isSushiBarResult(data?.sushiBarResult) ? data.sushiBarResult : undefined;
+        if (sushiBarResult) {
+            this.save = applySushiBarResult(this.save, sushiBarResult);
+            startSession(this, this.save);
+            saveGame(this.save);
+        }
+
         // Read again each time the street opens, so the people with schedules (src/data/schedules.ts) come and go.
         const today = weekdayName(this.save.dayMinutes);
         this.info = withOnly(readMap(this.cache.tilemap.get(MAP_KEY).data as TiledMap), (key) => isInTown(key, today));
@@ -171,13 +181,18 @@ export class Overworld extends Scene {
             if (noodleShopResult) {
                 this.showShopPayLine('steam', noodleShopResult);
             }
+            if (sushiBarResult) {
+                this.showShopPayLine('bizen', sushiBarResult);
+            }
             if (isNewRun) {
                 this.wakeUp(() => this.showLetter());
             } else if (data?.night) {
-                const { lostCents } = data.night;
-                this.wakeUp(() => this.showMorningMessage(lostCents));
+                this.wakeUp(() => this.showHandymanLetter());
             } else if (!this.save.letterRead && !this.ui.isBusy()) {
                 this.showLetter();
+            } else if (!this.ui.isBusy()) {
+                // The page was closed before the player read it.
+                this.showHandymanLetter();
             }
         });
     }
@@ -187,7 +202,10 @@ export class Overworld extends Scene {
             return;
         }
 
-        this.tickClock(deltaMs);
+        // Reading does not cost game time.
+        if (!this.ui.isBusy()) {
+            this.tickClock(deltaMs);
+        }
         this.sortPlayer();
         this.updateBubble(deltaMs);
 
@@ -495,8 +513,8 @@ export class Overworld extends Scene {
         }
     }
 
-    // Quitting gets no line. The line at Coco's and Steam names the pay.
-    private showShopPayLine(stopId: 'cocos' | 'steam', result: CandyShopResult | NoodleShopResult): void {
+    // Quitting gets no line. The line at Coco's, Steam and Bizen names the pay.
+    private showShopPayLine(stopId: 'cocos' | 'steam' | 'bizen', result: CandyShopResult | NoodleShopResult | SushiBarResult): void {
         const script = STOP_SCRIPTS[stopId];
 
         if (result.finished && script.kind === 'playable') {
@@ -529,7 +547,7 @@ export class Overworld extends Scene {
         this.leave();
         startShift(this, sceneKey);
         // Coco's and Scoop Stack start at the player's saved level there; the other games ignore it.
-        // So do Steam and GB Eats, and all four also get the progress toward the next level.
+        // So do Steam, GB Eats and Bizen, and all five also get the progress toward the next level.
         this.scene.start(sceneKey, { stopId, ...this.savedLevel(stopId) });
     }
 
@@ -544,6 +562,8 @@ export class Overworld extends Scene {
                 return { level: this.save.noodleLevel, progress: this.save.noodlePerfects };
             case 'gbeats':
                 return { level: this.save.breakfastLevel, progress: this.save.breakfastTips };
+            case 'bizen':
+                return { level: this.save.sushiLevel, progress: this.save.sushiPerfects };
             default:
                 return {};
         }
@@ -644,13 +664,17 @@ export class Overworld extends Scene {
         });
     }
 
-    // The player lies down where they stand.
+    // The player falls asleep where they stand.
     private passOutHere(): void {
         this.endDay();
-        this.player.setFrame(idleFrame('down')).setAngle(90);
-        this.player.y -= TILE_SIZE / 2;
-
-        this.time.delayedCall(900, () => this.showDayEnd(true));
+        playFallingAsleep(this, {
+            player: this.player,
+            character: this.save.character,
+            // Over the trees, so nothing hides the player.
+            depth: this.characterDepth(this.player.y),
+            bubbleDepth: DEPTH.bubble,
+            onDone: () => this.showDayEnd(true)
+        });
     }
 
     private endDay(): void {
@@ -677,7 +701,7 @@ export class Overworld extends Scene {
         startSession(this, this.save);
         saveGame(this.save);
         this.registry.set(FACING_KEY, 'down');
-        this.scene.launch('DayEnd', { report, morning: evicted ? {} : { night: { lostCents: passedOut ? report.lostCents : null } } });
+        this.scene.launch('DayEnd', { report, morning: evicted ? {} : { night: true } });
     }
 
     // The first moments of a day: the day card, and the player coming out of the green door.
@@ -706,14 +730,21 @@ export class Overworld extends Scene {
         });
     }
 
-    // After a night on the street.
-    private showMorningMessage(lostCents: number | null): void {
-        if (lostCents === null) {
+    // After the first night on the street: the handyman's letter, then his fee coming off the player's money. The save
+    // pays as the letter closes, so closing the page during the bill changes nothing.
+    private showHandymanLetter(): void {
+        const bill = this.save.handymanBill;
+        if (!bill) {
             return;
         }
 
-        const lines = lostCents > 0 ? BEDTIME.passedOut : BEDTIME.passedOutFree;
-        this.ui.showDialogue({ speaker: '', paragraphs: lines.map((line) => line.replace('{lost}', formatDollars(lostCents))) });
+        this.ui.showLetter({ lines: HANDYMAN_LETTER, button: '[A] UH OH', from: 'handyman' }, () => {
+            const before = this.save.tips;
+            this.save = payHandyman(this.save);
+            startSession(this, this.save);
+            saveGame(this.save);
+            this.ui.showHandymanFee({ ...bill, share: DAY.passOutShare, fromCents: before, toCents: this.save.tips }, () => undefined);
+        });
     }
 
     // The clock stands still until the player has read it.
@@ -724,7 +755,7 @@ export class Overworld extends Scene {
         const lines = RENT_SCRIPT.letter.map((line) =>
             line.replace('{name}', name).replace('{rent}', shortDollars(HOUSING.weeklyRentCents)));
 
-        this.ui.showLetter(lines, () => {
+        this.ui.showLetter({ lines, button: '[A] GET TO WORK', from: 'landlord' }, () => {
             this.save.letterRead = true;
             saveGame(this.save);
         });

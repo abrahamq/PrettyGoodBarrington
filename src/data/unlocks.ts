@@ -4,7 +4,7 @@ import type { StopId } from './stops.ts';
 
 // The shops in the order they open. The first is open from the start, and good shifts at each one open the next.
 // A stop that is not here (the Mahaiwe) is always open.
-export const JOB_ORDER = ['soco', 'cocos', 'steam', 'gbeats'] as const satisfies readonly StopId[];
+export const JOB_ORDER = ['soco', 'cocos', 'steam', 'gbeats', 'bizen'] as const satisfies readonly StopId[];
 
 export type JobId = (typeof JOB_ORDER)[number];
 

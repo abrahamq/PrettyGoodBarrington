@@ -16,6 +16,7 @@ import { HedgeTrim } from './scenes/minigames/HedgeTrim.ts';
 import { NoodleShop } from './scenes/minigames/NoodleShop.ts';
 import { PipeBurst } from './scenes/minigames/PipeBurst.ts';
 import { ScoopStack } from './scenes/minigames/ScoopStack.ts';
+import { SushiBar } from './scenes/minigames/SushiBar.ts';
 import { Options } from './scenes/Options.ts';
 import { Overworld } from './scenes/Overworld.ts';
 import { Title } from './scenes/Title.ts';
@@ -49,6 +50,7 @@ const config: Phaser.Types.Core.GameConfig = {
         CurtainCall,
         CandyShop,
         NoodleShop,
+        SushiBar,
         HedgeTrim,
         PipeBurst
     ]

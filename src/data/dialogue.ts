@@ -73,7 +73,17 @@ export const STOP_SCRIPTS: Record<StopId, StopScript> = {
         lose: ['The crowd wanted more. Come back tomorrow for an encore!']
     },
     baba: { kind: 'stub', speaker: 'PIZZA MAKER', text: ['Our dough toss contest is still rising. Come back soon!'] },
-    bizen: { kind: 'stub', speaker: 'SUSHI CHEF', text: ["{bizen}'s sushi counter isn't open yet. Come back soon!"] },
+    // After a full shift the sushi chef says `win`, with {pay} filled in; quitting gets no line.
+    bizen: {
+        kind: 'playable',
+        speaker: 'SUSHI CHEF',
+        intro: ['Welcome to {bizen}. Learn the recipes, roll slowly, and cut evenly. The book is there if you forget. You will forget.'],
+        again: ['The rice is ready. Are you?'],
+        accept: "LET'S ROLL",
+        decline: 'NOT NOW',
+        win: ['Clean cuts. The customers paid {pay}.'],
+        lose: ['Come back for another shift any time.']
+    },
     coop: { kind: 'stub', speaker: 'GROCER', text: ["We're still stocking this aisle. Come back soon!"] },
     // After a full shift the candy maker says `win`, with {pay} filled in; quitting gets no line.
     cocos: {
@@ -108,7 +118,7 @@ export const FIRST_FRIDAY_LINES: Partial<Record<StopId, string>> = {
     gbeats: '*grumble*...New Yorkers... *grumble* .... think they own the place ... always changing the goddamn menu ... get ready.',
     mahaiwe: 'We have a full house of New Yorkers tonight! One of them said we are almost as good as Broadway. Almost!',
     baba: 'Six New Yorkers came in today. All six folded their slice and told me it was the water.',
-    bizen: 'New Yorkers all day. Every one of them asked if the fish was flown in from Tokyo.',
+    bizen: 'Those New Yorkers, they love their sushi.',
     coop: 'The New Yorkers are up for the weekend. We are already out of oat milk.'
 };
 
@@ -139,6 +149,16 @@ export const JOB_LINES: Record<Exclude<JobId, 'soco'>, JobLines> = {
             cocos: "Putting candy into a bag is even less of a real job than scooping ice cream. Come back when you've been in a real kitchen."
         },
         hired: "You've worked in a kitchen before? You're hired!"
+    },
+    bizen: {
+        locked: 'No. The knives are sharp and you have never had a job.',
+        lockedAfter: {
+            soco: 'Ice cream. You cut nothing. You scoop.',
+            cocos: 'Candy goes in a bag. That is not a skill. That is a bag.',
+            steam: 'Noodles. Closer. But they gave you a ladle. I would have to give you a knife.',
+            gbeats: '{gbeats}? Hm. You are fast. Now come back when you are fast and good.'
+        },
+        hired: 'You survived {gbeats}. Fine. Wash your hands.'
     }
 };
 
@@ -204,13 +224,11 @@ export const PLAYED_TODAY = {
 // {next} above, by the day it is said.
 export const HANDYMAN_NEXT_VISIT: Record<string, string> = { TUE: 'on Thursday', THU: 'next Tuesday' };
 
-// What the player reads about the end of the day. {lost} is filled in by the Overworld.
+// What the player reads about the end of the day.
 export const BEDTIME = {
     home: { speaker: 'HOME', text: ['Go to bed? You will sleep until 9:00 AM.'], accept: 'GO TO BED', decline: 'NOT YET' },
     // No speaker: these are messages to the player.
     sleepy: ['You are getting sleepy.', 'You should return to your apartment.'],
-    passedOut: ["You passed out on the street! You woke up at home, but you lost {lost} of yesterday's pay."],
-    passedOutFree: ['You passed out on the street! Somehow, you woke up at home.'],
     tooLate: {
         shop: ["It's too late to start a shift now. Come back tomorrow!"],
         show: ["It's too late to start now. Come back tomorrow!"]
@@ -234,6 +252,22 @@ export const RENT_SCRIPT = {
         '-Your Landlord'
     ]
 };
+
+// The handyman's letter, the morning after the first night on the street.
+export const HANDYMAN_LETTER = [
+    'Hey kid,',
+    'I had to drag you back to your',
+    "apartment last night. You're working",
+    'too hard. I did take a small fee,',
+    'though, for my troubles.',
+    '',
+    'Make sure you get back to your',
+    "apartment before 11pm or I'm gonna",
+    'have to charge you for my services',
+    'again.',
+    '',
+    '-Handy Man'
+];
 
 export const LINES: Record<string, Line> = {
     local: { speaker: 'LOCAL', text: ['I walk up Railroad Street every day. The ice cream is worth the trip.'] },

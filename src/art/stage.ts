@@ -5,9 +5,9 @@ import type { ColorName } from '../palette.ts';
 import { patternFill, type Layer, type Offset, type Pattern } from './paint.ts';
 import { rectPath } from './svgPath.ts';
 
-// The four lanes (left, down, up, right) are 24 pixels wide, side by side from x = 192.
-export const LANE_LEFT = 192;
-export const LANE_WIDTH = 24;
+// The four lanes (left, down, up, right) are 40 pixels wide, side by side from x = 160: wide enough for a thumb on a phone.
+export const LANE_LEFT = 160;
+export const LANE_WIDTH = 40;
 export const LANE_TOP = 24;
 export const LANE_BOTTOM = 176;
 // The gold hit line is the pixel row above this y, so an arrow centered here sits on the line like the mockup's targets.
@@ -43,6 +43,9 @@ const FLOORBOARDS: Pattern = {
     ]
 };
 
+// The mockup's lanes are 24 pixels wide. The piano and the singer step aside for the wider lanes.
+const PIANO_AT: Offset[] = [[-28, 0]];
+const SINGER_AT: Offset[] = [[10, 0]];
 const LANES_WIDTH = LANE_WIDTH * 4;
 const LANE_HEIGHT = LANE_BOTTOM - LANE_TOP;
 const LANE_LINES = [0, 1, 2, 3, 4].map((i) => rectPath(LANE_LEFT + i * LANE_WIDTH, LANE_TOP, 1, LANE_HEIGHT)).join(' ');
@@ -50,6 +53,8 @@ const LANE_LINES = [0, 1, 2, 3, 4].map((i) => rectPath(LANE_LEFT + i * LANE_WIDT
 // The scalloped valance and the top beam of the gold frame with its crest. The scene draws this strip again
 // above the notes, so they slide out from behind it.
 export const STAGE_VALANCE: Layer[] = [
+    // Hides the top of a note that waits above the frame.
+    { color: 'stageDark', path: rectPath(0, 0, 480, 2) },
     { color: 'curtainShade', path: rectPath(24, 8, 432, 14) },
     { color: 'curtainShade', path: 'M0 0h14v3h-14z M2 3h10v2h-10z', at: row(24, 24, 432, 22) },
     { color: 'stageFrame', path: rectPath(24, 21, 432, 1) },
@@ -71,22 +76,22 @@ export const STAGE_BACKGROUND: Layer[] = [
     { color: 'spotlight', path: rectPath(150, 186, 180, 8), alpha: 0.12 },
 
     // The piano with its lamp
-    { color: 'ink', path: 'M126 146h56v22h-56z M130 140h30v6h-30z' },
-    { color: 'ink', path: 'M132 168h4v10h-4z M172 168h4v10h-4z' },
-    { color: 'whiteCream', path: 'M130 150h48v4h-48z' },
-    { color: 'ink', path: 'M0 0h2v2h-2z', at: row(4, 132, 176, 150) },
-    { color: 'ink', path: 'M160 120h2v24h-2z M150 118h20v3h-20z' },
+    { color: 'ink', path: 'M126 146h56v22h-56z M130 140h30v6h-30z', at: PIANO_AT },
+    { color: 'ink', path: 'M132 168h4v10h-4z M172 168h4v10h-4z', at: PIANO_AT },
+    { color: 'whiteCream', path: 'M130 150h48v4h-48z', at: PIANO_AT },
+    { color: 'ink', path: 'M0 0h2v2h-2z', at: row(4, 132 + PIANO_AT[0][0], 176 + PIANO_AT[0][0], 150) },
+    { color: 'ink', path: 'M160 120h2v24h-2z M150 118h20v3h-20z', at: PIANO_AT },
 
     // The singer and her microphone
-    { color: 'ink', path: 'M336 152h4v1h-4z M334 153h2v1h-2z M340 153h2v1h-2z M333 154h1v1h-1z M342 154h1v1h-1z M333 155h1v1h-1z M342 155h1v1h-1z M333 156h1v1h-1z M342 156h1v1h-1z M333 157h1v1h-1z M335 157h1v1h-1z M340 157h1v1h-1z M342 157h1v1h-1z M333 158h1v1h-1z M342 158h1v1h-1z M333 159h1v1h-1z M342 159h1v1h-1z M334 160h1v1h-1z M341 160h1v1h-1z M333 161h1v1h-1z M343 161h1v1h-1z M332 162h1v1h-1z M344 162h1v1h-1z M331 163h1v1h-1z M345 163h1v1h-1z M331 164h1v1h-1z M345 164h1v1h-1z M331 165h1v1h-1z M345 165h1v1h-1z M331 166h1v1h-1z M345 166h1v1h-1z M332 167h2v1h-2z M343 167h2v1h-2z M333 168h1v1h-1z M343 168h1v1h-1z M333 169h1v1h-1z M342 169h1v1h-1z M334 170h1v1h-1z M342 170h1v1h-1z M334 171h1v1h-1z M337 171h3v1h-3z M342 171h1v1h-1z M334 172h1v1h-1z M337 172h1v1h-1z M339 172h1v1h-1z M342 172h1v1h-1z M334 173h1v1h-1z M337 173h1v1h-1z M339 173h1v1h-1z M342 173h1v1h-1z M333 174h1v1h-1z M337 174h1v1h-1z M339 174h1v1h-1z M343 174h1v1h-1z M333 175h4v1h-4z M340 175h4v1h-4z' },
-    { color: 'singerHair', path: 'M336 153h4v1h-4z M334 154h8v1h-8z M334 155h8v1h-8z M334 156h1v1h-1z M341 156h1v1h-1z' },
-    { color: 'skinTan', path: 'M335 156h6v1h-6z M334 157h1v1h-1z M336 157h4v1h-4z M341 157h1v1h-1z M334 158h8v1h-8z M334 159h3v1h-3z M339 159h3v1h-3z M332 165h2v1h-2z M343 165h2v1h-2z M332 166h2v1h-2z M343 166h2v1h-2z' },
-    { color: 'brickMortar', path: 'M337 159h2v1h-2z' },
-    { color: 'singerScarf', path: 'M335 160h6v1h-6z' },
-    { color: 'singerDress', path: 'M334 161h9v1h-9z M333 162h2v1h-2z M335 162h8v1h-8z M343 162h1v1h-1z M332 163h2v1h-2z M334 163h9v1h-9z M343 163h2v1h-2z M332 164h2v1h-2z M334 164h9v1h-9z M343 164h2v1h-2z M334 165h9v1h-9z M334 166h9v1h-9z M334 167h9v1h-9z M334 168h9v1h-9z' },
-    { color: 'skyline', path: 'M334 169h8v1h-8z M335 170h7v1h-7z M335 171h2v1h-2z M340 171h2v1h-2z M335 172h2v1h-2z M340 172h2v1h-2z M335 173h2v1h-2z M340 173h2v1h-2z' },
-    { color: 'whiteCream', path: 'M334 174h3v1h-3z M340 174h3v1h-3z' },
-    { color: 'ink', path: 'M326 156h2v22h-2z M322 176h10v2h-10z M325 152h4v4h-4z' },
+    { color: 'ink', path: 'M336 152h4v1h-4z M334 153h2v1h-2z M340 153h2v1h-2z M333 154h1v1h-1z M342 154h1v1h-1z M333 155h1v1h-1z M342 155h1v1h-1z M333 156h1v1h-1z M342 156h1v1h-1z M333 157h1v1h-1z M335 157h1v1h-1z M340 157h1v1h-1z M342 157h1v1h-1z M333 158h1v1h-1z M342 158h1v1h-1z M333 159h1v1h-1z M342 159h1v1h-1z M334 160h1v1h-1z M341 160h1v1h-1z M333 161h1v1h-1z M343 161h1v1h-1z M332 162h1v1h-1z M344 162h1v1h-1z M331 163h1v1h-1z M345 163h1v1h-1z M331 164h1v1h-1z M345 164h1v1h-1z M331 165h1v1h-1z M345 165h1v1h-1z M331 166h1v1h-1z M345 166h1v1h-1z M332 167h2v1h-2z M343 167h2v1h-2z M333 168h1v1h-1z M343 168h1v1h-1z M333 169h1v1h-1z M342 169h1v1h-1z M334 170h1v1h-1z M342 170h1v1h-1z M334 171h1v1h-1z M337 171h3v1h-3z M342 171h1v1h-1z M334 172h1v1h-1z M337 172h1v1h-1z M339 172h1v1h-1z M342 172h1v1h-1z M334 173h1v1h-1z M337 173h1v1h-1z M339 173h1v1h-1z M342 173h1v1h-1z M333 174h1v1h-1z M337 174h1v1h-1z M339 174h1v1h-1z M343 174h1v1h-1z M333 175h4v1h-4z M340 175h4v1h-4z', at: SINGER_AT },
+    { color: 'singerHair', path: 'M336 153h4v1h-4z M334 154h8v1h-8z M334 155h8v1h-8z M334 156h1v1h-1z M341 156h1v1h-1z', at: SINGER_AT },
+    { color: 'skinTan', path: 'M335 156h6v1h-6z M334 157h1v1h-1z M336 157h4v1h-4z M341 157h1v1h-1z M334 158h8v1h-8z M334 159h3v1h-3z M339 159h3v1h-3z M332 165h2v1h-2z M343 165h2v1h-2z M332 166h2v1h-2z M343 166h2v1h-2z', at: SINGER_AT },
+    { color: 'brickMortar', path: 'M337 159h2v1h-2z', at: SINGER_AT },
+    { color: 'singerScarf', path: 'M335 160h6v1h-6z', at: SINGER_AT },
+    { color: 'singerDress', path: 'M334 161h9v1h-9z M333 162h2v1h-2z M335 162h8v1h-8z M343 162h1v1h-1z M332 163h2v1h-2z M334 163h9v1h-9z M343 163h2v1h-2z M332 164h2v1h-2z M334 164h9v1h-9z M343 164h2v1h-2z M334 165h9v1h-9z M334 166h9v1h-9z M334 167h9v1h-9z M334 168h9v1h-9z', at: SINGER_AT },
+    { color: 'skyline', path: 'M334 169h8v1h-8z M335 170h7v1h-7z M335 171h2v1h-2z M340 171h2v1h-2z M335 172h2v1h-2z M340 172h2v1h-2z M335 173h2v1h-2z M340 173h2v1h-2z', at: SINGER_AT },
+    { color: 'whiteCream', path: 'M334 174h3v1h-3z M340 174h3v1h-3z', at: SINGER_AT },
+    { color: 'ink', path: 'M326 156h2v22h-2z M322 176h10v2h-10z M325 152h4v4h-4z', at: SINGER_AT },
 
     // Lanes and the gold hit line
     { color: 'laneShadow', path: rectPath(LANE_LEFT, LANE_TOP, LANES_WIDTH, LANE_HEIGHT), alpha: 0.55 },

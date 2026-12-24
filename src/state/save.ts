@@ -11,6 +11,7 @@ import { noodlePlayerLevel, savedPerfectBowls } from '../logic/noodleShop.ts';
 import { pipePlayerLevel } from '../logic/pipeBurst.ts';
 import { firstRentDue } from '../logic/rent.ts';
 import { savedGoodCones, scoopPlayerLevel } from '../logic/scoopShift.ts';
+import { savedPerfectRolls, sushiPlayerLevel } from '../logic/sushiBar.ts';
 import { everyJob, isJobId, noJobs, type Jobs } from '../logic/unlocks.ts';
 import { browserStore, isRecord, readJson, removeKey, writeJson, type KeyValueStore } from './storage.ts';
 
@@ -27,6 +28,12 @@ export interface Position {
 export interface DayWork {
     shifts: number;
     payCents: number;
+}
+
+// What the handyman charges for dragging the player home: the day's pay, and his share of it, in cents.
+export interface HandymanBill {
+    earnedCents: number;
+    feeCents: number;
 }
 
 export interface SaveData {
@@ -46,6 +53,10 @@ export interface SaveData {
     today: Partial<Record<MinigameKey, DayWork>>;
     // Whether the player has seen the message about getting sleepy, which shows on the first night only.
     toldSleepy: boolean;
+    // The first night on the street: the handyman's bill, until the player has read his letter in the morning.
+    handymanBill: HandymanBill | null;
+    // Whether that first bill is paid. After it, the end-of-day screen takes his fee.
+    handymanPaid: boolean;
     // The player's level at Coco's Candy Shop (1-6), kept between visits.
     candyLevel: number;
     // Perfect bags so far toward the next level at Coco's (0-4), kept between visits.
@@ -60,6 +71,9 @@ export interface SaveData {
     // The player's level at GB Eats (1-5), and the tipped plates in a row toward the next one (0-2), kept between visits.
     breakfastLevel: number;
     breakfastTips: number;
+    // The player's level at Bizen (1-5), and the perfect rolls so far toward the next one (0-5), kept between visits.
+    sushiLevel: number;
+    sushiPerfects: number;
     // The player's level at Burst Pipe (1-4), for the handyman's next visit.
     pipeLevel: number;
     // The shifts worked at each shop, which open the next ones, and the shops that have hired the player.
@@ -81,6 +95,8 @@ export function newSave(character: CharacterId = DEFAULT_CHARACTER): SaveData {
         letterRead: false,
         today: {},
         toldSleepy: false,
+        handymanBill: null,
+        handymanPaid: false,
         candyLevel: 1,
         candyPerfects: 0,
         scoopLevel: 1,
@@ -89,6 +105,8 @@ export function newSave(character: CharacterId = DEFAULT_CHARACTER): SaveData {
         noodlePerfects: 0,
         breakfastLevel: 1,
         breakfastTips: 0,
+        sushiLevel: 1,
+        sushiPerfects: 0,
         pipeLevel: 1,
         jobs: noJobs(),
         lastPosition: null
@@ -165,6 +183,12 @@ function readVersion1(stored: Record<string, unknown>): SaveData {
     }
 
     save.toldSleepy = stored.toldSleepy === true;
+    save.handymanPaid = stored.handymanPaid === true;
+
+    const bill = stored.handymanBill;
+    if (isRecord(bill) && isCents(bill.earnedCents) && isCents(bill.feeCents)) {
+        save.handymanBill = { earnedCents: bill.earnedCents, feeCents: bill.feeCents };
+    }
 
     if (typeof stored.candyLevel === 'number') {
         save.candyLevel = playerLevel(stored.candyLevel);
@@ -198,6 +222,14 @@ function readVersion1(stored: Record<string, unknown>): SaveData {
         save.breakfastTips = savedTipsInARow(stored.breakfastTips);
     }
 
+    if (typeof stored.sushiLevel === 'number') {
+        save.sushiLevel = sushiPlayerLevel(stored.sushiLevel);
+    }
+
+    if (typeof stored.sushiPerfects === 'number') {
+        save.sushiPerfects = savedPerfectRolls(stored.sushiPerfects);
+    }
+
     if (typeof stored.pipeLevel === 'number') {
         save.pipeLevel = pipePlayerLevel(stored.pipeLevel);
     }
@@ -226,6 +258,10 @@ function readJobs(stored: unknown): Jobs {
     jobs.hired = Array.isArray(stored.hired) ? stored.hired.filter(isJobId) : [];
 
     return jobs;
+}
+
+function isCents(value: unknown): value is number {
+    return typeof value === 'number' && Number.isInteger(value) && value >= 0;
 }
 
 function isPosition(value: unknown): value is Position {

@@ -2,10 +2,10 @@
 import { describe, expect, it } from 'vitest';
 import { addShift, noJobs } from '../src/logic/unlocks.ts';
 import { endDay } from '../src/state/night.ts';
-import { addPay, countShift } from '../src/state/progress.ts';
+import { addPay, countShift, payHandyman } from '../src/state/progress.ts';
 import { newSave, type SaveData } from '../src/state/save.ts';
 
-const RENT = 50_000;
+const RENT = 25_000;
 const at = (day: number, hours: number) => day * 1440 + hours * 60;
 const [MONDAY, SATURDAY, SUNDAY] = [2, 7, 8];
 
@@ -23,7 +23,7 @@ describe('endDay', () => {
 
         expect(report.weekday).toBe('MONDAY');
         expect(report.shops.map((line) => [line.name, line.shifts, line.payCents, line.locked])).toEqual([
-            ['SOCO', 2, 2500, false], ["COCO'S", 0, 0, true], ['STEAM', 0, 0, true], ['GB EATS', 0, 0, true]
+            ['SOCO', 2, 2500, false], ["COCO'S", 0, 0, true], ['STEAM', 0, 0, true], ['GB EATS', 0, 0, true], ['BIZEN', 0, 0, true]
         ]);
         expect(report.extras.map((line) => [line.name, line.shifts])).toEqual([['GB BUSH', 1], ['MAHAIWE', 0]]);
         expect([report.openingCents, report.lostCents, report.closingCents]).toEqual([700, 0, 3200]);
@@ -52,25 +52,44 @@ describe('endDay', () => {
         expect(endDay(dayWith(MONDAY, 700), false, RENT).save).toMatchObject({ dayMinutes: at(MONDAY + 1, 9), tips: 3200, today: {} });
     });
 
-    it('takes a quarter of the day\'s pay when the player passed out', () => {
-        const { report, save } = endDay(dayWith(MONDAY, 700), true, RENT);
+    it('takes a quarter of the day\'s pay when the player passed out, after the first time', () => {
+        const { report, save } = endDay({ ...dayWith(MONDAY, 700), handymanPaid: true }, true, RENT);
 
         expect([report.lostCents, report.closingCents, save.tips]).toEqual([625, 2575, 2575]);
     });
 
-    it('takes the rent on Sunday night, and counts to the next Sunday after that', () => {
-        const { report, save } = endDay(dayWith(SUNDAY, 60_000), false, RENT);
+    it('takes nothing on the first night on the street, and leaves the bill for the morning', () => {
+        const { report, save } = endDay(dayWith(MONDAY, 700), true, RENT);
 
-        expect(report).toMatchObject({ rent: { kind: 'paid' }, rentCents: RENT, closingCents: 62_500 });
-        expect(save).toMatchObject({ tips: 12_500, weeksPaid: 1, dayMinutes: at(9, 9) });
+        expect([report.lostCents, report.closingCents, save.tips]).toEqual([0, 3200, 3200]);
+        expect(save).toMatchObject({ handymanBill: { earnedCents: 2500, feeCents: 625 }, handymanPaid: false });
+        expect(payHandyman(save)).toMatchObject({ tips: 2575, handymanBill: null, handymanPaid: true });
+    });
+
+    it('takes the rent before the first bill, which never takes more than the player has left', () => {
+        const { report, save } = endDay(dayWith(SUNDAY, 22_600), true, RENT);
+
+        expect(report.rent.kind).toBe('paid');
+        expect([save.tips, payHandyman(save).tips]).toEqual([100, 0]);
+    });
+
+    it('drops the first bill at an eviction, so the letter still comes the next time', () => {
+        expect(endDay(dayWith(SUNDAY, 0), true, RENT).save).toMatchObject({ handymanBill: null, handymanPaid: false });
+    });
+
+    it('takes the rent on Sunday night, and counts to the next Sunday after that', () => {
+        const { report, save } = endDay(dayWith(SUNDAY, 40_000), false, RENT);
+
+        expect(report).toMatchObject({ rent: { kind: 'paid' }, rentCents: RENT, closingCents: 42_500 });
+        expect(save).toMatchObject({ tips: 17_500, weeksPaid: 1, dayMinutes: at(9, 9) });
         expect(endDay({ ...save, dayMinutes: at(9, 22) }, false, RENT).report.rent).toEqual({ kind: 'later', days: 6 });
     });
 
     it('evicts a player who is short on Sunday night, and passing out can be what makes them short', () => {
-        expect(endDay(dayWith(SUNDAY, 40_000), false, RENT).report.rent.kind).toBe('evicted');
-        expect(endDay(dayWith(SUNDAY, 47_500), false, RENT).report.rent.kind).toBe('paid');
+        expect(endDay(dayWith(SUNDAY, 20_000), false, RENT).report.rent.kind).toBe('evicted');
+        expect(endDay(dayWith(SUNDAY, 22_500), false, RENT).report.rent.kind).toBe('paid');
 
-        const { report, save } = endDay({ ...dayWith(SUNDAY, 47_500), candyLevel: 3 }, true, RENT);
+        const { report, save } = endDay({ ...dayWith(SUNDAY, 22_500), candyLevel: 3, handymanPaid: true }, true, RENT);
         expect(report.rent.kind).toBe('evicted');
         expect(save).toMatchObject({ tips: 0, today: {}, letterRead: false, lastPosition: null, dayMinutes: at(MONDAY, 9), candyLevel: 3 });
     });

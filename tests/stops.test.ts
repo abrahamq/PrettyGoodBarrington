@@ -16,9 +16,9 @@ describe('STOPS', () => {
         }
     });
 
-    it('has a minigame only for the stops built so far (phases 3 to 5, Coco\'s in phase 10, and Steam)', () => {
+    it('has a minigame only for the stops built so far (phases 3 to 5, Coco\'s in phase 10, Steam, and Bizen)', () => {
         const playable = STOPS.filter((stop) => stop.minigame !== null).map((stop) => stop.id);
 
-        expect(playable).toEqual(['soco', 'gbeats', 'mahaiwe', 'cocos', 'steam']);
+        expect(playable).toEqual(['soco', 'gbeats', 'mahaiwe', 'bizen', 'cocos', 'steam']);
     });
 });
