@@ -233,6 +233,13 @@ export function playerTextureKey(character: CharacterId): string {
 }
 
 // The frame of a character standing still.
+// Each boy's eyes on his front-facing standing frame, in pixels, to draw him asleep (src/scenes/fallingAsleep.ts).
+export const PLAYER_EYES: Record<CharacterId, readonly (readonly [number, number])[]> = {
+    five: [[6, 11], [9, 11]],
+    eleven: [[5, 9], [10, 9]],
+    fifteen: [[6, 5], [10, 5]]
+};
+
 export function idleFrame(row: PlayerRow): number {
     return PLAYER_ROWS.indexOf(row) * PLAYER_FRAMES_PER_ROW;
 }
@@ -264,7 +271,7 @@ export const JACK = {
 // Townsfolk who walk Main Street on some days of the week (src/map/downtown.ts says which). Like Jack, each exists
 // only as a painted PNG in public/assets/sprites/<key>.png: 16 px wide and up to 26 px tall, feet on the bottom row,
 // with a ground shadow.
-export const TOWNSFOLK_KEYS = ['npc-meghan', 'npc-candice', 'npc-jacob', 'npc-abraham'] as const;
+export const TOWNSFOLK_KEYS = ['npc-meghan', 'npc-candice', 'npc-jacob', 'npc-abraham', 'npc-chris'] as const;
 
 // The two cats in the top left corner of town, a black one sitting and an orange one lying down with its paw over the
 // black cat's tail. One painted PNG of both, exactly as Meghan drew them (36x14), feet on the bottom row over a shadow.
@@ -396,7 +403,8 @@ export const NPC_ART = {
         { color: 'signGreen', path: 'M6 9h1v1h-1z M10 9h1v1h-1z M5 10h7v8h-7z' },
         { color: 'leafLight', path: 'M7 13h3v2h-3z' }
     ]),
-    'npc-confectioner': person({ hair: 'hairBrown', skin: 'skinDeep', neck: 'mulchDark', shirt: 'pink', pants: 'ink' }, [
+    // Coco's owner: an old lady with her silver hair in a bun. The PNG has the bun and rosy cheeks drawn in by hand.
+    'npc-confectioner': person({ hair: 'hairGray', skin: 'skinFair', neck: 'skinLightShade', shirt: 'pink', pants: 'ink' }, [
         { color: 'whiteCream', path: APRON },
         { color: 'pink', path: 'M5 13h7v1h-7z' }
     ]),

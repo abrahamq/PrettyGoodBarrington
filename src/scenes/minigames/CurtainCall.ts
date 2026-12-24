@@ -37,13 +37,15 @@ const LEAD_IN_SEC = 0.5;
 // Where a note's center meets its target's center.
 const HIT_Y = HIT_LINE_Y;
 // A note starts hidden behind the valance and leaves when it reaches the audience.
-const NOTE_TOP_Y = 14;
+const NOTE_TOP_Y = 6;
 const NOTE_BOTTOM_Y = 192;
+// The arrow art is 16 pixels; drawn at twice that so a phone player can read it.
+const ARROW_SCALE = 2;
 // The same time from first sight to the hit line as at 240x160 (68 pixels at 0.07 pixels per ms).
 const NOTE_TRAVEL_MS = 971;
 const SCROLL_PX_PER_MS = (HIT_Y - NOTE_TOP_Y) / NOTE_TRAVEL_MS;
-const SPARKLE_Y = HIT_Y - 2;
-const JUDGMENT_Y = HIT_Y - 35;
+const SPARKLE_Y = HIT_Y - 2 * ARROW_SCALE;
+const JUDGMENT_Y = HIT_Y - 43;
 const BANNER_TOP = 96;
 const LIT_MS = 110;
 const SPARKLE_MS = 160;
@@ -121,11 +123,11 @@ export class CurtainCall extends Scene {
 
         this.add.image(0, 0, TEXTURES.stageBackground).setOrigin(0);
         this.targets = LANES.map((lane) =>
-            this.add.image(laneCenterX(lane), HIT_Y, TEXTURES.targetOff).setAngle(ANGLES[lane]).setDepth(DEPTH.targets));
+            this.add.image(laneCenterX(lane), HIT_Y, TEXTURES.targetOff).setAngle(ANGLES[lane]).setScale(ARROW_SCALE).setDepth(DEPTH.targets));
         this.sparkles = LANES.map((lane) =>
-            this.add.image(laneCenterX(lane), SPARKLE_Y, TEXTURES.sparkle).setDepth(DEPTH.targets).setVisible(false));
+            this.add.image(laneCenterX(lane), SPARKLE_Y, TEXTURES.sparkle).setScale(ARROW_SCALE).setDepth(DEPTH.targets).setVisible(false));
         this.noteImages = this.state.notes.map((note) =>
-            this.add.image(laneCenterX(note.lane), 0, NOTE_TEXTURES[note.lane]).setAngle(ANGLES[note.lane]).setDepth(DEPTH.notes).setVisible(false));
+            this.add.image(laneCenterX(note.lane), 0, NOTE_TEXTURES[note.lane]).setAngle(ANGLES[note.lane]).setScale(ARROW_SCALE).setDepth(DEPTH.notes).setVisible(false));
         this.add.image(0, 0, TEXTURES.stageValance).setOrigin(0).setDepth(DEPTH.valance);
 
         this.addHud();

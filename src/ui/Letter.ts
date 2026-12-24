@@ -1,7 +1,8 @@
-// The landlord's letter: an envelope drops in and opens, the letter rises out of it, and the words write
+// A letter, from the landlord or the handyman: an envelope drops in and opens, the letter rises out of it, and the words write
 // themselves. The first tap or key press shows the whole letter at once; the next one puts it away.
 import { Math as PhaserMath, type GameObjects, type Scene, type Types } from 'phaser';
 import { GAME_HEIGHT, GAME_WIDTH } from '../layout.ts';
+import { DAY_ICON_TEXTURES } from '../art/textures.ts';
 import { colorHex, colorNumber, type ColorName } from '../palette.ts';
 import { Button } from './Button.ts';
 import { FONTS } from './text.ts';
@@ -18,7 +19,19 @@ const LEAVE_MS = 500;
 const ENVELOPE = { x: 98, width: 284, height: 130 };
 const PAPER = { x: 105, y: 16, width: 268, height: 238 };
 const TEXT = { x: 122, y: 38, lineHeight: 16 };
+// A letter with more lines than this starts higher, to stay clear of the button.
+const USUAL_LINES = 11;
+const LIFT_PER_LINE = 10;
+const WRENCH = { x: 344, y: 28 };
 const MIDDLE = GAME_WIDTH / 2;
+
+export interface LetterOptions {
+    lines: string[];
+    // What the button that puts it away says.
+    button: string;
+    // The landlord's letter has a stamp. The handyman's has his wrench.
+    from: 'landlord' | 'handyman';
+}
 
 // 0 before the span, 1 after it, and slowing down toward the end in between.
 function eased([start, end]: number[], ms: number): number {
@@ -27,12 +40,14 @@ function eased([start, end]: number[], ms: number): number {
     return 1 - (1 - part) ** 3;
 }
 
-export class RentLetter {
+export class Letter {
     private readonly scene: Scene;
     private readonly onClose: () => void;
     private readonly blocker: GameObjects.Zone;
     private readonly shade: GameObjects.Rectangle;
     private readonly picture: GameObjects.Graphics;
+    private readonly wrench: GameObjects.Image;
+    private readonly options: LetterOptions;
     private readonly lines: GameObjects.Text[];
     private button?: Button;
     // A short look at the street before the envelope drops.
@@ -41,8 +56,9 @@ export class RentLetter {
     private readonly openedAt = performance.now();
     private leavingMs: number | null = null;
 
-    constructor(scene: Scene, lines: string[], onClose: () => void) {
+    constructor(scene: Scene, options: LetterOptions, onClose: () => void) {
         this.scene = scene;
+        this.options = options;
         this.onClose = onClose;
         // Covers the whole screen, so a tap never reaches the street underneath.
         this.blocker = scene.add.zone(0, 0, GAME_WIDTH, GAME_HEIGHT).setOrigin(0).setDepth(DEPTH).setInteractive();
@@ -54,7 +70,8 @@ export class RentLetter {
         });
         this.shade = scene.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, colorNumber('ink')).setOrigin(0).setDepth(DEPTH).setAlpha(0);
         this.picture = scene.add.graphics().setDepth(DEPTH);
-        this.lines = lines.map((line) =>
+        this.wrench = scene.add.image(WRENCH.x, 0, DAY_ICON_TEXTURES.wrench[0]).setOrigin(0).setDepth(DEPTH).setVisible(false);
+        this.lines = options.lines.map((line) =>
             scene.add.text(TEXT.x, 0, line, { fontFamily: FONTS.dialogue, fontSize: '16px', color: colorHex('ink') }).setDepth(DEPTH).setVisible(false));
         scene.input.keyboard?.on('keydown', this.handleKey);
         scene.events.once('shutdown', () => scene.input.keyboard?.off('keydown', this.handleKey));
@@ -72,7 +89,7 @@ export class RentLetter {
 
         this.elapsedMs += deltaMs;
         if (this.elapsedMs >= READY_MS && !this.button && this.leavingMs === null) {
-            this.button = new Button(this.scene, MIDDLE - 76, 226, 152, 22, '[A] GET TO WORK', 'primary', () => this.press());
+            this.button = new Button(this.scene, MIDDLE - 76, 226, 152, 22, this.options.button, 'primary', () => this.press());
             this.button.setDepth(DEPTH);
         }
         this.draw();
@@ -97,7 +114,7 @@ export class RentLetter {
     private destroy(): void {
         this.scene.input.keyboard?.off('keydown', this.handleKey);
         this.button?.destroy();
-        [this.blocker, this.shade, this.picture, ...this.lines].forEach((part) => part.destroy());
+        [this.blocker, this.shade, this.picture, this.wrench, ...this.lines].forEach((part) => part.destroy());
     }
 
     private draw(): void {
@@ -122,7 +139,8 @@ export class RentLetter {
         }
 
         const written = Math.min(1, Math.max(0, (this.elapsedMs - WRITE[0]) / (WRITE[1] - WRITE[0]))) * this.lines.length;
-        this.lines.forEach((line, i) => line.setVisible(i < written).setY(paperY - PAPER.y + TEXT.y + i * TEXT.lineHeight));
+        const top = paperY - PAPER.y + TEXT.y - Math.max(0, this.lines.length - USUAL_LINES) * LIFT_PER_LINE;
+        this.lines.forEach((line, i) => line.setVisible(i < written).setY(top + i * TEXT.lineHeight));
     }
 
     private rect(color: ColorName, x: number, y: number, width: number, height: number, bottom = Infinity): void {
@@ -168,17 +186,21 @@ export class RentLetter {
             .lineBetween(x + 1, y, MIDDLE, y + 62).lineBetween(MIDDLE, y + 62, x + width - 1, y);
     }
 
-    // The letter, with a stamp. Nothing is drawn below `bottom`, the envelope's edge.
+    // The letter, with its stamp or its wrench. Nothing is drawn below `bottom`, the envelope's edge.
     private drawPaper(y: number, bottom: number): void {
         const { x, width, height } = PAPER;
         this.rect('ink', x + 2, y + 2, width, height, bottom);
         this.rect('ink', x, y, width, height, bottom);
         this.rect('whiteCream', x + 1, y + 1, width - 2, height - 2, bottom);
 
+        if (this.options.from === 'handyman') {
+            this.wrench.setVisible(y + 12 < bottom).setY(y + 12).setCrop(0, 0, 12, Math.min(12, bottom - y - 12));
+            return;
+        }
+
         this.rect('red', 340, y + 10, 20, 24, bottom);
         this.rect('gold', 342, y + 12, 16, 20, bottom);
         this.rect('sky', 342, y + 12, 16, 8, bottom);
         this.rect('mountainNear', 345, y + 19, 10, 7, bottom);
         this.rect('grassDark', 342, y + 25, 16, 7, bottom);
-    }
-}
+    }}
