@@ -1,12 +1,12 @@
 // The end-of-day screen, over the dark street: each business with its shifts and pay, one at a time, then the rent
-// and the total. On rent night the rent comes off the total, or the player is evicted. The first tap or key press
+// and the total. If the handyman dragged the player home, his fee comes off the total. On rent night the rent comes off the total, or the player is evicted. The first tap or key press
 // shows everything at once; the next one goes on to the morning. The numbers come from src/state/night.ts.
 import { Display, Scene, type GameObjects } from 'phaser';
 import { DAY_ICON_TEXTURES } from '../art/textures.ts';
 import { GAME_HEIGHT, GAME_WIDTH } from '../layout.ts';
 import { formatDollars } from '../logic/money.ts';
 import { shortDollars } from '../logic/rent.ts';
-import { colorNumber, type ColorName } from '../palette.ts';
+import { colorHex, colorNumber, type ColorName } from '../palette.ts';
 import type { DayLine, DayReport } from '../state/night.ts';
 import { Button } from '../ui/Button.ts';
 import { Panel } from '../ui/Panel.ts';
@@ -32,6 +32,7 @@ const ROW_GAP = 500;
 const EXTRAS_AT = 2800;
 const FIRST_EXTRA = 3100;
 const COUNT_MS = 1100;
+const FEE_MS = 1000;
 const FADE_MS = 500;
 
 function part([start, end]: number[], ms: number): number {
@@ -74,20 +75,25 @@ export class DayEnd extends Scene {
         // The panel slides up into view; the dark cover and the stars stay.
         this.steps.push((ms) => this.cameras.main.setScroll(0, -Math.round(280 * (1 - smooth(part(SLIDE, ms))))));
 
-        const passedOut = report.lostCents > 0;
-        // A night on the street and the handyman's visit each add a row, so the rows move closer together.
-        const rowHeight = [19, 16, 15][Number(passedOut) + Number(report.extras.length > 2)];
+        // The first night on the street is free here: the handyman's letter takes the money in the morning.
+        const hasFee = report.lostCents > 0;
+        // The handyman's fee and the handyman's visit each add a row, so the rows move closer together.
+        const rowHeight = [19, 16, 14][Number(hasFee) + Number(report.extras.length > 2)];
         const extrasDoneAt = FIRST_EXTRA + report.extras.length * ROW_GAP;
         const extrasY = PANEL.y + 38 + report.shops.length * rowHeight;
         report.shops.forEach((line, i) => this.addRow(line, PANEL.y + 37 + i * rowHeight, FIRST_ROW + i * ROW_GAP));
         this.addExtrasHeader(extrasY);
         report.extras.forEach((line, i) => this.addRow(line, extrasY + 16 + i * rowHeight, FIRST_EXTRA + i * ROW_GAP));
-        if (passedOut) {
+        const totals = this.addTotals(extrasDoneAt + 200);
+        if (hasFee) {
             const y = extrasY + 16 + report.extras.length * rowHeight;
-            this.showAt(extrasDoneAt, addPixelText(this, LEFT + 24, y, 'PASSED OUT', 'red'), this.addRight(y, `-${formatDollars(report.lostCents)}`, 'red'));
+            this.showAt(
+                totals.feeAt,
+                this.add.image(LEFT + 8, y + 4, DAY_ICON_TEXTURES.wrench[0]),
+                addPixelText(this, LEFT + 24, y, "HANDY MAN'S FEE", 'red'),
+                this.addRight(y, `-${formatDollars(report.lostCents)}`, 'red')
+            );
         }
-
-        this.addTotals(extrasDoneAt + (passedOut ? 600 : 200));
         this.setUpInput();
         this.steps.forEach((step) => step(0));
     }
@@ -191,13 +197,16 @@ export class DayEnd extends Scene {
         );
     }
 
-    // The rent, then the total. On rent night, the total stops for a moment before the rent comes off it.
-    private addTotals(atMs: number): void {
-        const { rent, rentCents, openingCents, closingCents } = this.report;
+    // The rent, then the total counting up. It stops for a moment before the handyman's fee comes off it, and again
+    // before the rent does on rent night. Gives the moment for the fee's row.
+    private addTotals(atMs: number): { feeAt: number } {
+        const { rent, rentCents, openingCents, lostCents, closingCents } = this.report;
         const y = PANEL.y + 178;
         const totalAt = atMs + 600;
         const countedMs = totalAt + 100 + COUNT_MS;
-        const settleMs = countedMs + 700;
+        const feeAt = countedMs + 400;
+        const feeTakenMs = lostCents > 0 ? feeAt + 400 + FEE_MS : countedMs;
+        const settleMs = feeTakenMs + 700;
         const label = addPixelText(this, LEFT, y, '', 'ink');
         const amount = this.addRight(y, shortDollars(rentCents), 'red');
         this.showAt(atMs, this.add.rectangle(LEFT, y - 10, 276, 2, colorNumber('wood')).setOrigin(0), label, amount);
@@ -208,18 +217,22 @@ export class DayEnd extends Scene {
         const due = rent.kind !== 'later' ? 'RENT DUE TONIGHT:' : `RENT DUE IN ${rent.days} ${rent.days === 1 ? 'DAY' : 'DAYS'}:`;
         this.steps.push((ms) => {
             const paid = rent.kind === 'paid' && ms >= settleMs;
-            const counted = openingCents + (closingCents - openingCents) * smooth(part([totalAt + 100, countedMs], ms));
+            const earned = openingCents + (closingCents + lostCents - openingCents) * smooth(part([totalAt + 100, countedMs], ms));
+            const fee = lostCents * smooth(part([feeTakenMs - FEE_MS, feeTakenMs], ms));
             const taken = rent.kind === 'paid' ? rentCents * smooth(part([settleMs, settleMs + 800], ms)) : 0;
 
             label.setText(paid ? 'RENT PAID:' : due);
             this.setRight(amount, `${paid ? '-' : ''}${shortDollars(rentCents)}`);
-            this.setRight(total, formatDollars(Math.round(counted - taken)), 16);
+            this.setRight(total, formatDollars(Math.round(earned - fee - taken)), 16);
+            total.setColor(colorHex(fee > 0 && ms < feeTakenMs ? 'red' : 'teal'));
         });
 
         if (rent.kind === 'evicted') {
             this.addEvictedStamp(settleMs);
         }
-        this.readyMs = rent.kind === 'later' ? countedMs + 200 : settleMs + 1000;
+        this.readyMs = rent.kind === 'later' ? feeTakenMs + 200 : settleMs + 1000;
+
+        return { feeAt };
     }
 
     private addEvictedStamp(atMs: number): void {
