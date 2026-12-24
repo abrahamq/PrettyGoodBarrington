@@ -18,6 +18,10 @@ describe('isInTown', () => {
         expect(Object.keys(HANDYMAN_NEXT_VISIT)).toEqual(days);
     });
 
+    it('brings Jack to mow on Mondays, Wednesdays and Fridays', () => {
+        expect(WEEK.filter((day) => isInTown('npc-jack', day))).toEqual(['MON', 'WED', 'FRI']);
+    });
+
     it('brings the townsfolk on their two days each', () => {
         expect(WEEK.filter((day) => isInTown('npc-jacob', day))).toEqual(['MON', 'TUE']);
         expect(WEEK.filter((day) => isInTown('npc-candice', day))).toEqual(['WED', 'SUN']);
@@ -26,7 +30,7 @@ describe('isInTown', () => {
     });
 
     it('keeps everyone else in town all week', () => {
-        expect(WEEK.every((day) => isInTown('npc-jack', day))).toBe(true);
+        expect(WEEK.every((day) => isInTown('npc-local', day))).toBe(true);
     });
 });
 
