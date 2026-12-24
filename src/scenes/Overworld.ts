@@ -20,7 +20,7 @@ import { fitsBeforeBed, isFirstFriday, isPassOutTime, isSleepy } from '../logic/
 import {
     DIRECTIONS, directionBetween, findPath, isWalkable, neighbor, sameTile, type Direction, type Tile
 } from '../logic/grid.ts';
-import { isJobId, markHired, shopTalk } from '../logic/unlocks.ts';
+import { isJobId, markHired, nextShopTalk, shopTalk } from '../logic/unlocks.ts';
 import { shortDollars } from '../logic/rent.ts';
 import { HOME_WINDOW, MAP_KEY } from '../map/files.ts';
 import { interactableAt, readMap, withOnly, zoneLabelAt, type Interactable, type MapInfo, type TiledMap } from '../map/tiled.ts';
@@ -519,18 +519,22 @@ export class Overworld extends Scene {
         if (script.kind === 'playable') {
             // Only the Mahaiwe's line names its pay.
             const pay = shortDollars(CURTAIN_CALL_PAY);
-            const lines = (result.passed ? script.win : script.lose).map((line) => fillNames(line).replace('{pay}', pay));
+            const good = result.passed || result.goodEarlier === true;
+            const next = (result.finished || result.goodEarlier) && isJobId(result.stopId) ? nextShopTalk(this.save.jobs, result.stopId, good) : null;
+            const lines = (next ?? (good ? script.win : script.lose)).map((line) => fillNames(line).replace('{pay}', pay));
             this.ui.showDialogue({ speaker: script.speaker, paragraphs: lines });
         }
     }
 
-    // Quitting gets no line. The line at Coco's, Steam, Baba Louie's and Bizen names the pay.
+    // Quitting gets no line. Until the next shop has hired the player, the line points there. After that, the line at
+    // Coco's, Steam, Baba Louie's and Bizen names the pay.
     private showShopPayLine(stopId: 'cocos' | 'steam' | 'baba' | 'bizen', result: CandyShopResult | NoodleShopResult | PizzaShopResult | SushiBarResult): void {
         const script = STOP_SCRIPTS[stopId];
 
         if (result.finished && script.kind === 'playable') {
+            const next = nextShopTalk(this.save.jobs, stopId, 'good' in result && result.good);
             const pay = `$${(result.payCents / 100).toFixed(2)}`;
-            this.ui.showDialogue({ speaker: script.speaker, paragraphs: script.win.map((line) => fillNames(line).replace('{pay}', pay)) });
+            this.ui.showDialogue({ speaker: script.speaker, paragraphs: (next ?? script.win).map((line) => fillNames(line).replace('{pay}', pay)) });
         }
     }
 
