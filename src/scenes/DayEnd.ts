@@ -237,16 +237,14 @@ export class DayEnd extends Scene {
 
     private addEvictedStamp(atMs: number): void {
         const middle = GAME_WIDTH / 2;
-        const y = PANEL.y + 66;
-        const lines = ["YOU CAN'T PAY THE RENT.", 'YOU KEEP YOUR LEVELS AND JOBS.'];
+        const y = PANEL.y + 80;
 
         this.showAt(
             atMs,
-            this.add.rectangle(middle - 134, y, 268, 84, colorNumber('ink')).setOrigin(0),
-            this.add.rectangle(middle - 132, y + 2, 264, 80, colorNumber('red')).setOrigin(0),
-            this.add.rectangle(middle - 130, y + 4, 260, 76, colorNumber('whiteCream')).setOrigin(0),
-            addPixelText(this, centeredX('EVICTED!', middle, 24), y + 14, 'EVICTED!', 'red', 24),
-            ...lines.map((line, i) => addPixelText(this, centeredX(line, middle), y + 48 + i * 14, line, 'ink'))
+            this.add.rectangle(middle - 134, y, 268, 56, colorNumber('ink')).setOrigin(0),
+            this.add.rectangle(middle - 132, y + 2, 264, 52, colorNumber('red')).setOrigin(0),
+            this.add.rectangle(middle - 130, y + 4, 260, 48, colorNumber('whiteCream')).setOrigin(0),
+            addPixelText(this, centeredX('EVICTED!', middle, 24), y + 16, 'EVICTED!', 'red', 24)
         );
     }
 }
