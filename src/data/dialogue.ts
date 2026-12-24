@@ -185,9 +185,9 @@ const PIPE_EMERGENCY = [
 ];
 
 const HOUSE_CLEAROUT = [
-    'Hey. You any good at puzzles?',
-    "I've got a whole house to clear out and one truck. Everything has to fit. The dolls come too. Don't ask.",
-    'Pack it in under the red line. Anything over it falls off when I hit the gas. You in?'
+    'Hey, wanna make a buck and help me out?',
+    'I need to clear all this trash ASAP.',
+    'Pack it in under the red line. Anything over it falls off when I hit the gas. Got it?'
 ];
 
 export const SIDE_GAME_SCRIPTS: Record<SideGameId, SideGameScript> = {

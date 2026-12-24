@@ -6,7 +6,7 @@ Choices for `src/scenes/minigames/PackTruck.ts`. Choices for the whole game are 
 
 1. **He is in town on Saturdays and Sundays,** by the cab of his truck. Meghan drew his sprite (`npc-junkman.png`), and the truck was drawn from her photos.
 2. **One try a day, and it takes 30 game minutes,** like the other extras.
-3. **His lines and his name, JUNK GUY, are drafts.** They are in `src/data/dialogue.ts`.
+3. **He says the same three lines on every visit.** Meghan wrote them and approved the rest of his lines (`src/data/dialogue.ts`).
 
 ## Pack the Truck (2026-12-24, decided with Meghan)
 
