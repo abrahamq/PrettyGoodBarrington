@@ -44,12 +44,12 @@ const ICON_GAP = 12;
 // The title strip of each board: a color from the place itself, and its icon from the end-of-day screen.
 const LOOKS: Record<BoardId, { fill: ColorName; text: ColorName; icon: string }> = {
     money: { fill: 'signGreen', text: 'cream', icon: 'day-coin' },
-    soco: { fill: 'mintWainscot', text: 'ink', icon: DAY_ICON_TEXTURES.cone[0] },
-    cocos: { fill: 'pink', text: 'ink', icon: DAY_ICON_TEXTURES.lollipop[0] },
+    soco: { fill: 'facadeTan', text: 'ink', icon: DAY_ICON_TEXTURES.cone[0] },
+    cocos: { fill: 'mintWainscot', text: 'ink', icon: DAY_ICON_TEXTURES.lollipop[0] },
     steam: { fill: 'steamOrange', text: 'ink', icon: DAY_ICON_TEXTURES.bowl[0] },
     baba: { fill: 'diningWall', text: 'cream', icon: DAY_ICON_TEXTURES.pizza[0] },
     gbeats: { fill: 'shingleBlack', text: 'cream', icon: DAY_ICON_TEXTURES.friedEgg[0] },
-    bizen: { fill: 'bizenRed', text: 'whiteCream', icon: DAY_ICON_TEXTURES.sushi[0] },
+    bizen: { fill: 'bizenRedMid', text: 'whiteCream', icon: DAY_ICON_TEXTURES.sushi[0] },
     mahaiwe: { fill: 'stageFrame', text: 'ink', icon: DAY_ICON_TEXTURES.note[0] },
     bush: { fill: 'leafLight', text: 'ink', icon: DAY_ICON_TEXTURES.clippers[0] },
     pipe: { fill: 'carBlue', text: 'whiteCream', icon: DAY_ICON_TEXTURES.wrench[0] },
