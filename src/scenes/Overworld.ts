@@ -6,7 +6,7 @@
 import { Scene, type GameObjects, type Input, type Tilemaps } from 'phaser';
 import { JACK, idleFrame, playerTextureKey, walkAnimationKey } from '../art/people.ts';
 import { TEXTURES } from '../art/textures.ts';
-import { BEDTIME, FIRST_FRIDAY_LINES, HANDYMAN_NEXT_VISIT, LINES, PLAYED_TODAY, RENT_SCRIPT, SIDE_GAME_SCRIPTS, STOP_SCRIPTS, fillNames, type SideGameScript } from '../data/dialogue.ts';
+import { BEDTIME, FIRST_FRIDAY_LINES, HANDYMAN_NEXT_VISIT, LINES, PLAYED_TODAY, RENT_SCRIPT, SIDE_GAME_SCRIPTS, STOP_SCRIPTS, fillNames, lineForTalk, type SideGameScript } from '../data/dialogue.ts';
 import { CURTAIN_CALL_PAY } from '../data/extrasPay.ts';
 import { isMinigameKey, isOnceADay, shiftGameMinutes } from '../data/shiftTimes.ts';
 import { HOUSING } from '../data/housing.ts';
@@ -54,6 +54,8 @@ const STEP_MS = 200;
 const SAVE_EVERY_GAME_MINUTES = 5;
 const ACTION_KEYS = ['Space', 'Enter', 'NumpadEnter', 'KeyZ'];
 const FACING_KEY = 'overworldFacing';
+// How many times the player has talked to each street NPC, by dialogue id, so their lines take turns.
+const TALKS_KEY = 'overworldTalks';
 const BUBBLE_SHOWN_KEY = 'sleepyBubbleShown';
 
 // Characters are taller than a tile, so a head covers part of the tile above. The player and the NPCs share the
@@ -125,6 +127,7 @@ export class Overworld extends Scene {
             saveGame(this.save);
         }
 
+        // Read again each time the street opens, so the people with schedules (src/data/schedules.ts) come and go.
         const today = weekdayName(this.save.dayMinutes);
         this.info = withOnly(readMap(this.cache.tilemap.get(MAP_KEY).data as TiledMap), (npc) => isInTown(npc, today));
         this.drawMap();
@@ -388,8 +391,12 @@ export class Overworld extends Scene {
         }
 
         const line = item.dialogueId ? LINES[item.dialogueId] : undefined;
-        if (line) {
-            this.ui.showDialogue({ speaker: line.speaker, paragraphs: line.text.map(fillNames) });
+        if (line && item.dialogueId) {
+            // Each talk shows the next of their lines.
+            const talks = (this.registry.get(TALKS_KEY) as Record<string, number> | undefined) ?? {};
+            const count = talks[item.dialogueId] ?? 0;
+            this.registry.set(TALKS_KEY, { ...talks, [item.dialogueId]: count + 1 });
+            this.ui.showDialogue({ speaker: line.speaker, paragraphs: [fillNames(lineForTalk(line.text, count))] });
         }
     }
 
@@ -794,8 +801,9 @@ export class Overworld extends Scene {
 
             // Jack's PNG holds two frames; he shows the first.
             const frame = item.npc === JACK.key ? 0 : undefined;
-            const y = (item.row + item.height) * TILE_SIZE;
-            this.add.image(item.centerX, y, item.npc, frame).setOrigin(0.5, 1).setDepth(this.characterDepth(y));
+            const y = (item.row + item.height) * TILE_SIZE + (item.drawOffsetY ?? 0);
+            const x = item.centerX + (item.drawOffsetX ?? 0);
+            this.add.image(x, y, item.npc, frame).setOrigin(0.5, 1).setDepth(this.characterDepth(y));
         }
     }
 

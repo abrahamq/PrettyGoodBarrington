@@ -18,6 +18,13 @@ describe('isInTown', () => {
         expect(Object.keys(HANDYMAN_NEXT_VISIT)).toEqual(days);
     });
 
+    it('brings the townsfolk on their two days each', () => {
+        expect(WEEK.filter((day) => isInTown('npc-jacob', day))).toEqual(['MON', 'TUE']);
+        expect(WEEK.filter((day) => isInTown('npc-candice', day))).toEqual(['WED', 'SUN']);
+        expect(WEEK.filter((day) => isInTown('npc-meghan', day))).toEqual(['FRI', 'SAT']);
+        expect(WEEK.filter((day) => isInTown('npc-abraham', day))).toEqual(['FRI', 'SAT']);
+    });
+
     it('keeps everyone else in town all week', () => {
         expect(WEEK.every((day) => isInTown('npc-jack', day))).toBe(true);
     });
@@ -31,7 +38,9 @@ describe('withOnly', () => {
 
         expect(isWalkable(without.grid, SPOT)).toBe(true);
         expect(interactableAt(without, SPOT)).toBeUndefined();
-        expect(without.interactables).toHaveLength(info.interactables.length - 1);
+        const away = info.interactables.filter((item) => item.kind === 'npc' && item.npc !== undefined && !isInTown(item.npc, 'MON'));
+        expect(away.map((item) => item.npc).sort()).toEqual(['npc-abraham', 'npc-candice', 'npc-handyman', 'npc-meghan']);
+        expect(without.interactables).toHaveLength(info.interactables.length - away.length);
         expect(isWalkable(info.grid, SPOT)).toBe(false);
     });
 

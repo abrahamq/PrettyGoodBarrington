@@ -3,7 +3,11 @@
 export type Weekday = 'MON' | 'TUE' | 'WED' | 'THU' | 'FRI' | 'SAT' | 'SUN';
 
 const DAYS_IN_TOWN: Record<string, readonly Weekday[]> = {
-    'npc-handyman': ['TUE', 'THU']
+    'npc-handyman': ['TUE', 'THU'],
+    'npc-jacob': ['MON', 'TUE'],
+    'npc-candice': ['WED', 'SUN'],
+    'npc-meghan': ['FRI', 'SAT'],
+    'npc-abraham': ['FRI', 'SAT']
 };
 
 export function isInTown(npc: string, weekday: string): boolean {

@@ -11,7 +11,7 @@
   "tilewidth": 16,
   "tileheight": 16,
   "nextlayerid": 7,
-  "nextobjectid": 33,
+  "nextobjectid": 39,
   "tilesets": [
     {
       "firstgid": 1,
@@ -2278,6 +2278,154 @@
         },
         {
           "id": 24,
+          "name": "npc-cats",
+          "type": "npc",
+          "x": 32,
+          "y": 48,
+          "width": 32,
+          "height": 16,
+          "rotation": 0,
+          "visible": true,
+          "properties": [
+            {
+              "name": "npc",
+              "type": "string",
+              "value": "npc-cats"
+            },
+            {
+              "name": "dialogueId",
+              "type": "string",
+              "value": "cat"
+            }
+          ]
+        },
+        {
+          "id": 25,
+          "name": "npc-shepherd",
+          "type": "npc",
+          "x": 448,
+          "y": 272,
+          "width": 16,
+          "height": 16,
+          "rotation": 0,
+          "visible": true,
+          "properties": [
+            {
+              "name": "npc",
+              "type": "string",
+              "value": "npc-shepherd"
+            },
+            {
+              "name": "dialogueId",
+              "type": "string",
+              "value": "shepherd"
+            },
+            {
+              "name": "drawOffsetX",
+              "type": "string",
+              "value": "-8"
+            },
+            {
+              "name": "drawOffsetY",
+              "type": "string",
+              "value": "-4"
+            }
+          ]
+        },
+        {
+          "id": 26,
+          "name": "npc-jacob",
+          "type": "npc",
+          "x": 704,
+          "y": 256,
+          "width": 16,
+          "height": 16,
+          "rotation": 0,
+          "visible": true,
+          "properties": [
+            {
+              "name": "npc",
+              "type": "string",
+              "value": "npc-jacob"
+            },
+            {
+              "name": "dialogueId",
+              "type": "string",
+              "value": "jacob"
+            }
+          ]
+        },
+        {
+          "id": 27,
+          "name": "npc-candice",
+          "type": "npc",
+          "x": 528,
+          "y": 208,
+          "width": 16,
+          "height": 16,
+          "rotation": 0,
+          "visible": true,
+          "properties": [
+            {
+              "name": "npc",
+              "type": "string",
+              "value": "npc-candice"
+            },
+            {
+              "name": "dialogueId",
+              "type": "string",
+              "value": "candice"
+            }
+          ]
+        },
+        {
+          "id": 28,
+          "name": "npc-meghan",
+          "type": "npc",
+          "x": 208,
+          "y": 80,
+          "width": 16,
+          "height": 16,
+          "rotation": 0,
+          "visible": true,
+          "properties": [
+            {
+              "name": "npc",
+              "type": "string",
+              "value": "npc-meghan"
+            },
+            {
+              "name": "dialogueId",
+              "type": "string",
+              "value": "meghan"
+            }
+          ]
+        },
+        {
+          "id": 29,
+          "name": "npc-abraham",
+          "type": "npc",
+          "x": 224,
+          "y": 80,
+          "width": 16,
+          "height": 16,
+          "rotation": 0,
+          "visible": true,
+          "properties": [
+            {
+              "name": "npc",
+              "type": "string",
+              "value": "npc-abraham"
+            },
+            {
+              "name": "dialogueId",
+              "type": "string",
+              "value": "abraham"
+            }
+          ]
+        },
+        {
+          "id": 30,
           "name": "npc-handyman",
           "type": "npc",
           "x": 672,
@@ -2300,7 +2448,7 @@
           ]
         },
         {
-          "id": 25,
+          "id": 31,
           "name": "start",
           "type": "spawn",
           "x": 560,
@@ -2311,7 +2459,7 @@
           "visible": true
         },
         {
-          "id": 26,
+          "id": 32,
           "name": "gb-hedge",
           "type": "sign",
           "x": 816,
@@ -2329,7 +2477,7 @@
           ]
         },
         {
-          "id": 27,
+          "id": 33,
           "name": "npc-jack",
           "type": "npc",
           "x": 928,
@@ -2364,7 +2512,7 @@
       "visible": true,
       "objects": [
         {
-          "id": 28,
+          "id": 34,
           "name": "RAILROAD ST",
           "type": "zone",
           "x": 208,
@@ -2375,7 +2523,7 @@
           "visible": true
         },
         {
-          "id": 29,
+          "id": 35,
           "name": "CASTLE ST",
           "type": "zone",
           "x": 0,
@@ -2386,7 +2534,7 @@
           "visible": true
         },
         {
-          "id": 30,
+          "id": 36,
           "name": "BRIDGE ST",
           "type": "zone",
           "x": 736,
@@ -2397,7 +2545,7 @@
           "visible": true
         },
         {
-          "id": 31,
+          "id": 37,
           "name": "RIVER WALK",
           "type": "zone",
           "x": 0,
@@ -2408,7 +2556,7 @@
           "visible": true
         },
         {
-          "id": 32,
+          "id": 38,
           "name": "MAIN ST",
           "type": "zone",
           "x": 0,

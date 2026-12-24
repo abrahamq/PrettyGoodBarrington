@@ -103,6 +103,9 @@ export interface Interactable {
     home?: boolean;
     npc?: string;
     facing?: string;
+    // Where its sprite is drawn, in pixels from the usual spot. It still stands on (and blocks) its own tile.
+    drawOffsetX?: number;
+    drawOffsetY?: number;
 }
 
 export interface Zone {
@@ -236,6 +239,12 @@ function toInteractable(object: TiledObject, tileSize: number): Interactable {
     const sideGameId = propertyOf(object, 'sideGameId');
     if (isSideGameId(sideGameId)) {
         item.sideGameId = sideGameId;
+    }
+    for (const key of ['drawOffsetX', 'drawOffsetY'] as const) {
+        const offset = Number(propertyOf(object, key));
+        if (Number.isFinite(offset) && offset !== 0) {
+            item[key] = offset;
+        }
     }
     if (propertyOf(object, 'home') === 'true') {
         item.home = true;
