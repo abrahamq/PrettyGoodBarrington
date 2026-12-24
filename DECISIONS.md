@@ -351,7 +351,7 @@ A day took about 14 real minutes, so players could get bored before the week was
 
 1. **The order is now SoCo, Coco's, Steam, GB Eats, Bizen.** Two shifts at GB Eats with at least 6 tipped plates each open it. The sushi chef has a different "no" after each shop before his.
 2. **His first-Friday line** is now "Those New Yorkers, they love their sushi."
-3. **The end-of-day screen lists five shops, so it is now almost as big as the screen.** Its rows spread out to fill the space, with room for a sixth shop. The [A] NEXT DAY and [A] START OVER buttons are gone: a tap or key press goes on, and a small arrow blinks when it is ready.
+3. **The end-of-day screen lists five shops, so it is now almost as big as the screen.** Its rows spread out to fill the space, with room for a sixth shop. The [A] NEXT DAY and [A] START OVER buttons are gone: a tap or key press goes on.
 4. **Save version stays 1.** New fields: `sushiLevel` and `sushiPerfects`. A save from before shops could be locked has Bizen open too. Shifts at GB Eats from before this were not counted, so they do not help to open it.
 
 ## Previews have every shop open (2026-12-24, at Meghan's request)

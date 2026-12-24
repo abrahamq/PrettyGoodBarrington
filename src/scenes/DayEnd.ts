@@ -2,7 +2,7 @@
 // and the total. If the handyman dragged the player home, his fee comes off the total. On rent night the rent comes off the total, or the player is evicted. The first tap or key press
 // shows everything at once; the next one goes on to the morning. The numbers come from src/state/night.ts.
 import { Display, Scene, type GameObjects } from 'phaser';
-import { DAY_ICON_TEXTURES, TEXTURES } from '../art/textures.ts';
+import { DAY_ICON_TEXTURES } from '../art/textures.ts';
 import { GAME_HEIGHT, GAME_WIDTH } from '../layout.ts';
 import { formatDollars } from '../logic/money.ts';
 import { shortDollars } from '../logic/rent.ts';
@@ -51,7 +51,6 @@ export class DayEnd extends Scene {
     private morning!: object;
     private elapsedMs = 0;
     private leaving = false;
-    private more!: GameObjects.Image;
     // Each one draws a part of the screen as it stands at a moment.
     private steps: ((ms: number) => void)[] = [];
     private readyMs = 0;
@@ -98,7 +97,6 @@ export class DayEnd extends Scene {
                 this.addRight(y, `-${formatDollars(report.lostCents)}`, 'red')
             );
         }
-        this.more = this.add.image(GAME_WIDTH / 2, PANEL.y + 246, TEXTURES.more).setVisible(false);
         this.setUpInput();
         this.steps.forEach((step) => step(0));
     }
@@ -110,8 +108,6 @@ export class DayEnd extends Scene {
 
         this.elapsedMs += deltaMs;
         this.steps.forEach((step) => step(this.elapsedMs));
-        // The same small arrow as in the dialogue box: a tap goes on.
-        this.more.setVisible(this.elapsedMs >= this.readyMs && this.elapsedMs % 900 < 600);
     }
 
     private setUpInput(): void {
