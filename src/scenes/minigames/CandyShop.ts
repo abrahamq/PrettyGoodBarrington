@@ -3,6 +3,7 @@
 // Fill the bag: tap a jar; or move the cursor with the arrow keys and press A, Space, Enter, or Z. A tap while the
 // order shows hides it.
 // Quit: tap [B] QUIT, or press Escape, Backspace, X, or B.
+// Before the first shift worked to the end, a practice comes first (src/logic/candyTutorial.ts); SKIP leaves it.
 // The level the player ends on goes back to the Overworld, which saves it for the next visit.
 import { Scene, type GameObjects, type Input } from 'phaser';
 import {
@@ -18,6 +19,7 @@ import {
     bubbleOpacity, moveCursor, newCandyShop, tapJar, timeLeftMs, updateCandyShop, type CandyShopState, type Customer, type CursorMove,
     type Outcome
 } from '../../logic/candyShop.ts';
+import { callNewYorker, newPracticeShop, nextCandyStep, practiceTap, updatePracticeShop } from '../../logic/candyTutorial.ts';
 import { dayKind } from '../../logic/day.ts';
 import { colorHex, colorNumber, type ColorName } from '../../palette.ts';
 import type { CandyShopResult } from '../../state/progress.ts';
@@ -25,6 +27,7 @@ import { bankPay, currentSave } from '../../state/session.ts';
 import { Button } from '../../ui/Button.ts';
 import { addWeekday } from '../../ui/WeekdayLabel.ts';
 import { Panel } from '../../ui/Panel.ts';
+import { floatText } from '../../ui/Popup.ts';
 import { addPixelText, centeredX, pixelTextWidth } from '../../ui/text.ts';
 
 interface CandyShopData {
@@ -32,6 +35,7 @@ interface CandyShopData {
     level?: number;
     // Perfect bags so far toward the next level (0-4). Defaults to 0.
     progress?: number;
+    skipTutorial?: boolean;
 }
 
 const DEPTH = { glow: 1, customer: 2, flight: 3, bag: 4, badge: 5, cursor: 6, hud: 10, bubble: 11, end: 30 };
@@ -67,6 +71,10 @@ const HUD = { x: 6, y: 4, width: 228, height: 34 };
 const SHIFT = { x: GAME_WIDTH - 6 - 112, y: 4, width: 112, height: 46 };
 const QUIT_BUTTON = { x: GAME_WIDTH - 8 - 80, y: GAME_HEIGHT - 8 - 26, width: 80, height: 26 };
 
+const SKIP_BUTTON = { x: QUIT_BUTTON.x - 6 - 60, y: QUIT_BUTTON.y, width: 60, height: 26 };
+// The practice's words, on the front of the counter.
+const NOTE = { x: 8, y: 224, width: 300, height: 38 };
+
 const OUTCOME_COLORS: Record<Outcome, ColorName> = { perfect: 'teal', ok: 'amber', upset: 'red' };
 const MOODS: Record<Outcome, Mood> = { perfect: 'happy', ok: 'neutral', upset: 'upset' };
 
@@ -76,6 +84,9 @@ function dollars(cents: number): string {
 
 export class CandyShop extends Scene {
     private state!: CandyShopState;
+    private saved = { level: 1, perfects: 0 };
+    // The practice bags; null in a shift.
+    private tutorial: { skip: Button; wrong: boolean; panel: Panel; lines: GameObjects.Text[] } | null = null;
     private ended = false;
     private shiftOver = false;
     private leaving = false;
@@ -108,7 +119,9 @@ export class CandyShop extends Scene {
     }
 
     create(data: CandyShopData): void {
-        this.state = newCandyShop(data?.level ?? 1, Date.now() | 0, data?.progress ?? 0, dayKind(currentSave(this).dayMinutes));
+        this.saved = { level: data?.level ?? 1, perfects: data?.progress ?? 0 };
+        this.state = this.newShift();
+        this.tutorial = null;
         this.lookSeed = (Date.now() * 7) | 0;
         this.ended = false;
         this.shiftOver = false;
@@ -142,6 +155,10 @@ export class CandyShop extends Scene {
         this.result = this.add.container(0, 0).setDepth(DEPTH.bubble);
         new Button(this, QUIT_BUTTON.x, QUIT_BUTTON.y, QUIT_BUTTON.width, QUIT_BUTTON.height, '[B] QUIT', 'secondary', () => this.quit());
 
+        if (!data?.skipTutorial && !currentSave(this).jobs.worked.cocos?.shifts) {
+            this.startTutorial();
+        }
+
         this.input.keyboard?.on('keydown', this.handleKey);
         this.input.on('pointerdown', this.handleTap);
         this.events.once('shutdown', () => {
@@ -157,12 +174,18 @@ export class CandyShop extends Scene {
             return;
         }
 
+        const delta = Math.min(deltaMs, MAX_FRAME_MS);
         const before = this.state;
-        this.state = updateCandyShop(this.state, Math.min(deltaMs, MAX_FRAME_MS));
+        if (!this.tutorial) {
+            this.state = updateCandyShop(this.state, delta);
+        } else {
+            this.state = updatePracticeShop(this.state, delta);
+        }
         if (this.state.phase === 'result' && before.phase !== 'result') {
             this.showResult();
         }
         this.render();
+        this.guideTutorial();
 
         if (this.state.phase === 'done') {
             this.end();
@@ -212,7 +235,13 @@ export class CandyShop extends Scene {
     };
 
     private throwFrom(jar: number): void {
-        this.state = tapJar(this.state, jar);
+        if (!this.tutorial) {
+            this.state = tapJar(this.state, jar);
+            return;
+        }
+        const { state, wrong } = practiceTap(this.state, jar);
+        this.state = state;
+        this.tutorial.wrong ||= wrong;
     }
 
     private quit(): void {
@@ -220,7 +249,10 @@ export class CandyShop extends Scene {
             this.finish(true);
         } else if (!this.ended) {
             this.ended = true;
-            bankPay(this, this.state.payCents);
+            // The practice pays nothing.
+            if (!this.tutorial) {
+                bankPay(this, this.state.payCents);
+            }
             this.finish(false);
         }
     }
@@ -252,7 +284,7 @@ export class CandyShop extends Scene {
 
         this.result.setVisible(state.phase === 'result' && state.phaseMs < RESULT_SHOWN_MS);
 
-        const { level, perfects, upsetsInARow } = state.progress;
+        const { level, perfects, upsetsInARow } = this.tutorial ? { ...this.saved, upsetsInARow: 0 } : state.progress;
         this.levelText.setText(`LEVEL ${level}`);
         this.pips.forEach((pip, i) => pip.setFillStyle(colorNumber(i < level ? 'brick' : 'parchment')));
         this.perfectDots.forEach((dot, i) => dot.setFillStyle(colorNumber(i < perfects ? 'teal' : 'paver')));
@@ -263,6 +295,73 @@ export class CandyShop extends Scene {
         this.timeText.setText(`TIME ${Math.floor(leftSec / 60)}:${String(leftSec % 60).padStart(2, '0')}`);
         this.timeText.setColor(colorHex(timeLeftMs(state) <= CANDY_SHOP.hurryMs ? 'hurryRed' : 'ink'));
         this.payText.setText(`PAY ${dollars(state.payCents)}`);
+        if (this.tutorial) {
+            this.timeText.setText('PRACTICE').setColor(colorHex('ink'));
+            this.payText.setText('');
+        }
+    }
+
+    // The practice
+
+    private newShift(): CandyShopState {
+        return newCandyShop(this.saved.level, Date.now() | 0, this.saved.perfects, dayKind(currentSave(this).dayMinutes));
+    }
+
+    private startTutorial(): void {
+        this.state = newPracticeShop();
+        this.tutorial = {
+            skip: new Button(this, SKIP_BUTTON.x, SKIP_BUTTON.y, SKIP_BUTTON.width, SKIP_BUTTON.height, 'SKIP', 'secondary', () => this.endTutorial()),
+            wrong: false,
+            panel: new Panel(this, NOTE.x, NOTE.y, NOTE.width, NOTE.height, { shadow: true }).setDepth(DEPTH.hud),
+            lines: [0, 1].map((i) => addPixelText(this, NOTE.x, NOTE.y + 10 + i * 13, '', i ? 'wood' : 'ink').setDepth(DEPTH.hud))
+        };
+    }
+
+    // Straight into the real shift.
+    private endTutorial(): void {
+        this.tutorial?.skip.destroy();
+        this.tutorial?.panel.destroy();
+        this.tutorial?.lines.forEach((line) => line.destroy());
+        this.tutorial = null;
+        this.state = this.newShift();
+        this.render();
+        floatText(this, GAME_WIDTH / 2 - 90, 236, 'HERE COMES THE LINE!', 'whiteCream', 1800);
+    }
+
+    // Says what to do, on the front of the counter.
+    private guideTutorial(): void {
+        const tutorial = this.tutorial;
+        if (!tutorial) {
+            return;
+        }
+        const step = nextCandyStep(this.state);
+        let words: string[] = [];
+
+        switch (step.kind) {
+            case 'next':
+                this.state = callNewYorker(this.state);
+                break;
+            case 'look':
+                words = tutorial.wrong ? ['NOT THAT ONE!', 'LOOK AGAIN'] : ['REMEMBER THESE CANDIES', 'THEY WILL DISAPPEAR'];
+                break;
+            case 'fill':
+                if (this.state.bag.length === 0) {
+                    words = ['TAP THE JARS THEY WANTED', 'START WITH THE GUMMY BEAR'];
+                } else {
+                    words = ['WHAT ELSE DID THEY WANT?', `${this.state.customer.order.length - this.state.bag.length} MORE`];
+                }
+                break;
+            case 'alone':
+                words = this.state.phase === 'fill' ? ['YOUR TURN! FILL THE BAG', 'FROM MEMORY']
+                    : ['NEW YORKERS WANT ONE MORE', 'TAP A JAR TO START EARLY'];
+                break;
+            case 'over':
+                this.endTutorial();
+                return;
+        }
+
+        tutorial.panel.setVisible(words.length > 0);
+        tutorial.lines.forEach((line, i) => line.setText(words[i] ?? '').setX(centeredX(words[i] ?? '', NOTE.x + NOTE.width / 2)));
     }
 
     // The customer walks in from the right, stands under the window, and walks back out after their result.
@@ -380,8 +479,9 @@ export class CandyShop extends Scene {
         }
 
         const color = OUTCOME_COLORS[result.outcome];
-        const title = result.outcome === 'perfect' ? `PERFECT! +${dollars(result.payCents)}`
-            : result.outcome === 'ok' ? `OK +${dollars(result.payCents)}` : 'NO THANKS!';
+        const pay = this.tutorial ? '' : ` +${dollars(result.payCents)}`;
+        const title = result.outcome === 'perfect' ? `PERFECT!${pay}`
+            : result.outcome === 'ok' ? `OK${pay}` : 'NO THANKS!';
         const lines: { text: string; color: ColorName }[] = [{ text: `${Math.round(result.fraction * 100)}% RIGHT`, color: 'wood' }];
         if (result.outcome === 'upset') {
             lines.push({ text: `NEEDS ${CANDY_SHOP.okFraction * 100}%`, color: 'wood' });
@@ -508,9 +608,9 @@ export class CandyShop extends Scene {
         }
         this.leaving = true;
 
-        const { level, perfects } = this.state.progress;
+        const { level, perfects } = this.tutorial ? this.saved : this.state.progress;
         const good = finished && this.state.counts.perfect >= CANDY_SHOP.perfectsForGoodShift;
-        const result: CandyShopResult = { level, perfects, payCents: this.state.payCents, finished, good };
+        const result: CandyShopResult = { level, perfects, payCents: this.tutorial ? 0 : this.state.payCents, finished, good };
         this.scene.start('Overworld', { candyShopResult: result });
     }
 }

@@ -1,5 +1,5 @@
 // The icons on the end-of-day screen, one character per pixel ('.' is clear): SoCo's cone, Coco's lollipop, Steam's
-// bowl, the GB Eats egg, and the Mahaiwe's note. The GB bush uses the clippers from src/art/hedge.ts.
+// bowl, the GB Eats egg, the Mahaiwe's note, and the handyman's wrench. The GB bush uses the clippers from src/art/hedge.ts.
 import type { ColorName } from '../palette.ts';
 import type { Layer } from './paint.ts';
 import { rectPath } from './svgPath.ts';
@@ -49,5 +49,9 @@ export const DAY_ICONS = {
     note: icon({ i: 'ink', p: 'grapePurple', l: 'grapeShine' }, [
         '...iiiiiiiii', '...ilppppppi', '...ipiiiiipi', '...ipi...ipi', '...ipi...ipi', '.iiipi.iiipi', 'iplppiiplppi', 'ippppiippppi',
         '.iiii..iiii.'
+    ]),
+    wrench: icon({ i: 'ink', s: 'steelLight', d: 'steel', r: 'bizenRed' }, [
+        '..iii..iii..', '.isi....isi.', '.isi....isi.', '.issiiiissi.', '..isssssdi..', '...iisdii...', '....irri....', '....irri....',
+        '....irri....', '....irri....', '....irri....', '.....ii.....'
     ])
 };

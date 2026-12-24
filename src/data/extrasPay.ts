@@ -1,4 +1,4 @@
-// What the two once-a-day extras pay, in cents. Only a win pays: a loss or a quit earns nothing.
+// What the once-a-day extras pay, in cents. Only a win pays: a loss or a quit earns nothing.
 export const CURTAIN_CALL_PAY = 1000;
 
 // Trim the GB pays by aim, a share from 0 to 1 that the results card shows as a whole percent. The first line that
@@ -14,4 +14,9 @@ export function hedgeTrimPay(aim: number): number {
     const percent = Math.round(aim * 100);
 
     return HEDGE_TRIM_PAY.find((step) => percent >= step.aimPercent)?.cents ?? 0;
+}
+
+// Burst Pipe pays a little less when the basement got deep.
+export function pipeBurstPay(waterStayedLow: boolean): number {
+    return waterStayedLow ? 1000 : 700;
 }

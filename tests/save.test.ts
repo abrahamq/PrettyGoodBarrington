@@ -27,6 +27,7 @@ describe('newSave', () => {
             noodlePerfects: 0,
             breakfastLevel: 1,
             breakfastTips: 0,
+            pipeLevel: 1,
             jobs: { worked: {}, hired: [] },
             lastPosition: null
         });

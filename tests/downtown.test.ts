@@ -1,13 +1,14 @@
 // Checks the generated downtown map: its size and layers, that every stop can be reached on foot
 // from the start point, and that every place the player can stand has a street name.
 import { describe, expect, it } from 'vitest';
-import { CAT_KEYS, JACK, NPC_KEYS, TOWNSFOLK_KEYS } from '../src/art/people.ts';
+import { CAT_KEYS, HANDYMAN_KEY, JACK, NPC_KEYS, TOWNSFOLK_KEYS } from '../src/art/people.ts';
 import { LINES } from '../src/data/dialogue.ts';
+import { isInTown } from '../src/data/schedules.ts';
 import { STOPS } from '../src/data/stops.ts';
 import { DIRECTIONS, findPath, isWalkable, neighbor, type Tile } from '../src/logic/grid.ts';
 import { buildDowntownMap } from '../src/map/downtown.ts';
 import { GAME_HEIGHT, GAME_WIDTH } from '../src/layout.ts';
-import { readMap, zoneLabelAt } from '../src/map/tiled.ts';
+import { readMap, withOnly, zoneLabelAt } from '../src/map/tiled.ts';
 import { TILE_NAMES, tileGid } from '../src/map/tileset.ts';
 
 const map = buildDowntownMap();
@@ -79,6 +80,7 @@ describe('buildDowntownMap', () => {
             ['npc', 'candice', 33, 13, 1, 1],
             ['npc', 'meghan', 13, 5, 1, 1],
             ['npc', 'abraham', 14, 5, 1, 1],
+            ['npc', 'pipeBurst', 42, 13, 1, 1],
             ['sign', 'gb-hedge', 51, 10, 6, 3],
             ['npc', 'hedgeTrim', 58, 11, 1, 1]
         ]);
@@ -139,7 +141,7 @@ describe('buildDowntownMap', () => {
     it('only uses NPC textures and dialogue lines that exist', () => {
         for (const item of info.interactables) {
             if (item.npc) {
-                expect([...NPC_KEYS, ...TOWNSFOLK_KEYS, ...CAT_KEYS, JACK.key]).toContain(item.npc);
+                expect([...NPC_KEYS, ...TOWNSFOLK_KEYS, ...CAT_KEYS, JACK.key, HANDYMAN_KEY]).toContain(item.npc);
             }
             if (item.dialogueId) {
                 expect(Object.keys(LINES)).toContain(item.dialogueId);
@@ -163,7 +165,7 @@ describe('buildDowntownMap', () => {
 
 describe('townsfolk on Main Street', () => {
     const npcsOn = (weekday: string) =>
-        readMap(map, weekday).interactables.filter((item) => item.kind === 'npc').map((item) => item.npc);
+        withOnly(readMap(map), (npc) => isInTown(npc, weekday)).interactables.filter((item) => item.kind === 'npc').map((item) => item.npc);
 
     it.each([
         ['MON', 'npc-jacob'], ['TUE', 'npc-jacob'],

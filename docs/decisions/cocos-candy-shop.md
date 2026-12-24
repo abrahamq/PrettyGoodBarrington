@@ -33,3 +33,7 @@ Choices for `src/scenes/minigames/CandyShop.ts` that `docs/PLAN.md` does not cov
 1. **The shift ends when the clock reaches 0:00.** Before, the customer at the counter was still served and a bag had no time limit, so the game sat at TIME 0:00 until the player filled the bag. The issue calls that broken. This replaces point 3 of the issue #38 entry and the last sentence of point 1 of the 1-minute entry.
 2. **A bag that is not full pays nothing and does not move the level,** the same rule as an unfinished cone at Scoop Stack. A bag that is already full is still scored, then the shift ends.
 3. **The shift length and the pay are not changed here.** The 1-minute shift and the $0.50 a level came from the entry above. A first version of this change had a 90-second shift.
+
+## Practice bags (2026-12-23)
+
+Before the first shift worked to the end, the player fills two practice bags that pay nothing (`src/logic/candyTutorial.ts`). The only guide is text on the front of the counter: Meghan took out the pop-ups, the red circle and the hand. The first customer wants three candies, with no time limit, and a wrong jar shows the order again. Then a New Yorker orders four by the real rules. SKIP leaves the practice.

@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
-    CHARACTER_HEIGHT, CHARACTER_WIDTH, NPC_ART, NPC_KEYS, PLAYER_FRAMES_PER_ROW, PLAYER_ROWS, PLAYER_SHEET_HEIGHT,
+    CHARACTER_HEIGHT, CHARACTER_WIDTH, HANDYMAN_KEY, NPC_ART, NPC_KEYS, PLAYER_FRAMES_PER_ROW, PLAYER_ROWS, PLAYER_SHEET_HEIGHT,
     PLAYER_SHEET_WIDTH, drawPlayerSheet, playerFrame, playerTextureKey, spriteUrl
 } from '../src/art/people.ts';
 import { decodePng, encodePng } from '../scripts/png.ts';
@@ -131,7 +131,7 @@ describe('sprite PNGs', () => {
         expect(size(playerTextureKey(character))).toEqual([PLAYER_SHEET_WIDTH, PLAYER_SHEET_HEIGHT]);
     });
 
-    it.each(NPC_KEYS)('has a 16x24 frame for %s', (key) => {
+    it.each([...NPC_KEYS, HANDYMAN_KEY])('has a 16x24 frame for %s', (key) => {
         expect(size(key)).toEqual([CHARACTER_WIDTH, CHARACTER_HEIGHT]);
     });
 });

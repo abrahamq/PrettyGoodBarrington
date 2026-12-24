@@ -6,10 +6,11 @@
 import { Scene, type GameObjects, type Input, type Tilemaps } from 'phaser';
 import { JACK, idleFrame, playerTextureKey, walkAnimationKey } from '../art/people.ts';
 import { TEXTURES } from '../art/textures.ts';
-import { BEDTIME, FIRST_FRIDAY_LINES, LINES, PLAYED_TODAY, RENT_SCRIPT, SIDE_GAME_SCRIPTS, STOP_SCRIPTS, fillNames, lineForTalk, type SideGameScript } from '../data/dialogue.ts';
+import { BEDTIME, FIRST_FRIDAY_LINES, HANDYMAN_NEXT_VISIT, LINES, PLAYED_TODAY, RENT_SCRIPT, SIDE_GAME_SCRIPTS, STOP_SCRIPTS, fillNames, lineForTalk, type SideGameScript } from '../data/dialogue.ts';
 import { CURTAIN_CALL_PAY } from '../data/extrasPay.ts';
 import { isMinigameKey, isOnceADay, shiftGameMinutes } from '../data/shiftTimes.ts';
 import { HOUSING } from '../data/housing.ts';
+import { isInTown } from '../data/schedules.ts';
 import { SIDE_GAMES, type SideGameId } from '../data/sideGames.ts';
 import { stopById, type StopId } from '../data/stops.ts';
 import { GAME_HEIGHT, GAME_WIDTH, TILE_SIZE } from '../layout.ts';
@@ -22,7 +23,7 @@ import { formatDollars } from '../logic/money.ts';
 import { isJobId, markHired, shopTalk } from '../logic/unlocks.ts';
 import { shortDollars } from '../logic/rent.ts';
 import { HOME_WINDOW, MAP_KEY } from '../map/files.ts';
-import { interactableAt, readMap, zoneLabelAt, type Interactable, type MapInfo, type TiledMap } from '../map/tiled.ts';
+import { interactableAt, readMap, withOnly, zoneLabelAt, type Interactable, type MapInfo, type TiledMap } from '../map/tiled.ts';
 import { TILESET_NAME } from '../map/tileset.ts';
 import { colorHex, colorNumber, type ColorName } from '../palette.ts';
 import {
@@ -126,8 +127,9 @@ export class Overworld extends Scene {
             saveGame(this.save);
         }
 
-        // The map is read again each time the street opens, so townsfolk come and go with the day.
-        this.info = readMap(this.cache.tilemap.get(MAP_KEY).data as TiledMap, weekdayName(this.save.dayMinutes));
+        // Read again each time the street opens, so the people with schedules (src/data/schedules.ts) come and go.
+        const today = weekdayName(this.save.dayMinutes);
+        this.info = withOnly(readMap(this.cache.tilemap.get(MAP_KEY).data as TiledMap), (npc) => isInTown(npc, today));
         this.drawMap();
         this.drawNameplates();
         this.drawNpcs();
@@ -444,17 +446,18 @@ export class Overworld extends Scene {
 
         const sceneKey = SIDE_GAMES[sideGameId].scene;
         if (this.hadTodaysTry(sceneKey)) {
-            this.ui.showDialogue({ speaker: script.speaker, paragraphs: [PLAYED_TODAY[sideGameId]] });
+            this.ui.showDialogue({ speaker: script.speaker, paragraphs: [PLAYED_TODAY[sideGameId].replace('{next}', HANDYMAN_NEXT_VISIT[weekdayName(this.clock.dayMinutes)] ?? '')] });
             return;
         }
+        const sayTooLate = () => this.sayTooLate(script.speaker, false, script.tooLate);
         if (!this.hasTimeFor(sceneKey)) {
-            this.sayTooLate(script.speaker, false);
+            sayTooLate();
             return;
         }
 
         this.offerGame(script, lines, () => {
             if (!this.hasTimeFor(sceneKey)) {
-                this.sayTooLate(script.speaker, false);
+                sayTooLate();
                 return;
             }
             this.leave();
@@ -469,7 +472,7 @@ export class Overworld extends Scene {
             paragraphs: lines.map(fillNames),
             choices: [
                 { label: script.accept, onSelect: start },
-                { label: script.decline, onSelect: () => undefined }
+                { label: script.decline, onSelect: () => script.declined && this.ui.showDialogue({ speaker: script.speaker, paragraphs: [script.declined] }) }
             ]
         });
     }
@@ -563,8 +566,9 @@ export class Overworld extends Scene {
         return fitsBeforeBed(this.clock.dayMinutes, shiftGameMinutes(sceneKey));
     }
 
-    private sayTooLate(speaker: string, isShop: boolean): void {
-        this.ui.showDialogue({ speaker, paragraphs: isShop ? BEDTIME.tooLate.shop : BEDTIME.tooLate.show });
+    private sayTooLate(speaker: string, isShop: boolean, ownLine?: string): void {
+        const usual = isShop ? BEDTIME.tooLate.shop : BEDTIME.tooLate.show;
+        this.ui.showDialogue({ speaker, paragraphs: ownLine === undefined ? usual : [ownLine] });
     }
 
     // The bubble shows once a night. The registry remembers it, so coming back from a minigame does not repeat it.

@@ -270,6 +270,10 @@ export const TOWNSFOLK_KEYS = ['npc-meghan', 'npc-candice', 'npc-jacob', 'npc-ab
 // black cat's tail. One painted PNG of both, exactly as Meghan drew them (36x14), feet on the bottom row over a shadow.
 export const CAT_KEYS = ['npc-cats'] as const;
 
+// The handyman, drawn by Meghan. Like Jack, he exists only as a painted PNG, but in the usual 16x24 frame.
+// He is in town on some days only (src/data/schedules.ts).
+export const HANDYMAN_KEY = 'npc-handyman';
+
 export function spriteUrl(key: string): string {
     return `assets/sprites/${key}.png`;
 }

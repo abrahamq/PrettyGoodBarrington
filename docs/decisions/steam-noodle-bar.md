@@ -15,3 +15,10 @@ Choices for `src/scenes/minigames/NoodleShop.ts` that `docs/PLAN.md` does not co
 9. **Sound** reuses Breakfast Rush's kitchen sounds: a pop for a good pull, a thud for a snap or miss, a sizzle when an item lands, the bell on serve.
 
 Update 2026-12-23: the level and the perfect bowls toward the next one are now saved, so a shift no longer starts at level 1. See "A level belongs to the character" in `DECISIONS.md`.
+
+## First shift (2026-12-23)
+
+Meghan decided Steam needs no tutorial. One line per step is enough: TAP TO PULL NOODLES, PRESS AND HOLD TO KEEP BROTH IN BOWL, TAP TO ADD INGREDIENTS.
+
+1. **Until the player has worked one shift to the end, the first bowl has no time limit.** Once a bowl is paid for, a hand points at the teal strip of a regular's ticket (BE MINDFUL OF CUSTOMERS' PATIENCE. FINISH BEFORE THEY LEAVE.), then at a New Yorker's (NEW YORKERS HAVE EVEN LESS PATIENCE.). The clock starts with that New Yorker's bowl.
+2. **New Yorkers wait 45 s, regulars 56 s.** This replaces "every customer has the same 56 s" in point 8, so the message is true. It is about the same cut as at Scoop Stack (4 s a scoop instead of 5).

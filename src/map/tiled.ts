@@ -103,8 +103,6 @@ export interface Interactable {
     home?: boolean;
     npc?: string;
     facing?: string;
-    // The weekdays ('MON', 'TUE', ...) it is there. Without it, it is there every day.
-    days?: string[];
     // Where its sprite is drawn, in pixels from the usual spot. It still stands on (and blocks) its own tile.
     drawOffsetX?: number;
     drawOffsetY?: number;
@@ -142,8 +140,7 @@ export interface MapInfo {
 // These layers can block movement. Decor never blocks: it is drawn above the player.
 const BLOCKING_LAYERS = ['ground', 'buildings'];
 
-// With `weekday` ('MON', 'TUE', ...), NPCs that are not out on that day are left off the map.
-export function readMap(map: TiledMap, weekday?: string): MapInfo {
+export function readMap(map: TiledMap): MapInfo {
     const tileSize = map.tilewidth;
     const blockingGids = blockingTileGids(map);
     const tileLayers = map.layers.filter(
@@ -155,8 +152,7 @@ export function readMap(map: TiledMap, weekday?: string): MapInfo {
 
     const interactables = objectsIn(map, 'interactables')
         .filter((object) => ['door', 'npc', 'sign'].includes(object.type))
-        .map((object) => toInteractable(object, tileSize))
-        .filter((item) => !weekday || !item.days || item.days.includes(weekday));
+        .map((object) => toInteractable(object, tileSize));
 
     for (const item of interactables.filter((entry) => entry.kind === 'npc')) {
         setBlocked(grid, item, true);
@@ -174,6 +170,18 @@ export function readMap(map: TiledMap, weekday?: string): MapInfo {
         nameplates: objectsIn(map, 'labels').flatMap((object) => toNameplate(object)),
         spawn: spawnObject ? { col: spawnObject.x / tileSize, row: spawnObject.y / tileSize } : { col: 0, row: 0 }
     };
+}
+
+// The map without the people who are not in town today. Their tiles are free to walk on.
+export function withOnly(info: MapInfo, isInTown: (npc: string) => boolean): MapInfo {
+    const isAway = (item: Interactable) => item.kind === 'npc' && item.npc !== undefined && !isInTown(item.npc);
+    const grid = { ...info.grid, blocked: [...info.grid.blocked] };
+
+    for (const item of info.interactables.filter(isAway)) {
+        setBlocked(grid, item, false);
+    }
+
+    return { ...info, grid, interactables: info.interactables.filter((item) => !isAway(item)) };
 }
 
 export function interactableAt(info: MapInfo, tile: Tile): Interactable | undefined {
@@ -237,10 +245,6 @@ function toInteractable(object: TiledObject, tileSize: number): Interactable {
         if (Number.isFinite(offset) && offset !== 0) {
             item[key] = offset;
         }
-    }
-    const days = propertyOf(object, 'days');
-    if (typeof days === 'string') {
-        item.days = days.split(',');
     }
     if (propertyOf(object, 'home') === 'true') {
         item.home = true;
