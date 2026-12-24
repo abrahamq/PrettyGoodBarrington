@@ -41,6 +41,14 @@ const SHOPS = [
     { minigame: 'SushiBar', stopId: 'bizen', icon: 'sushi' }
 ] as const;
 
+// The side jobs share one line, because each is played once a day and no two are in town on the same day
+// (src/data/schedules.ts): Jack on Monday, Wednesday and Friday, and the handyman on Tuesday and Thursday. Nobody has
+// Saturday and Sunday yet. That is the junk truck's place: add it here with its game.
+const SIDE_JOBS = [
+    { minigame: 'HedgeTrim', npc: 'npc-jack', icon: 'clippers', name: 'GB BUSH' },
+    { minigame: 'PipeBurst', npc: HANDYMAN_KEY, icon: 'wrench', name: 'BURST PIPE' }
+] as const;
+
 function endNight(save: SaveData, passedOut: boolean): { save: SaveData; lostCents: number } {
     if (passedOut && save.handymanPaid) {
         return passOut(save);
@@ -64,10 +72,9 @@ export function endDay(save: SaveData, passedOut: boolean, rentCents: number): {
             weekday: fullWeekdayName(day * MINUTES_PER_DAY),
             shops: SHOPS.map(({ minigame, stopId, icon }) => line(minigame, icon, stopById(stopId).sign, !isOpen(save.jobs, stopId))),
             extras: [
-                line('HedgeTrim', 'clippers', 'GB BUSH'),
-                line('CurtainCall', 'note', stopById('mahaiwe').sign),
-                // Only on the days that the handyman is in town.
-                ...(isInTown(HANDYMAN_KEY, weekdayName(day * MINUTES_PER_DAY)) ? [line('PipeBurst', 'wrench', 'BURST PIPE')] : [])
+                ...SIDE_JOBS.filter(({ npc }) => isInTown(npc, weekdayName(day * MINUTES_PER_DAY)))
+                    .map(({ minigame, icon, name }) => line(minigame, icon, name)),
+                line('CurtainCall', 'note', stopById('mahaiwe').sign)
             ],
             openingCents: Math.max(0, save.tips - dayPay(save)),
             lostCents: night.lostCents,

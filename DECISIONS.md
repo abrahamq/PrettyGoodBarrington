@@ -358,3 +358,8 @@ A day took about 14 real minutes, so players could get bored before the week was
 
 1. **On a pull request's preview site, starting or continuing a game opens every shop** (`src/logic/preview.ts`), so a change can be tried on a phone. It goes by the preview's address (`pr-86-....workers.dev`). The real site is not affected.
 2. **To check the locked lines,** use the dev server, where shops start locked as usual.
+
+## One line for the side jobs on the receipt (2026-12-24, at Meghan's request)
+
+1. **The GB bush (Monday, Wednesday, Friday) and Burst Pipe (Tuesday, Thursday) share one line on the end-of-day screen,** because each is played once a day and never on the same day. The line shows the day's own job (`SIDE_JOBS` in `src/state/night.ts`).
+2. **The junk truck will have Saturday and Sunday.** Its game is not built yet, so those days show only the Mahaiwe under EXTRAS.
