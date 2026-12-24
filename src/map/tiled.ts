@@ -204,6 +204,10 @@ export function withOnly(info: MapInfo, isInTown: (key: string) => boolean): Map
     for (const vehicle of info.vehicles.filter((entry) => !vehicles.includes(entry))) {
         tilesOf(vehicle).forEach((tile) => setBlocked(grid, tile, false));
     }
+    // Two vehicles can share a parking spot on different days, so the ones in town block their tiles again.
+    for (const vehicle of vehicles) {
+        tilesOf(vehicle).forEach((tile) => setBlocked(grid, tile, true));
+    }
 
     return { ...info, grid, vehicles, interactables: info.interactables.filter((item) => !isAway(item)) };
 }

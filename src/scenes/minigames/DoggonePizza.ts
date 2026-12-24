@@ -632,6 +632,8 @@ export class DoggonePizza extends Scene {
             if (!texture.has('body')) {
                 texture.add('body', 0, 0, 0, CHARACTER_WIDTH, DOG_BODY_HEIGHT);
                 DOG_LEG_XS.forEach((x, leg) => texture.add(`leg${leg}`, 0, x, DOG_BODY_HEIGHT, 3, legHeight));
+                // Adding pieces makes the first one the picture's default. The street shows these dogs too, and needs all of it.
+                texture.firstFrame = '__BASE';
             }
         }
     }
