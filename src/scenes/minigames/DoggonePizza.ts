@@ -2,7 +2,7 @@
 // run every frame, passes on input, and shows the cards between orders. A shift is three orders, one in each room.
 // Run: Left and Right, or A and D. Jump: Space, Up, W, or Z (hold for a higher jump). Drop from a shelf: Down or S.
 // Toss a crust: X or E. Touch: the buttons at the bottom of the screen.
-// Pause: P or Escape, or the button by the pay. Quit: [B] QUIT on the pause card (B or Backspace).
+// Pause: P or Escape, or the button by the pay. The pause card has the sound switch and [B] QUIT (B or Backspace).
 // The room is drawn at 1.5 times the size of the interface. So that both keep whole pixels, the game's canvas is
 // twice as large while this scene runs: a room pixel is 3 canvas pixels and an interface pixel is 2.
 import { Scene, Scenes, type Cameras, type GameObjects, type Input } from 'phaser';
@@ -28,6 +28,7 @@ import { formatDollars } from '../../logic/money.ts';
 import { colorHex, colorNumber, type ColorName } from '../../palette.ts';
 import type { MinigameResult } from '../../state/progress.ts';
 import { bankPay, currentSave } from '../../state/session.ts';
+import { loadSettings, saveSettings } from '../../state/settings.ts';
 import { Button } from '../../ui/Button.ts';
 import { Panel } from '../../ui/Panel.ts';
 import { addPixelText, centeredX, pixelTextWidth } from '../../ui/text.ts';
@@ -53,7 +54,7 @@ const MAX_FRAME_SEC = 0.1;
 const CARD_GUARD_SEC = 0.35;
 
 const ROOM_DEPTH = { hills: 0, room: 1, under: 2, actors: 3, items: 4, dogs: 5, player: 6, over: 7, words: 8 };
-const DEPTH = { hud: 10, touch: 12, dim: 20, card: 21 };
+const DEPTH = { dim: 9, hud: 10, touch: 12, card: 21 };
 
 const MOVE_KEYS: Record<string, 'left' | 'right' | 'down'> = {
     ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowDown: 'down', KeyS: 'down'
@@ -109,6 +110,10 @@ function timerText(seconds: number): string {
     const whole = Math.max(0, Math.ceil(seconds));
 
     return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`;
+}
+
+function soundLabel(): string {
+    return loadSettings().sound ? 'SOUND ON' : 'SOUND OFF';
 }
 
 export class DoggonePizza extends Scene {
@@ -1073,12 +1078,19 @@ export class DoggonePizza extends Scene {
 
     private showPauseCard(): void {
         this.openCard(() => {
-            new Panel(this, 170, 76, 140, 88, { shadow: true });
+            new Panel(this, 166, 76, 148, 122, { shadow: true });
             this.centered('PAUSED', CENTER_X, 85, 'brick');
             this.cardAction = () => this.setPaused(false);
             this.cardQuit = () => this.finish();
-            new Button(this, 185, 99, 110, 24, 'RESUME', 'primary', () => this.pressCard(this.cardAction));
-            new Button(this, 185, 129, 110, 24, '[B] QUIT', 'secondary', () => this.pressCard(this.cardQuit));
+            new Button(this, 181, 99, 118, 24, 'RESUME', 'primary', () => this.pressCard(this.cardAction));
+            const sound = new Button(this, 181, 131, 118, 24, soundLabel(), 'secondary', () => this.pressCard(() => {
+                const settings = loadSettings();
+                settings.sound = !settings.sound;
+                saveSettings(settings);
+                this.sound.mute = !settings.sound;
+                sound.setLabel(soundLabel());
+            }));
+            new Button(this, 181, 163, 118, 24, '[B] QUIT', 'secondary', () => this.pressCard(this.cardQuit));
         });
     }
 }

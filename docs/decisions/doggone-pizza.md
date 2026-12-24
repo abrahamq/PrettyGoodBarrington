@@ -15,6 +15,6 @@ The source is a working HTML canvas prototype, the Claude artifact "Doggone Pizz
 7. **Whole pixels at two scales.** The room is 320x180 and shows at 1.5 times the size of the 480x270 interface. While the scene runs, the game size is 960x540: the room camera has zoom 3 and the interface camera has zoom 2. The scene sets 480x270 again before it leaves.
 8. **Room art.** `paintRoom` draws a room one time onto a canvas. The scene cuts it into textures at most 512 pixels wide, for phone graphics chips. The hills from the title screen show through the windows and move at a quarter of the camera speed.
 9. **Touch.** Four buttons on the floor strip: left, right, TOSS, JUMP. They show only on a touch device. A thumb can slide between left and right.
-10. **Not copied from the prototype.** The title screen, the character select and the sound switch. The game uses the save's character and the game's sound settings.
+10. **Not copied from the prototype.** The title screen and the character select. The game uses the save's character. The sound switch on the pause card changes the game's own Sound setting.
 11. **Night report.** Baba Louie's has a line with the shops, after Bizen, every day. The end-of-day screen fits its rows to the space above the rent.
 12. **Open questions.** The pay against the other jobs. A save field for progress (the three rooms are always the same). Play on a real phone.
