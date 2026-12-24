@@ -8,7 +8,8 @@ const DAYS_IN_TOWN: Record<string, readonly Weekday[]> = {
     'npc-jacob': ['MON', 'TUE'],
     'npc-candice': ['WED', 'SUN'],
     'npc-meghan': ['FRI', 'SAT'],
-    'npc-abraham': ['FRI', 'SAT']
+    'npc-abraham': ['FRI', 'SAT'],
+    'npc-chris': ['SAT']
 };
 
 export function isInTown(npc: string, weekday: string): boolean {
