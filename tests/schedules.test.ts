@@ -69,6 +69,18 @@ describe('parked vehicles', () => {
     const info = readMap(buildDowntownMap());
     const parkedOn = (day: string) => withOnly(info, (key) => isInTown(key, day));
 
+    it.each(WEEK)('blocks every tile of every vehicle parked on %s', (day) => {
+        const today = parkedOn(day);
+
+        for (const { key, col, row, width, height } of today.vehicles) {
+            for (let c = col; c < col + width; c++) {
+                for (let r = row; r < row + height; r++) {
+                    expect(isWalkable(today.grid, { col: c, row: r }), `${key} at ${c}, ${r}`).toBe(false);
+                }
+            }
+        }
+    });
+
     it.each(WEEK)('parks the right ones on %s, and frees the tiles of the others', (day) => {
         const isWeekend = ['SAT', 'SUN'].includes(day);
         const today = parkedOn(day);
