@@ -1,6 +1,6 @@
 // What a night does to the save, and what the end-of-day screen (src/scenes/DayEnd.ts) shows about the day.
 // The player sleeps or passes out, and on rent night the rent is paid, or they are evicted.
-import { HANDYMAN_KEY } from '../art/people.ts';
+import { HANDYMAN_KEY, JACK, JUNK_GUY_KEY } from '../art/people.ts';
 import { DAY } from '../data/day.ts';
 import type { MinigameKey } from '../data/shiftTimes.ts';
 import { isInTown } from '../data/schedules.ts';
@@ -10,7 +10,7 @@ import { isOpen } from '../logic/unlocks.ts';
 import { dayPay, passOut, passOutFirstTime, payRent, sleepUntilMorning, startOverAfterEviction } from './progress.ts';
 import type { SaveData } from './save.ts';
 
-export type DayIcon = 'cone' | 'lollipop' | 'bowl' | 'friedEgg' | 'sushi' | 'clippers' | 'note' | 'wrench';
+export type DayIcon = 'cone' | 'lollipop' | 'bowl' | 'friedEgg' | 'sushi' | 'clippers' | 'note' | 'wrench' | 'pizza' | 'roadCone';
 
 export interface DayLine {
     icon: DayIcon;
@@ -38,15 +38,17 @@ const SHOPS = [
     { minigame: 'CandyShop', stopId: 'cocos', icon: 'lollipop' },
     { minigame: 'NoodleShop', stopId: 'steam', icon: 'bowl' },
     { minigame: 'BreakfastRush', stopId: 'gbeats', icon: 'friedEgg' },
-    { minigame: 'SushiBar', stopId: 'bizen', icon: 'sushi' }
+    { minigame: 'SushiBar', stopId: 'bizen', icon: 'sushi' },
+    { minigame: 'DoggonePizza', stopId: 'baba', icon: 'pizza' }
 ] as const;
 
 // The side jobs share one line, because each is played once a day and no two are in town on the same day
-// (src/data/schedules.ts): Jack on Monday, Wednesday and Friday, and the handyman on Tuesday and Thursday. Nobody has
-// Saturday and Sunday yet. That is the junk truck's place: add it here with its game.
+// (src/data/schedules.ts): Jack on Monday, Wednesday and Friday, the handyman on Tuesday and Thursday, and the junk guy
+// at the weekend.
 const SIDE_JOBS = [
-    { minigame: 'HedgeTrim', npc: 'npc-jack', icon: 'clippers', name: 'GB BUSH' },
-    { minigame: 'PipeBurst', npc: HANDYMAN_KEY, icon: 'wrench', name: 'BURST PIPE' }
+    { minigame: 'HedgeTrim', npc: JACK.key, icon: 'clippers', name: 'GB BUSH' },
+    { minigame: 'PipeBurst', npc: HANDYMAN_KEY, icon: 'wrench', name: 'BURST PIPE' },
+    { minigame: 'PackTruck', npc: JUNK_GUY_KEY, icon: 'roadCone', name: 'JUNK TRUCK' }
 ] as const;
 
 function endNight(save: SaveData, passedOut: boolean): { save: SaveData; lostCents: number } {

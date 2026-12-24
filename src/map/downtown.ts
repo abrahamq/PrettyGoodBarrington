@@ -6,7 +6,8 @@
 // A fence runs along the north edge. Buildings stand with their doors on the bottom row, facing south.
 // Positions below are (column, row) in tiles; row 0 is the top of the map.
 import { MAP_HEDGE_POLE_X } from '../art/hedge.ts';
-import { HANDYMAN_KEY, JACK } from '../art/people.ts';
+import { HANDYMAN_KEY, JACK, JUNK_GUY_KEY } from '../art/people.ts';
+import type { VehicleKey } from '../art/vehicles.ts';
 import { stopById, type StopId } from '../data/stops.ts';
 import { TILE_SIZE } from '../layout.ts';
 import { HOME_WINDOW } from './files.ts';
@@ -154,6 +155,11 @@ function addSign(map: MapBuilder, dialogueId: string, col: number, row: number):
 
 function addNpc(map: MapBuilder, npc: string, col: number, row: number, properties: Record<string, string>): void {
     map.addObject('interactables', 'npc', npc, tileArea(col, row), { npc, ...properties });
+}
+
+// The tiles it covers are blocked while it is parked there.
+function addVehicle(map: MapBuilder, key: VehicleKey, col: number, row: number, width: number, height: number): void {
+    map.addObject('interactables', 'vehicle', key, tileArea(col, row, width, height));
 }
 
 function layGround(map: MapBuilder): void {
@@ -358,11 +364,14 @@ function layStreetLife(map: MapBuilder): void {
     }
     map.set('buildings', 9, 16, 'bench');
 
-    // The parked car takes three tiles of the near lane, and its roof reaches into the lane above.
-    (['Left', 'Middle', 'Right'] as const).forEach((side, index) => {
-        map.set('buildings', 6 + index, 14, `carTop${side}`);
-        map.set('buildings', 6 + index, 15, `car${side}`);
-    });
+    // Parked on Main Street, on their own days (src/data/schedules.ts). The blue car and the junk truck face east in the
+    // near lane and block both lanes. The truck's load covers the sidewalk behind it, so it is
+    // parked just clear of the usher at the Mahaiwe. The red car faces west in the far lane, in front of Coco's, and leaves the sidewalk free.
+    addVehicle(map, 'car-blue', 6, 14, 3, 2);
+    addVehicle(map, 'junk-truck', 7, 14, 6, 2);
+    addVehicle(map, 'car-red', 29, 14, 3, 1);
+    // The truck's driver, on the near sidewalk below its cab door.
+    addNpc(map, JUNK_GUY_KEY, 11, 16, { sideGameId: 'packTruck' });
 
     addSign(map, 'sign-railroad', 21, 12);
     addSign(map, 'sign-river', 23, 19);

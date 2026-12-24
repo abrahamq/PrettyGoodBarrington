@@ -10,6 +10,7 @@ import { HOUSING } from '../data/housing.ts';
 import { playerLevel, savedPerfects } from '../logic/candyShop.ts';
 import { nextMorning, passOutCost } from '../logic/day.ts';
 import { noodlePlayerLevel, savedPerfectBowls } from '../logic/noodleShop.ts';
+import { packPlayerLevel } from '../logic/packTruck.ts';
 import { pipePlayerLevel } from '../logic/pipeBurst.ts';
 import { settleRent, type RentSettlement } from '../logic/rent.ts';
 import { savedGoodCones, scoopPlayerLevel } from '../logic/scoopShift.ts';
@@ -32,6 +33,8 @@ export interface MinigameResult {
     // Breakfast Rush only: the same, with the tipped plates in a row so far.
     breakfastLevel?: number;
     breakfastTips?: number;
+    // Doggone Pizza only: what the shift's orders paid. The pay is already in the save.
+    payCents?: number;
 }
 
 export function applyResult(save: SaveData, result: MinigameResult): SaveData {
@@ -50,7 +53,7 @@ export function applyResult(save: SaveData, result: MinigameResult): SaveData {
 }
 
 // A side game (src/data/sideGames.ts) hands back { sideGameId, passed, score }. Its best score is kept, and a 0 is
-// not recorded. Burst Pipe also hands back a level.
+// not recorded. Burst Pipe and Pack the Truck also hand back a level.
 export interface SideGameResult {
     sideGameId: SideGameId;
     passed: boolean;
@@ -59,6 +62,8 @@ export interface SideGameResult {
     payCents: number;
     // Burst Pipe only: the level for the handyman's next visit. A quit leaves it out.
     pipeLevel?: number;
+    // The same for Pack the Truck.
+    packLevel?: number;
 }
 
 export function applySideGameResult(save: SaveData, result: SideGameResult): SaveData {
@@ -67,7 +72,8 @@ export function applySideGameResult(save: SaveData, result: SideGameResult): Sav
     return {
         ...save,
         sideBests: result.score > best ? { ...save.sideBests, [result.sideGameId]: result.score } : save.sideBests,
-        pipeLevel: result.pipeLevel === undefined ? save.pipeLevel : pipePlayerLevel(result.pipeLevel)
+        pipeLevel: result.pipeLevel === undefined ? save.pipeLevel : pipePlayerLevel(result.pipeLevel),
+        packLevel: result.packLevel === undefined ? save.packLevel : packPlayerLevel(result.packLevel)
     };
 }
 
@@ -77,7 +83,8 @@ export function isSideGameResult(value: unknown): value is SideGameResult {
         && typeof value.passed === 'boolean'
         && typeof value.score === 'number'
         && typeof value.payCents === 'number'
-        && (value.pipeLevel === undefined || typeof value.pipeLevel === 'number');
+        && (value.pipeLevel === undefined || typeof value.pipeLevel === 'number')
+        && (value.packLevel === undefined || typeof value.packLevel === 'number');
 }
 
 // Coco's Candy Shop hands back { level, perfects, payCents, finished, good }. The level and the perfect bags toward
@@ -245,5 +252,6 @@ export function isMinigameResult(value: unknown): value is MinigameResult {
         && (value.finished === undefined || typeof value.finished === 'boolean')
         && (value.scoopGood === undefined || typeof value.scoopGood === 'number')
         && (value.breakfastLevel === undefined || typeof value.breakfastLevel === 'number')
-        && (value.breakfastTips === undefined || typeof value.breakfastTips === 'number');
+        && (value.breakfastTips === undefined || typeof value.breakfastTips === 'number')
+        && (value.payCents === undefined || typeof value.payCents === 'number');
 }

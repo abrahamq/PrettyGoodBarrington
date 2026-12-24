@@ -2,6 +2,9 @@
 import { describe, expect, it } from 'vitest';
 import { JOB_ORDER } from '../src/data/unlocks.ts';
 import { isPreviewSite, openEveryShop } from '../src/logic/preview.ts';
+import { weekdayName } from '../src/logic/clock.ts';
+import { newSave } from '../src/state/save.ts';
+import { previewSave } from '../src/state/session.ts';
 import { addShift, isOpen, noJobs } from '../src/logic/unlocks.ts';
 
 describe('isPreviewSite', () => {
@@ -26,5 +29,23 @@ describe('openEveryShop', () => {
         expect(JOB_ORDER.every((job) => isOpen(jobs, job))).toBe(true);
         expect(jobs.worked.soco?.shifts).toBe(1);
         expect(jobs.worked.bizen?.shifts).toBe(0);
+    });
+});
+
+describe('previewSave', () => {
+    it('starts on the day in the address, with that week\'s rent still ahead', () => {
+        const save = previewSave(newSave(), '?day=sat');
+
+        expect([weekdayName(save.dayMinutes), save.dayMinutes % 1440]).toEqual(['SAT', 540]);
+        expect(weekdayName(save.rentDueMinutes - 1)).toBe('SUN');
+        expect(save.rentDueMinutes).toBeGreaterThan(save.dayMinutes);
+    });
+
+    it('leaves the day alone without one, with a wrong one, or when it is that day already', () => {
+        const saturday = { ...previewSave(newSave(), '?day=sat'), dayMinutes: 7 * 1440 + 800 };
+
+        expect(previewSave(newSave(), '').dayMinutes).toBe(newSave().dayMinutes);
+        expect(previewSave(newSave(), '?day=someday').dayMinutes).toBe(newSave().dayMinutes);
+        expect(previewSave(saturday, '?day=Saturday').dayMinutes).toBe(saturday.dayMinutes);
     });
 });

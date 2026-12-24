@@ -72,7 +72,20 @@ export const STOP_SCRIPTS: Record<StopId, StopScript> = {
         win: ["Standing ovation! What a show. Here's your {pay}."],
         lose: ['The crowd wanted more. Come back tomorrow for an encore!']
     },
-    baba: { kind: 'stub', speaker: 'PIZZA MAKER', text: ['Our dough toss contest is still rising. Come back soon!'] },
+    // `win` is for a shift with all three orders in the oven; {pay} is what the orders paid.
+    baba: {
+        kind: 'playable',
+        speaker: 'PIZZA MAKER',
+        intro: [
+            'Three orders are up! Grab three of each topping on the ticket, then run the pie to the oven.',
+            'Mind the dogs. Every bite costs a slice. Jump on one to boop it, or toss a crust and it forgets you.'
+        ],
+        again: ['Three more orders are up. The dogs are hungry too.'],
+        accept: 'START SHIFT',
+        decline: 'NOT NOW',
+        win: ['Nice shift! The orders paid {pay}.'],
+        lose: ['The dogs ate well today. Come back for another shift any time.']
+    },
     // After a full shift the sushi chef says `win`, with {pay} filled in; quitting gets no line.
     bizen: {
         kind: 'playable',
@@ -184,6 +197,12 @@ const PIPE_EMERGENCY = [
     'Patch the leaks before the water gets up to the fuse box. Can you help?'
 ];
 
+const HOUSE_CLEAROUT = [
+    'Hey, wanna make a buck and help me out?',
+    'I need to clear all this trash ASAP.',
+    'Pack it in under the red line. Anything over it falls off when I hit the gas. Got it?'
+];
+
 export const SIDE_GAME_SCRIPTS: Record<SideGameId, SideGameScript> = {
     hedgeTrim: {
         speaker: 'JACK',
@@ -211,18 +230,37 @@ export const SIDE_GAME_SCRIPTS: Record<SideGameId, SideGameScript> = {
             finished: "Well, the floor's wet, but the lights are still on. Here's {pay}.",
             great: "Would you look at that. Barely a puddle. Here's {pay}."
         }
+    },
+    // The same lines on every visit.
+    packTruck: {
+        speaker: 'JUNK GUY',
+        intro: HOUSE_CLEAROUT,
+        again: HOUSE_CLEAROUT,
+        accept: "LET'S PACK",
+        decline: 'NOT NOW',
+        declined: "No rush. It's been junk for forty years.",
+        tooLate: "Too dark to load now. I can't tell the junk from the lawn.",
+        endings: {
+            lost: 'Well, somebody on Main Street just got free furniture.',
+            finished: "Everything made it. Even the dolls. Here's {pay}.",
+            great: "Thirty years of hauling junk and I've never seen it go in that fast. Here's {pay}."
+        }
     }
 };
 
-// When the player has already had the day's try at a once-a-day game. {next} is the handyman's next day in town.
+// When the player has already had the day's try at a once-a-day game. {next} is the person's next day in town.
 export const PLAYED_TODAY = {
     mahaiwe: 'One show a day, or the crowd gets spoiled. Come back tomorrow!',
     hedgeTrim: 'Whaddya want? The bush is still trimmed. Come back tomorrow!',
-    pipeBurst: 'All dry for today. Something will break again {next}. It always does.'
+    pipeBurst: 'All dry for today. Something will break again {next}. It always does.',
+    packTruck: "Truck's full. Come find me {next}. There's always more junk."
 };
 
-// {next} above, by the day it is said.
-export const HANDYMAN_NEXT_VISIT: Record<string, string> = { TUE: 'on Thursday', THU: 'next Tuesday' };
+// {next} above, by the day it is said, for the people who are not out every day.
+export const NEXT_VISIT: Partial<Record<SideGameId, Record<string, string>>> = {
+    pipeBurst: { TUE: 'on Thursday', THU: 'next Tuesday' },
+    packTruck: { SAT: 'tomorrow', SUN: 'next Saturday' }
+};
 
 // What the player reads about the end of the day.
 export const BEDTIME = {
@@ -274,7 +312,14 @@ export const LINES: Record<string, Line> = {
     dog: { speaker: 'DOG', text: ['Woof!'] },
     shepherd: { speaker: 'DOG', text: ['Woof!'] },
     cat: { speaker: 'CAT', text: ['Meow!'] },
-    chris: { speaker: 'CHRIS', text: ['Saturday sushi. Best day of the week.'] },
+    chris: {
+        speaker: 'CHRIS',
+        text: [
+            "Wyn, wyn, lekker wyn. Suiker soet soos suur asyn.",
+            "I'm here getting sushi with my parents, Meghan and Abe.",
+            "Ek hou van pennekoek."
+        ]
+    },
     meghan: {
         speaker: 'MEGHAN',
         text: [

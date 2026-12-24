@@ -126,7 +126,7 @@ Start with generated placeholder art so everything is playable immediately. Real
 | soco | SoCo Creamery | Scoop Stack | 3 |
 | gbeats | GB Eats | Breakfast Rush | 4, reworked in 9 |
 | mahaiwe | Mahaiwe Performing Arts Center | Curtain Call | 5 |
-| baba | Baba Louie's | Dough Toss | 8 (stub until then) |
+| baba | Baba Louie's | Doggone Pizza (first planned as Dough Toss) | built; see `docs/decisions/doggone-pizza.md` |
 | triplex | Triplex Cinema | Popcorn Panic | 8 (stub) |
 | coop | Berkshire Food Co-op | TBD | 8 (stub) |
 | townhall | Town Hall | TBD | 8 (stub) |
@@ -409,7 +409,7 @@ Open the passport from the HUD button or the P key. Back returns to the Overworl
 
 Replace the stubs one at a time, each as its own scene with logic in `src/logic/` and tests:
 
-- **Dough Toss** (Baba Louie's): timing taps to toss and catch pizza dough as it stretches.
+- **Doggone Pizza** (Baba Louie's), built: a platformer. Collect toppings, keep the pizza from the dogs, reach the oven. It replaced Dough Toss.
 - **Popcorn Panic** (Triplex Cinema): catch falling popcorn in a bucket and avoid unpopped kernels.
 
 Propose mechanics for the Co-op, Town Hall, and River Walk and check them with me before building.

@@ -23,7 +23,7 @@ describe('endDay', () => {
 
         expect(report.weekday).toBe('MONDAY');
         expect(report.shops.map((line) => [line.name, line.shifts, line.payCents, line.locked])).toEqual([
-            ['SOCO', 2, 2500, false], ["COCO'S", 0, 0, true], ['STEAM', 0, 0, true], ['GB EATS', 0, 0, true], ['BIZEN', 0, 0, true]
+            ['SOCO', 2, 2500, false], ["COCO'S", 0, 0, true], ['STEAM', 0, 0, true], ['GB EATS', 0, 0, true], ['BIZEN', 0, 0, true], ["BABA LOUIE'S", 0, 0, false]
         ]);
         expect(report.extras.map((line) => [line.name, line.shifts])).toEqual([['GB BUSH', 1], ['MAHAIWE', 0]]);
         expect([report.openingCents, report.lostCents, report.closingCents]).toEqual([700, 0, 3200]);
@@ -32,9 +32,15 @@ describe('endDay', () => {
     it('gives the side jobs one line, for whoever is in town that day', () => {
         const week = Array.from({ length: 7 }, (_unused, i) =>
             endDay(dayWith(MONDAY + i, 0), false, RENT).report.extras.map((line) => line.name));
-        const [bush, pipe, show] = [['GB BUSH', 'MAHAIWE'], ['BURST PIPE', 'MAHAIWE'], ['MAHAIWE']];
+        const [bush, pipe, junk] = [['GB BUSH', 'MAHAIWE'], ['BURST PIPE', 'MAHAIWE'], ['JUNK TRUCK', 'MAHAIWE']];
 
-        expect(week).toEqual([bush, pipe, bush, pipe, bush, show, show]);
+        expect(week).toEqual([bush, pipe, bush, pipe, bush, junk, junk]);
+    });
+
+    it("lists Baba Louie's with the shops, open from the start", () => {
+        const worked = countShift(addPay(dayWith(MONDAY, 0), 'DoggonePizza', 450), 'DoggonePizza');
+
+        expect(endDay(worked, false, RENT).report.shops.at(-1)).toMatchObject({ name: "BABA LOUIE'S", shifts: 1, payCents: 450, locked: false });
     });
 
     it('shows a shop as open on the night it opens', () => {

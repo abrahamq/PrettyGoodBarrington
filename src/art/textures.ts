@@ -6,6 +6,7 @@ import type { DayIcon } from '../state/night.ts';
 import { DAY_ICONS } from './dayEnd.ts';
 import { TILESET_HEIGHT, TILESET_NAME, TILESET_WIDTH, drawTileset } from '../map/tileset.ts';
 import { drawLayers, graphicsTarget, type Layer } from './paint.ts';
+import { PICKUP_ICONS, PICKUP_SPRITES, PUP, PUP_TEXTURE, type PickupId } from './pizzaShop.ts';
 import { BASEMENT, BIG_CRACK, JOINT, JOINT_HEIGHT, JOINT_WIDTH, SMALL_CRACK, TAPED_JOINT, WRENCH, WRENCH_ART } from './pipes.ts';
 import {
     CHARACTER_HEIGHT, CHARACTER_WIDTH, NPC_KEYS, PLAYER_FRAMES_PER_ROW, PLAYER_ROWS, PLAYER_SHEET_HEIGHT, PLAYER_SHEET_WIDTH,
@@ -70,7 +71,9 @@ export const DAY_ICON_TEXTURES: Record<DayIcon, [string, string?]> = {
     sushi: ['day-sushi'],
     clippers: [TEXTURES.clippers],
     note: ['day-note'],
-    wrench: ['day-wrench']
+    wrench: ['day-wrench'],
+    pizza: ['day-pizza'],
+    roadCone: ['day-roadCone']
 };
 
 // Breakfast Rush sprites, one texture per prototype sprite: 'br-egg_easy', 'br-plate', and so on.
@@ -92,6 +95,14 @@ export const INGREDIENT_TEXTURES = Object.fromEntries(
 export const FILLING_TEXTURES = Object.fromEntries(
     FILLINGS.map((id) => [id, `bizen-${id}`])
 ) as Record<FillingId, string>;
+
+// Doggone Pizza: each topping and the crust, as an 11-pixel icon and as a 13-pixel sprite with a cream line around it.
+export const PIZZA_ICON_TEXTURES = Object.fromEntries(
+    Object.keys(PICKUP_ICONS).map((id) => [id, `pizza-icon-${id}`])
+) as Record<PickupId, string>;
+export const PIZZA_PICKUP_TEXTURES = Object.fromEntries(
+    Object.keys(PICKUP_SPRITES).map((id) => [id, `pizza-${id}`])
+) as Record<PickupId, string>;
 
 // One note color per lane: left, down, up, right.
 export const NOTE_TEXTURES = ['note-left', 'note-down', 'note-up', 'note-right'];
@@ -142,6 +153,12 @@ export function generatePlaceholderTextures(scene: Scene): void {
     LANE_COLORS.forEach((color, lane) => {
         makeTexture(scene, NOTE_TEXTURES[lane], 16, 16, (graphics) => paintArt(graphics, arrow(color, LANE_SHADES[lane])));
     });
+
+    for (const id of Object.keys(PICKUP_ICONS) as PickupId[]) {
+        makeTexture(scene, PIZZA_ICON_TEXTURES[id], PICKUP_ICONS[id].width, PICKUP_ICONS[id].height, (graphics) => paintArt(graphics, PICKUP_ICONS[id].layers));
+        makeTexture(scene, PIZZA_PICKUP_TEXTURES[id], PICKUP_SPRITES[id].width, PICKUP_SPRITES[id].height, (graphics) => paintArt(graphics, PICKUP_SPRITES[id].layers));
+    }
+    makeTexture(scene, PUP_TEXTURE, PUP.width, PUP.height, (graphics) => paintArt(graphics, PUP.layers));
 
     makeTexture(scene, TEXTURES.lawnBackground, 480, 270, (graphics) => paintArt(graphics, LAWN_BACKGROUND));
     makeTexture(scene, TEXTURES.clippers, CLIPPERS_SIZE, CLIPPERS_SIZE, (graphics) => paintArt(graphics, CLIPPERS));

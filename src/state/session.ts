@@ -1,7 +1,7 @@
 // The save that is in play right now. Scenes share it through Phaser's game-wide registry.
 import type { Scene } from 'phaser';
 import { isMinigameKey, isOnceADay, shiftGameMinutes } from '../data/shiftTimes.ts';
-import { isPreviewSite, openEveryShop } from '../logic/preview.ts';
+import { isPreviewSite, openEveryShop, previewDay, skipToDay } from '../logic/preview.ts';
 import { addPay, countShift } from './progress.ts';
 import type { SaveData } from './save.ts';
 import { saveGame } from './saveSync.ts';
@@ -37,8 +37,15 @@ export function bankPay(scene: Scene, cents: number): void {
     saveGame(save);
 }
 
+// On a preview site: every shop open, and the day that its address asks for.
+export function previewSave(save: SaveData, search: string): SaveData {
+    const day = previewDay(search);
+
+    return { ...save, ...(day ? skipToDay(save.dayMinutes, day) : null), jobs: openEveryShop(save.jobs) };
+}
+
 export function startGame(scene: Scene, stored: SaveData): void {
-    const save = isPreviewSite(window.location.hostname) ? { ...stored, jobs: openEveryShop(stored.jobs) } : stored;
+    const save = isPreviewSite(window.location.hostname) ? previewSave(stored, window.location.search) : stored;
     saveGame(save);
     startSession(scene, save);
     scene.scene.start('Overworld');

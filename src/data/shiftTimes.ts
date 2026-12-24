@@ -7,14 +7,16 @@ const SHIFT_GAME_MINUTES = {
     BreakfastRush: 360,
     SushiBar: 300,
     CurtainCall: 60,
+    DoggonePizza: 180,
     HedgeTrim: 30,
-    PipeBurst: 30
+    PipeBurst: 30,
+    PackTruck: 30
 } as const;
 
 export type MinigameKey = keyof typeof SHIFT_GAME_MINUTES;
 
 // These can be played one time a day. Starting one uses up the day's try, whether the player wins, loses or quits.
-const ONCE_A_DAY: readonly MinigameKey[] = ['CurtainCall', 'HedgeTrim', 'PipeBurst'];
+const ONCE_A_DAY: readonly MinigameKey[] = ['CurtainCall', 'HedgeTrim', 'PipeBurst', 'PackTruck'];
 
 export function isOnceADay(minigame: MinigameKey): boolean {
     return ONCE_A_DAY.includes(minigame);

@@ -6,7 +6,7 @@
 import { Scene, type GameObjects, type Input, type Tilemaps } from 'phaser';
 import { JACK, idleFrame, playerTextureKey, walkAnimationKey } from '../art/people.ts';
 import { TEXTURES } from '../art/textures.ts';
-import { BEDTIME, FIRST_FRIDAY_LINES, HANDYMAN_LETTER, HANDYMAN_NEXT_VISIT, LINES, PLAYED_TODAY, RENT_SCRIPT, SIDE_GAME_SCRIPTS, STOP_SCRIPTS, fillNames, lineForTalk, type SideGameScript } from '../data/dialogue.ts';
+import { BEDTIME, FIRST_FRIDAY_LINES, HANDYMAN_LETTER, LINES, NEXT_VISIT, PLAYED_TODAY, RENT_SCRIPT, SIDE_GAME_SCRIPTS, STOP_SCRIPTS, fillNames, lineForTalk, type SideGameScript } from '../data/dialogue.ts';
 import { CURTAIN_CALL_PAY } from '../data/extrasPay.ts';
 import { isMinigameKey, isOnceADay, shiftGameMinutes } from '../data/shiftTimes.ts';
 import { DAY } from '../data/day.ts';
@@ -21,6 +21,7 @@ import {
     DIRECTIONS, directionBetween, findPath, isWalkable, neighbor, sameTile, type Direction, type Tile
 } from '../logic/grid.ts';
 import { isJobId, markHired, shopTalk } from '../logic/unlocks.ts';
+import { formatDollars } from '../logic/money.ts';
 import { shortDollars } from '../logic/rent.ts';
 import { HOME_WINDOW, MAP_KEY } from '../map/files.ts';
 import { interactableAt, readMap, withOnly, zoneLabelAt, type Interactable, type MapInfo, type TiledMap } from '../map/tiled.ts';
@@ -141,10 +142,11 @@ export class Overworld extends Scene {
 
         // Read again each time the street opens, so the people with schedules (src/data/schedules.ts) come and go.
         const today = weekdayName(this.save.dayMinutes);
-        this.info = withOnly(readMap(this.cache.tilemap.get(MAP_KEY).data as TiledMap), (npc) => isInTown(npc, today));
+        this.info = withOnly(readMap(this.cache.tilemap.get(MAP_KEY).data as TiledMap), (key) => isInTown(key, today));
         this.drawMap();
         this.drawNameplates();
         this.drawNpcs();
+        this.drawVehicles();
 
         this.tile = this.startTile();
         this.facing = (this.registry.get(FACING_KEY) as Direction | undefined) ?? 'down';
@@ -470,7 +472,7 @@ export class Overworld extends Scene {
 
         const sceneKey = SIDE_GAMES[sideGameId].scene;
         if (this.hadTodaysTry(sceneKey)) {
-            this.ui.showDialogue({ speaker: script.speaker, paragraphs: [PLAYED_TODAY[sideGameId].replace('{next}', HANDYMAN_NEXT_VISIT[weekdayName(this.clock.dayMinutes)] ?? '')] });
+            this.ui.showDialogue({ speaker: script.speaker, paragraphs: [PLAYED_TODAY[sideGameId].replace('{next}', NEXT_VISIT[sideGameId]?.[weekdayName(this.clock.dayMinutes)] ?? '')] });
             return;
         }
         const sayTooLate = () => this.sayTooLate(script.speaker, false, script.tooLate);
@@ -505,8 +507,8 @@ export class Overworld extends Scene {
         const script = STOP_SCRIPTS[result.stopId];
 
         if (script.kind === 'playable') {
-            // Only the Mahaiwe's line names its pay.
-            const pay = shortDollars(CURTAIN_CALL_PAY);
+            // The Mahaiwe's line names its flat pay; Baba Louie's names what the orders paid.
+            const pay = result.payCents === undefined ? shortDollars(CURTAIN_CALL_PAY) : formatDollars(result.payCents);
             const lines = (result.passed ? script.win : script.lose).map((line) => fillNames(line).replace('{pay}', pay));
             this.ui.showDialogue({ speaker: script.speaker, paragraphs: lines });
         }
@@ -847,6 +849,14 @@ export class Overworld extends Scene {
             const y = (item.row + item.height) * TILE_SIZE + (item.drawOffsetY ?? 0);
             const x = item.centerX + (item.drawOffsetX ?? 0);
             this.add.image(x, y, item.npc, frame).setOrigin(0.5, 1).setDepth(this.characterDepth(y));
+        }
+    }
+
+    // Sorted with the characters by its wheels, so the player on the sidewalk is partly hidden behind them.
+    private drawVehicles(): void {
+        for (const { key, col, row, width, height } of this.info.vehicles) {
+            const y = (row + height) * TILE_SIZE;
+            this.add.image((col + width / 2) * TILE_SIZE, y, key).setOrigin(0.5, 1).setDepth(this.characterDepth(y));
         }
     }
 
