@@ -4,6 +4,7 @@ export type Weekday = 'MON' | 'TUE' | 'WED' | 'THU' | 'FRI' | 'SAT' | 'SUN';
 
 const DAYS_IN_TOWN: Record<string, readonly Weekday[]> = {
     'npc-handyman': ['TUE', 'THU'],
+    'npc-jack': ['MON', 'WED', 'FRI'],
     'npc-jacob': ['MON', 'TUE'],
     'npc-candice': ['WED', 'SUN'],
     'npc-meghan': ['FRI', 'SAT'],
