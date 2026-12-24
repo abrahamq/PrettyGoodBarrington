@@ -186,8 +186,8 @@ function layGround(map: MapBuilder): void {
 
     // Castle Street lane, forecourts, and the park path down to the river
     map.fill('ground', 11, 0, 2, 13, 'paver');
-    map.fill('ground', 14, 6, 8, 1, 'paver');
-    map.fill('ground', 26, 6, 8, 1, 'paver');
+    map.fill('ground', 14, 5, 8, 1, 'paver');
+    map.fill('ground', 26, 5, 8, 1, 'paver');
     map.fill('ground', 24, 17, 1, 3, 'paver');
 
     // Bridge Street, down to a bridge over the river
@@ -228,28 +228,34 @@ function layBuildings(map: MapBuilder): void {
     addStopDoor(map, 'mahaiwe', 'npc-usher', 5, 12, 3);
     addNameplate(map, 'mahaiwe', 'red', mahaiwe, 9);
 
-    // Railroad Street (columns 22-25) goes north from Main Street. On its west side: Baba Louie's on the corner,
-    // SoCo above it. On its east side: Coco's on the corner, the Triplex above it, then GB Eats along Main Street.
-    const baba: Building = { col: 14, row: 7, width: 7, height: 6, roof: 'roofRed', wall: 'wallBrick' };
-    addBuilding(map, baba);
-    addDecorRow(map, 8, [15, 19], 'windowLit');
-    addDecorRow(map, 10, [14, 15, 16, 17, 18, 19, 20], 'awningRed');
-    ['shopBabaLeftTall', 'shopBabaMiddleTall', 'shopBabaRightTall'].forEach((name, index) => addTall(map, 14 + index, 12, name));
-    addTall(map, 18, 12, 'doorTealTall');
-    map.set('decor', 20, 12, 'planter');
-    addStopDoor(map, 'baba', 'npc-pizzaiolo', 18, 12);
-    addNameplate(map, 'baba', 'ink', baba, 9);
-
+    // Railroad Street (columns 22-25) goes north from Main Street. On its west side: SoCo on the corner, Bizen
+    // above it. On its east side: Coco's on the corner, Baba Louie's above it, then Steam and GB Eats along Main.
     const soco: Building = {
-        col: 15, row: 1, width: 6, height: 5, roof: 'roofBlack', wall: 'wallTan', wallEdges: ['wallTanWest', 'wallTanEast']
+        col: 14, row: 7, width: 6, height: 6, roof: 'roofBlack', wall: 'wallTan', wallEdges: ['wallTanWest', 'wallTanEast']
     };
     addBuilding(map, soco);
-    addDecorRow(map, 3, [15, 16, 17, 18, 19, 20], 'awningBlack');
-    addTall(map, 16, 5, 'shopSocoLeftTall');
-    addTall(map, 17, 5, 'shopSocoRightTall');
-    addTall(map, 18, 5, 'doorBlackTall');
-    addStopDoor(map, 'soco', 'npc-scooper', 18, 5);
-    addNameplate(map, 'soco', 'ink', soco, 2);
+    addDecorRow(map, 8, [15, 18], 'windowLit');
+    addDecorRow(map, 10, [14, 15, 16, 17, 18, 19], 'awningBlack');
+    addTall(map, 15, 12, 'shopSocoLeftTall');
+    addTall(map, 16, 12, 'shopSocoRightTall');
+    addTall(map, 17, 12, 'doorBlackTall');
+    map.set('buildings', 20, 12, 'sandwichBoard');
+    addStopDoor(map, 'soco', 'npc-scooper', 17, 12);
+    addNameplate(map, 'soco', 'ink', soco, 9);
+
+    // Bizen, the sushi bar, in the Japanese style: black timber and red posts, a curved eave that overhangs both
+    // sides, shoji windows, a red noren over the door and a paper lantern.
+    const bizen: Building = {
+        col: 15, row: 0, width: 6, height: 5, roof: 'roofBizen', wall: 'wallBizen', wallEdges: ['wallBizenWest', 'wallBizenEast']
+    };
+    addBuilding(map, bizen);
+    addDecorRun(map, 14, 2, ['eaveBizenWest', 'eaveBizen', 'eaveBizen', 'eaveBizen', 'eaveBizen', 'eaveBizen', 'eaveBizen', 'eaveBizenEast']);
+    addTall(map, 16, 4, 'shojiBizenLeftTall');
+    addTall(map, 17, 4, 'shojiBizenRightTall');
+    addTall(map, 18, 4, 'doorBizenTall');
+    map.set('decor', 19, 3, 'lanternBizen');
+    addStopDoor(map, 'bizen', 'npc-sushichef', 18, 4);
+    addNameplate(map, 'bizen', 'bizen', bizen, 1);
 
     // Coco's, the candy shop: pink with white trim, on the corner of Main and Railroad.
     const cocos: Building = {
@@ -265,17 +271,16 @@ function layBuildings(map: MapBuilder): void {
     addStopDoor(map, 'cocos', 'npc-confectioner', 30, 12);
     addNameplate(map, 'cocos', 'pink', cocos, 8);
 
-    // The Triplex stands behind Coco's and backs onto the north edge of the map, where the fence stops for it.
-    const triplex: Building = { col: 27, row: 0, width: 7, height: 6, roof: 'roofSlate', wall: 'wallNavy' };
-    addBuilding(map, triplex);
-    addDecorRow(map, 1, [28, 30, 32], 'windowLit');
-    addDecorRun(map, 28, 3, ['marqueeLeft', 'marquee', 'marquee', 'marquee', 'marqueeRight']);
-    addDecorRow(map, 5, [27, 33], 'poster');
-    for (const col of [29, 30, 31]) {
-        addTall(map, col, 5, 'doorGlassTall');
-    }
-    addStopDoor(map, 'triplex', 'npc-projectionist', 29, 5, 3);
-    addNameplate(map, 'triplex', 'red', triplex, 2);
+    // Baba Louie's stands behind Coco's and backs onto the north edge of the map, where the fence stops for it.
+    // A row of grass separates its sidewalk from Coco's roof, so it is one row shorter than Coco's: no upstairs windows.
+    const baba: Building = { col: 27, row: 0, width: 7, height: 5, roof: 'roofRed', wall: 'wallBrick' };
+    addBuilding(map, baba);
+    addDecorRow(map, 2, [27, 28, 29, 30, 31, 32, 33], 'awningRed');
+    ['shopBabaLeftTall', 'shopBabaMiddleTall', 'shopBabaRightTall'].forEach((name, index) => addTall(map, 27 + index, 4, name));
+    addTall(map, 31, 4, 'doorTealTall');
+    map.set('decor', 33, 4, 'planter');
+    addStopDoor(map, 'baba', 'npc-pizzaiolo', 31, 4);
+    addNameplate(map, 'baba', 'ink', baba, 1);
 
     // Steam, the noodle bar, between Coco's and GB Eats: a narrow grey building with heavy orange accents.
     // The noodle cook stands in the right door.
@@ -321,9 +326,9 @@ function layBuildings(map: MapBuilder): void {
 }
 
 // A fence closes the north edge of the map, with gaps where Castle Street and Railroad Street leave town
-// and where the Triplex backs onto the edge.
+// and where Bizen and Baba Louie's back onto the edge.
 function layFence(map: MapBuilder): void {
-    const openCols = [11, 12, 22, 23, 24, 25, 27, 28, 29, 30, 31, 32, 33];
+    const openCols = [11, 12, 15, 16, 17, 18, 19, 20, 22, 23, 24, 25, 27, 28, 29, 30, 31, 32, 33];
 
     for (let col = 0; col < MAP_WIDTH; col++) {
         if (!openCols.includes(col)) {

@@ -66,7 +66,7 @@ export const STOP_SCRIPTS: Record<StopId, StopScript> = {
         lose: ['The crowd wanted more. Come back tomorrow for an encore!']
     },
     baba: { kind: 'stub', speaker: 'PIZZA MAKER', text: ['Our dough toss contest is still rising. Come back soon!'] },
-    triplex: { kind: 'stub', speaker: 'PROJECTIONIST', text: ["Popcorn Panic isn't showing yet. Check back soon!"] },
+    bizen: { kind: 'stub', speaker: 'SUSHI CHEF', text: ["{bizen}'s sushi counter isn't open yet. Come back soon!"] },
     coop: { kind: 'stub', speaker: 'GROCER', text: ["We're still stocking this aisle. Come back soon!"] },
     // After a full shift the candy maker says `win`, with {pay} filled in; quitting gets no line.
     cocos: {
@@ -101,7 +101,7 @@ export const FIRST_FRIDAY_LINES: Partial<Record<StopId, string>> = {
     gbeats: '*grumble*...New Yorkers... *grumble* .... think they own the place ... always changing the goddamn menu ... get ready.',
     mahaiwe: 'We have a full house of New Yorkers tonight! One of them said we are almost as good as Broadway. Almost!',
     baba: 'Six New Yorkers came in today. All six folded their slice and told me it was the water.',
-    triplex: 'So many New Yorkers today. One of them asked me which theater is the IMAX.',
+    bizen: 'New Yorkers all day. Every one of them asked if the fish was flown in from Tokyo.',
     coop: 'The New Yorkers are up for the weekend. We are already out of oat milk.'
 };
 

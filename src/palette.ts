@@ -452,7 +452,16 @@ export const SCENERY = {
     steamGrey: '#8d9097',
     steamGreyDark: '#5f626a',
     steamGreyLine: '#4b4e55',
-    steamRed: '#d2492a'
+    steamRed: '#d2492a',
+
+    // Bizen, the sushi bar: black timber, red posts and trim, paper shoji windows.
+    bizenBlack: '#221e26',
+    bizenTile: '#38333d',
+    bizenNight: '#120f15',
+    bizenRed: '#c8262c',
+    bizenRedDark: '#8f1a1f',
+    shoji: '#f2ead8',
+    shojiGrid: '#6a5238'
 } as const;
 
 const COLORS = { ...PALETTE, ...SCENERY };
