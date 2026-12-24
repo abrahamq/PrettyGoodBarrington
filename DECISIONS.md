@@ -367,3 +367,8 @@ A day took about 14 real minutes, so players could get bored before the week was
 2. **The truck parks one tile east of the blue car's spot,** so its load stays clear of the usher at the Mahaiwe.
 3. **The driver stands on the near sidewalk, below the cab door,** on the same days. Meghan drew his final sprite (`npc-junkman.png`).
 4. **He starts Pack the Truck** (`docs/decisions/pack-the-truck.md`).
+
+## One line for the side jobs on the receipt (2026-12-24, at Meghan's request)
+
+1. **The GB bush (Monday, Wednesday, Friday), Burst Pipe (Tuesday, Thursday) and the junk truck (Saturday, Sunday) share one line on the end-of-day screen,** because each is played once a day and no two are out on the same day. The line shows the day's own job (`SIDE_JOBS` in `src/state/night.ts`). The junk truck's icon is a small road cone.
+2. **Baba Louie's has its own line with the shops, after Bizen,** every day. It was under EXTRAS, and only on a day with a shift there.

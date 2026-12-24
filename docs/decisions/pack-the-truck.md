@@ -16,4 +16,4 @@ Choices for `src/scenes/minigames/PackTruck.ts`. Choices for the whole game are 
 4. **Pay:** $10 in under 30 seconds, $7 in under a minute, $5 for any other full load, nothing for a loss. The $5 was Claude's suggestion.
 5. **The clock stops while everything is in and under the line,** so checking the load before GO costs nothing.
 6. **The pictures are painted PNGs** (`junk-*.png`, `pack-*.png`), so they can be redrawn. A piece must keep its size and shape.
-7. **The end-of-day screen has no line for it yet.** Its pay is already in the day's total. The scene key is `PackTruck`.
+7. **The end-of-day screen shows it as JUNK TRUCK,** on the line it shares with the other side jobs. The scene key is `PackTruck`.

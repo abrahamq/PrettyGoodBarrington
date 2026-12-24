@@ -33,6 +33,8 @@ export interface MinigameResult {
     // Breakfast Rush only: the same, with the tipped plates in a row so far.
     breakfastLevel?: number;
     breakfastTips?: number;
+    // Doggone Pizza only: what the shift's orders paid. The pay is already in the save.
+    payCents?: number;
 }
 
 export function applyResult(save: SaveData, result: MinigameResult): SaveData {
@@ -250,5 +252,6 @@ export function isMinigameResult(value: unknown): value is MinigameResult {
         && (value.finished === undefined || typeof value.finished === 'boolean')
         && (value.scoopGood === undefined || typeof value.scoopGood === 'number')
         && (value.breakfastLevel === undefined || typeof value.breakfastLevel === 'number')
-        && (value.breakfastTips === undefined || typeof value.breakfastTips === 'number');
+        && (value.breakfastTips === undefined || typeof value.breakfastTips === 'number')
+        && (value.payCents === undefined || typeof value.payCents === 'number');
 }
