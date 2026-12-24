@@ -4,13 +4,13 @@
 // The game does not need the server: when it is down, the board says CAN'T REACH THE SERVER.
 // Left and Right (or A and D) change the board; Enter, Space, Z, Escape or Backspace goes back.
 import { Scene, type GameObjects } from 'phaser';
-import { TEXTURES } from '../art/textures.ts';
+import { DAY_ICON_TEXTURES, TEXTURES } from '../art/textures.ts';
 import { BOARDS, TOP_PLACES, type BoardId } from '../data/leaderboards.ts';
 import { CENTER_X } from '../layout.ts';
 import { placeText, scoreText, withMyScore, type BoardEntry } from '../logic/leaderboard.ts';
 import { leaderboardClient, type Boards } from '../net/leaderboardClient.ts';
 import { errorMessage } from '../net/leaderboardMessages.ts';
-import { colorNumber } from '../palette.ts';
+import { colorNumber, type ColorName } from '../palette.ts';
 import { loadAccount } from '../state/account.ts';
 import { scoresOf, type Scores } from '../state/records.ts';
 import { loadSave } from '../state/save.ts';
@@ -40,6 +40,22 @@ const TEXT_TOP = Math.floor((ROW_HEIGHT - 8) / 2);
 const STATUS_Y = PANEL.y + PANEL.height + 13;
 const BACK = { y: STATUS_Y + 18, width: 96, height: 26 };
 const ARROW = { gap: 12, width: 36, height: 48 };
+const ICON_GAP = 12;
+// The title strip of each board: a color from the place itself, and its icon from the end-of-day screen.
+const LOOKS: Record<BoardId, { fill: ColorName; text: ColorName; icon: string }> = {
+    money: { fill: 'signGreen', text: 'cream', icon: 'day-coin' },
+    soco: { fill: 'mintWainscot', text: 'ink', icon: DAY_ICON_TEXTURES.cone[0] },
+    cocos: { fill: 'pink', text: 'ink', icon: DAY_ICON_TEXTURES.lollipop[0] },
+    steam: { fill: 'steamOrange', text: 'ink', icon: DAY_ICON_TEXTURES.bowl[0] },
+    baba: { fill: 'diningWall', text: 'cream', icon: DAY_ICON_TEXTURES.pizza[0] },
+    gbeats: { fill: 'shingleBlack', text: 'cream', icon: DAY_ICON_TEXTURES.friedEgg[0] },
+    bizen: { fill: 'bizenRed', text: 'whiteCream', icon: DAY_ICON_TEXTURES.sushi[0] },
+    mahaiwe: { fill: 'stageFrame', text: 'ink', icon: DAY_ICON_TEXTURES.note[0] },
+    bush: { fill: 'leafLight', text: 'ink', icon: DAY_ICON_TEXTURES.clippers[0] },
+    pipe: { fill: 'carBlue', text: 'whiteCream', icon: DAY_ICON_TEXTURES.wrench[0] },
+    truck: { fill: 'road', text: 'whiteCream', icon: DAY_ICON_TEXTURES.roadCone[0] },
+    days: { fill: 'duskZenith', text: 'cream', icon: 'day-calendar' }
+};
 const CLOSE_KEYS = ['Enter', 'NumpadEnter', 'Space', 'KeyZ', 'Escape', 'Backspace'];
 
 export class Leaderboard extends Scene {
@@ -79,7 +95,6 @@ export class Leaderboard extends Scene {
             { color: 'ink', offset: 3 }
         ], 16);
         new Panel(this, PANEL.x, PANEL.y, PANEL.width, PANEL.height, { shadow: true });
-        this.add.rectangle(PANEL.x + PANEL_BORDER, PANEL.y + PANEL_BORDER, PANEL.width - PANEL_BORDER * 2, STRIP_HEIGHT, colorNumber('teal')).setOrigin(0);
         this.status = new StatusLine(this, STATUS_Y);
         this.addArrow(PANEL.x - ARROW.gap - ARROW.width, -1);
         this.addArrow(PANEL.x + PANEL.width + ARROW.gap, 1);
@@ -150,8 +165,7 @@ export class Leaderboard extends Scene {
         this.page = [];
 
         const { id, title, unit } = BOARDS[this.index];
-        const stripY = PANEL.y + PANEL_BORDER + (STRIP_HEIGHT - 8) / 2;
-        this.page.push(addPixelText(this, centeredX(title, CENTER_X), stripY, title, 'cream'));
+        this.addTitle(id, title);
 
         if (!this.boards) {
             this.addNote(this.note);
@@ -169,6 +183,22 @@ export class Leaderboard extends Scene {
             this.addRow(entry, scoreText(entry.value, unit), ROW_TOP + i * ROW_HEIGHT, entry.name === username);
         });
         this.status.show(this.message ?? placeText(board, unit, best));
+    }
+
+    // The board's name on its own color, with its icon on each side.
+    private addTitle(id: BoardId, title: string): void {
+        const { fill, text, icon } = LOOKS[id];
+        const top = PANEL.y + PANEL_BORDER;
+        const left = centeredX(title, CENTER_X);
+        const right = left + pixelTextWidth(title);
+        const strip = this.add.rectangle(PANEL.x + PANEL_BORDER, top, PANEL.width - PANEL_BORDER * 2, STRIP_HEIGHT, colorNumber(fill)).setOrigin(0);
+        const icons = [this.add.image(0, 0, icon), this.add.image(0, 0, icon)];
+        const { width, height } = icons[0];
+        const y = top + Math.round((STRIP_HEIGHT - height) / 2);
+        icons[0].setOrigin(0).setPosition(left - ICON_GAP - width, y);
+        icons[1].setOrigin(0).setPosition(right + ICON_GAP, y);
+
+        this.page.push(strip, ...icons, addPixelText(this, left, top + (STRIP_HEIGHT - 8) / 2, title, text));
     }
 
     private addRow(entry: BoardEntry, score: string, y: number, isYou: boolean): void {
